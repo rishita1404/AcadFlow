@@ -4,9 +4,9 @@ This curriculum teaches the project in a viva-friendly order. Begin with Lesson 
 
 ## Reading order and checklist
 
-- [ ] Lesson 0 — `lesson_00_big_picture.md`: problem, roles, architecture, repository tour, local startup
+- [x] Lesson 0 — `lesson_00_big_picture.md`: problem, roles, architecture, repository tour, local startup
 - [x] Lesson 1 — `lesson_01_backend_foundations.md`: FastAPI structure, routes, Pydantic, dependency injection, config, errors
-- [ ] Lesson 2 — `lesson_02_data_layer.md`: PostgreSQL, SQLAlchemy, relationships, transactions, Alembic, MongoDB, Redis
+- [x] Lesson 2 — `lesson_02_data_layer.md`: PostgreSQL, SQLAlchemy, relationships, transactions, Alembic, MongoDB, Redis
 - [ ] Lesson 3 — `lesson_03_auth_security.md`: password storage, tokens, lockout, rate limits, CSRF, XSS, permissions and audit
 - [ ] Lesson 4 — `lesson_04_attendance_risk.md`: attendance buffer, risk score, evidence threshold, leave, worker and cache behavior
 - [ ] Create `TRACES.md` after Lesson 4: the eight requested action traces, each with exact file/function steps and a Mermaid sequence diagram

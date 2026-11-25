@@ -12,13 +12,17 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 
 **Architecture** — The arrangement of parts in a system and how they communicate. *In project:* `backend/app/`, `frontend/src/`, `ml/`, `deploy/`; `backend/app/main.py`.
 
+**ACID** — Atomicity, consistency, isolation and durability: properties used to describe reliable database transactions. *In project:* SQLAlchemy sessions and explicit commits in backend routes/services.
+
+**Alembic** — A database migration tool used with SQLAlchemy to keep ordered schema revisions. *In project:* `backend/alembic/versions/`, configured by `backend/alembic/env.py` and `backend/alembic.ini`.
+
 ## B
 
 **Backend** — The server-side part of an application that handles requests, rules and data access. *In project:* `backend/app/`.
 
 ## C
 
-**Cache** — A temporary copy of data kept for quicker reuse; it can be discarded and rebuilt. *In project:* Redis adapter at `backend/app/db/redis.py`; frontend query setup in `frontend/src/app/providers.jsx` (the exact project-wide cache usage will be inspected in a later lesson).
+**Cache** — A temporary copy of data kept for quicker reuse; it can be discarded and rebuilt. *In project:* `backend/app/api/v1/endpoints/leave.py` tries to delete dashboard, attendance and risk keys; no corresponding backend writers for those key names were found. Frontend query caching is separate.
 
 **Coroutine** — An asynchronous function that can pause while waiting for work so other tasks can run. *In project:* worker functions launched from `backend/app/main.py`.
 
@@ -29,6 +33,8 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 ## D
 
 **Database** — An organized place to store and retrieve application data. *In project:* `backend/app/db/`.
+
+**Declarative base** — SQLAlchemy's parent class that collects table metadata from model subclasses. *In project:* `Base` in `backend/app/db/base.py`; imported and populated through `backend/app/models/__init__.py`.
 
 ## E
 
@@ -50,7 +56,13 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 
 **Mermaid** — A text syntax that can be rendered as diagrams. *In project:* architecture diagram in this learning lesson; the repository also contains `docs/architecture/` diagrams.
 
-**MongoDB** — A document database that stores flexible records rather than rows in related tables. This code can configure a MongoDB client; its role and actual callers will be examined in Lesson 2. *In project:* `backend/app/db/mongo.py`.
+**MongoDB** — A document database that stores records as flexible documents rather than rows in related tables. In this code it receives some structured audit events. *In project:* client at `backend/app/db/mongo.py`; calls at `backend/app/core/audit.py`.
+
+**Motor** — A Python driver that provides asynchronous access to MongoDB. *In project:* `backend/app/db/mongo.py` creates `AsyncIOMotorClient`.
+
+**Many-to-many relationship** — A link where each row on either side may connect to many rows on the other side, commonly represented by a join table. *In project:* `enrolments`, `course_staff`, `mentor_assignments` and `dean_assignments` models.
+
+**Migration** — A versioned script that changes an existing database schema, with an upgrade and often a downgrade. *In project:* `backend/alembic/versions/`.
 
 **Middleware** — Code that runs around requests or responses to provide shared behavior such as headers. *In project:* `backend/app/core/middleware.py`; registration in `backend/app/main.py`.
 
@@ -58,13 +70,15 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 
 **ORM (Object-Relational Mapper)** — A library that maps database rows to programming-language objects. SQLAlchemy is the ORM used by AcadFlow. *In project:* `backend/app/models/`, `backend/app/db/postgres.py`.
 
+**Primary key (PK)** — A column or group of columns that uniquely identifies a row. *In project:* `id` fields and composite keys such as `EnrolmentModel.student_id` plus `course_id`.
+
 **OpenAPI** — A standard format for describing an HTTP API so tools can display or generate documentation. *In project:* FastAPI is configured with an OpenAPI path in `backend/app/main.py`.
 
 **Pydantic Settings** — Pydantic's settings support for reading typed configuration from environment variables and optional `.env` files. *In project:* `backend/app/core/config.py`.
 
 ## P
 
-**PostgreSQL** — A relational database server. AcadFlow can select it when `USE_POSTGRES` is enabled. *In project:* `backend/app/db/postgres.py`.
+**PostgreSQL** — A relational database server. AcadFlow attempts to use it only when `USE_POSTGRES` is truthy. *In project:* `backend/app/db/postgres.py`.
 
 **PRD (Product Requirements Document)** — A document describing the product's goals, intended behavior and constraints. Requirements need to be checked against code before describing implementation. *In project:* `AcadFlow_Unified_Academic_Platform_PRD_updated.docx`.
 
@@ -74,7 +88,9 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 
 **React** — A JavaScript library for building user interfaces from reusable components. *In project:* `frontend/src/`.
 
-**Redis** — An in-memory key-value data store often used for fast temporary data. This repository configures a Redis client with a dummy fallback; specific working features are covered in Lesson 2. *In project:* `backend/app/db/redis.py`.
+**Redis** — An in-memory key-value store used here for sessions, token revocation, login lockout and rate-limit state, with in-process fallbacks. *In project:* `backend/app/db/redis.py`, `backend/app/core/session.py`, `tokens.py`, `lockout.py` and `rate_limit.py`.
+
+**Revision (Alembic)** — One named step in a migration history, linked to its predecessor by `down_revision`. *In project:* `backend/alembic/versions/001_initial_schema.py` through `010_leave_lectures.py`.
 
 **Relational database** — A database that stores structured records in tables, with relationships expressed by keys. *In project:* PostgreSQL or SQLite via `backend/app/db/postgres.py`; models in `backend/app/models/`.
 
@@ -96,7 +112,17 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 
 **SQLite** — A relational database stored in a local file rather than a separate database server. This code uses it unless PostgreSQL is enabled and connects successfully. *In project:* `backend/app/db/postgres.py`.
 
+**Session (SQLAlchemy)** — A unit of work that tracks database objects and coordinates queries and writes within a transaction. *In project:* created by `SessionLocal` in `backend/app/db/postgres.py`; provided per request by `backend/app/core/deps.py`.
+
 **SQLAlchemy** — A Python SQL toolkit and ORM for working with relational databases. *In project:* `backend/app/models/`, `backend/app/db/postgres.py`.
+
+**Third normal form (3NF)** — A relational design rule intended to reduce duplicated facts by organizing dependent fields with their key. *In project:* discussed in PRD section 10; full formal compliance is not independently verified.
+
+**Transaction** — A group of database changes committed together or rolled back. *In project:* explicit `db.commit()` calls such as `backend/app/api/v1/endpoints/attendance.py`.
+
+**Unique constraint** — A database rule that prevents duplicate values or duplicate column combinations. *In project:* attendance, enrollment and submission model declarations under `backend/app/models/`.
+
+**Foreign key (FK)** — A database column constraint that points to a key in another table. *In project:* `ForeignKey(...)` declarations throughout `backend/app/models/`.
 
 **Synthetic data** — Artificially generated records that do not represent real people. The PRD calls for synthetic seed data; particular seed contents are described in README and seed code. *In project:* `scripts/seed_data.py`; PRD section 5.
 
@@ -114,4 +140,22 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 
 ---
 
-*Updated after: Lesson 0*
+## Additional data-layer terms
+
+**Check constraint** — A database rule that accepts only values satisfying a condition, such as a status belonging to a fixed set. *In project:* `__table_args__` in models such as `backend/app/models/attendance.py`.
+
+**Composite primary key** — A primary key formed from multiple columns whose combined values must be unique. *In project:* `EnrolmentModel` uses `(student_id, course_id)` in `backend/app/models/enrollment.py`.
+
+**Engine (SQLAlchemy)** — The object that manages connections between SQLAlchemy and the selected database. *In project:* `engine` in `backend/app/db/postgres.py`.
+
+**Index (database)** — An extra data structure that helps a database find rows by selected columns faster. *In project:* `Index(...)` declarations in model and migration files.
+
+**Metadata (SQLAlchemy)** — The collected table definitions from model classes, used for table creation and migration comparison. *In project:* `Base.metadata` in `backend/app/db/base.py` and `backend/alembic/env.py`.
+
+**Model (SQLAlchemy)** — A Python class mapping to a relational table and its columns or constraints. *In project:* `backend/app/models/`.
+
+**Psycopg** — A Python driver that lets SQLAlchemy connect synchronously to PostgreSQL. *In project:* URL normalization in `backend/app/db/postgres.py` and `backend/alembic/env.py`.
+
+**Relationship (SQLAlchemy)** — An ORM property that provides Python object navigation between mapped tables; unlike a foreign key, it is not itself the database constraint. *In project:* no `relationship()` declarations were found in `backend/app/models/`.
+
+*Updated after: Lesson 2*
