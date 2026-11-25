@@ -1,178 +1,116 @@
-# AcadFlow — Glossary
+# AcadFlow Glossary
 
-> Every technical term used in the lessons, with a one-line definition and where it appears in this project.
-> Updated with each lesson. Terms are sorted alphabetically within each letter group.
-
----
+Terms introduced in completed lessons. Definitions are short; each entry points to where the idea appears in this project. This glossary will grow with each lesson.
 
 ## A
 
-**Alembic** — A database migration tool for SQLAlchemy. It tracks schema changes (like adding a column) as numbered Python scripts so the DB can be upgraded or rolled back safely.
-*In project:* `backend/alembic/` — migration files; `backend/alembic.ini` — config.
+**Application factory** — A function that creates and configures an application object. *In project:* `create_app()` in `backend/app/main.py`.
 
-**API (Application Programming Interface)** — A contract that says "send me this request, I will send back this response." Here the backend exposes a REST API over HTTP.
-*In project:* All routes under `backend/app/api/v1/endpoints/`.
+**APIRouter** — FastAPI's object for grouping related routes under a shared path prefix. *In project:* `backend/app/api/v1/router.py`; individual endpoint modules.
 
-**API Router** — FastAPI's way of grouping related URL routes into one object that can be "mounted" at a prefix. Like Java's servlet or Spring's `@RequestMapping`.
-*In project:* `backend/app/api/v1/router.py` — 20 routers assembled at `/api/v1`.
+**API (Application Programming Interface)** — A set of rules that lets one program ask another program for data or an action. AcadFlow's browser client uses HTTP endpoints exposed by the backend. *In project:* `backend/app/api/v1/router.py`; `frontend/src/api/`.
 
----
+**Architecture** — The arrangement of parts in a system and how they communicate. *In project:* `backend/app/`, `frontend/src/`, `ml/`, `deploy/`; `backend/app/main.py`.
 
 ## B
 
-**Background Worker** — A long-running coroutine that runs alongside the web server and does periodic work (e.g., recalculate risk every few minutes) without blocking web requests.
-*In project:* `backend/app/workers/risk_worker.py`, `reminder_worker.py`, `missed_submission_worker.py`.
-
-**bcrypt** — A password hashing algorithm designed to be slow on purpose, so brute-force attacks take years. Produces a string like `$2b$12$...`.
-*In project:* `backend/app/core/security.py` (via `passlib`).
-
-**Buffer (attendance)** — The number of additional classes a student can skip and still stay at or above the target attendance percentage (default 75%).
-*In project:* `backend/app/services/buffer.py`, formula explained in Lesson 4.
-
----
+**Backend** — The server-side part of an application that handles requests, rules and data access. *In project:* `backend/app/`.
 
 ## C
 
-**CORS (Cross-Origin Resource Sharing)** — A browser security rule that blocks a web page from making requests to a different domain. The server must explicitly allow it.
-*In project:* `backend/app/main.py` lines 27–33 — `CORSMiddleware` with `allow_origins=["*"]` (dev mode).
+**Cache** — A temporary copy of data kept for quicker reuse; it can be discarded and rebuilt. *In project:* Redis adapter at `backend/app/db/redis.py`; frontend query setup in `frontend/src/app/providers.jsx` (the exact project-wide cache usage will be inspected in a later lesson).
 
-**CSRF (Cross-Site Request Forgery)** — An attack where a malicious site tricks a logged-in user's browser into making a request to your site. Mitigated with tokens or `SameSite` cookies.
-*In project:* `backend/app/core/csrf.py`.
+**Coroutine** — An asynchronous function that can pause while waiting for work so other tasks can run. *In project:* worker functions launched from `backend/app/main.py`.
 
-**Cache** — Temporarily storing the result of an expensive computation (e.g., risk score) so the next request gets it instantly without recomputing.
-*In project:* Redis used for caching (see `backend/app/db/redis.py`), TanStack Query for frontend caching.
+**CORS (Cross-Origin Resource Sharing)** — A browser policy that controls whether a page from one origin may call a server at another origin. *In project:* `CORSMiddleware` setup in `backend/app/main.py`.
 
----
+**Dependency injection (DI)** — A pattern where a framework supplies a function with required objects instead of making it construct them itself. *In project:* `Depends(get_db)` and user dependencies in `backend/app/api/`.
 
 ## D
 
-**Dependency Injection (DI)** — Giving a function what it needs (like a database session) automatically, rather than making the function create it. FastAPI does this via `Depends()`.
-*In project:* `backend/app/api/deps.py`, `backend/app/core/deps.py` — provide `db`, `current_user`.
-
-**Docker** — A tool that packages an application and all its dependencies into a portable "container" that runs identically on any machine.
-*In project:* `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` (defined but not required to run locally).
-
----
+**Database** — An organized place to store and retrieve application data. *In project:* `backend/app/db/`.
 
 ## E
 
-**Endpoint** — One specific URL + HTTP method pair that the API handles. Example: `POST /api/v1/auth/login`.
-*In project:* Each file in `backend/app/api/v1/endpoints/` contains multiple endpoints.
-
-**Engine (SQLAlchemy)** — The object that knows how to connect to the database. Created once at startup, reused across requests.
-*In project:* `backend/app/db/postgres.py` line 31 or 53 — creates `engine`.
-
----
+**Environment variable** — A value supplied to a running program from its environment, commonly used for configuration. *In project:* `.env.example`; `backend/app/core/config.py`.
 
 ## F
 
-**FastAPI** — A modern Python web framework for building REST APIs. Faster than Flask, uses Python type hints to auto-generate docs.
-*In project:* `backend/app/main.py` — `create_app()` returns a `FastAPI` instance.
+**FastAPI** — A Python framework for building HTTP APIs. It creates the AcadFlow backend application and its API documentation. *In project:* `backend/app/main.py`.
 
-**Foreign Key** — A column in one table that points to the primary key of another table. Enforces that the linked record must exist.
-*In project:* e.g., `EnrolmentModel.student_id` → `UserModel.id`.
+**Field validation** — Checking that supplied values meet expected types and rules such as minimum length or numeric range. *In project:* `Field(...)` constraints in `backend/app/schemas/course.py`; query constraints in endpoint modules.
 
----
+**Frontend** — The part of an application that users interact with in a browser. *In project:* `frontend/src/`.
 
 ## H
 
-**HTTP Methods** — Verbs that describe what the request does: `GET` = read, `POST` = create, `PUT/PATCH` = update, `DELETE` = delete.
-*In project:* Used throughout `backend/app/api/v1/endpoints/`.
-
----
-
-## J
-
-**JWT (JSON Web Token)** — A base64-encoded, cryptographically signed string that proves who you are. The server creates it at login; the client sends it in every request header.
-*In project:* `backend/app/core/tokens.py` — creates/decodes JWTs. `backend/app/core/security.py` — verifies.
-
----
+**HTTP (Hypertext Transfer Protocol)** — The request-and-response protocol commonly used by browsers and web servers. *In project:* backend routes in `backend/app/api/v1/`; development proxy in `frontend/vite.config.js`.
 
 ## M
 
-**Migration** — A script that changes the database schema (adds/removes tables or columns) in a controlled, versioned way. Alternative to dropping and recreating the DB.
-*In project:* `backend/alembic/versions/` — numbered migration files.
+**Mermaid** — A text syntax that can be rendered as diagrams. *In project:* architecture diagram in this learning lesson; the repository also contains `docs/architecture/` diagrams.
 
-**Middleware** — Code that runs on every request/response, before or after the route handler. Like an interceptor in Spring or a servlet filter in Java.
-*In project:* `backend/app/core/middleware.py` — `SecurityHeadersMiddleware` adds security HTTP headers.
+**MongoDB** — A document database that stores flexible records rather than rows in related tables. This code can configure a MongoDB client; its role and actual callers will be examined in Lesson 2. *In project:* `backend/app/db/mongo.py`.
 
-**Model (SQLAlchemy)** — A Python class whose attributes map to columns in a database table. The ORM translates Python operations into SQL.
-*In project:* `backend/app/models/` — one file per domain entity (user, course, attendance, etc.).
-
-**MongoDB** — A document-oriented (NoSQL) database that stores JSON-like documents. Used here for audit logs.
-*In project:* `backend/app/db/mongo.py` — optional; falls back gracefully if not running.
-
----
+**Middleware** — Code that runs around requests or responses to provide shared behavior such as headers. *In project:* `backend/app/core/middleware.py`; registration in `backend/app/main.py`.
 
 ## O
 
-**ORM (Object-Relational Mapper)** — A library that lets you work with database rows as Python objects. No raw SQL needed for most operations.
-*In project:* SQLAlchemy is the ORM used throughout the backend.
+**ORM (Object-Relational Mapper)** — A library that maps database rows to programming-language objects. SQLAlchemy is the ORM used by AcadFlow. *In project:* `backend/app/models/`, `backend/app/db/postgres.py`.
 
----
+**OpenAPI** — A standard format for describing an HTTP API so tools can display or generate documentation. *In project:* FastAPI is configured with an OpenAPI path in `backend/app/main.py`.
+
+**Pydantic Settings** — Pydantic's settings support for reading typed configuration from environment variables and optional `.env` files. *In project:* `backend/app/core/config.py`.
 
 ## P
 
-**Pydantic** — A Python library for data validation using type hints. Used in FastAPI to validate request bodies and shape response JSON.
-*In project:* `backend/app/schemas/` — all schema classes inherit from Pydantic's `BaseModel`.
+**PostgreSQL** — A relational database server. AcadFlow can select it when `USE_POSTGRES` is enabled. *In project:* `backend/app/db/postgres.py`.
 
-**Primary Key** — A column (or set of columns) that uniquely identifies a row in a table. Usually an auto-incrementing integer `id`.
-*In project:* e.g., `UserModel.id`.
+**PRD (Product Requirements Document)** — A document describing the product's goals, intended behavior and constraints. Requirements need to be checked against code before describing implementation. *In project:* `AcadFlow_Unified_Academic_Platform_PRD_updated.docx`.
 
----
+**Pydantic** — A Python library used to validate and shape data based on declared types. *In project:* `backend/app/schemas/`; the detailed request/response path is Lesson 1.
 
 ## R
 
-**RBAC (Role-Based Access Control)** — A permission system where users are assigned roles (Student, Faculty, Admin…), and each role has a set of allowed actions.
-*In project:* `backend/app/core/authorization.py` — `ROLE_CAPABILITIES` dict, `can_access()`, `verify_access()`.
+**React** — A JavaScript library for building user interfaces from reusable components. *In project:* `frontend/src/`.
 
-**React** — A JavaScript library for building user interfaces from reusable "components". Each component is a function that returns HTML-like JSX.
-*In project:* `frontend/src/` — all `.jsx` files.
+**Redis** — An in-memory key-value data store often used for fast temporary data. This repository configures a Redis client with a dummy fallback; specific working features are covered in Lesson 2. *In project:* `backend/app/db/redis.py`.
 
-**Redis** — An in-memory key-value store used as a cache or message broker. Very fast (microsecond reads).
-*In project:* `backend/app/db/redis.py` — optional; risk scores and sessions can be cached here.
+**Relational database** — A database that stores structured records in tables, with relationships expressed by keys. *In project:* PostgreSQL or SQLite via `backend/app/db/postgres.py`; models in `backend/app/models/`.
 
-**REST (Representational State Transfer)** — An architectural style for APIs: each URL represents a resource; HTTP methods describe what to do with it.
-*In project:* All backend routes follow REST conventions.
+**Repository** — The project's tracked files, including code, configuration and documentation. Here “repository” means the local AcadFlow project, not just the data-access pattern sometimes called the Repository pattern. *In project:* the top-level folders.
 
-**Risk Score** — A number 0–100 representing academic risk for a student, computed from attendance, assignment submission, and deadline behaviour.
-*In project:* `backend/app/services/risk_data.py` — deterministic rule-based computation.
+**Request** — A message from a client asking a server for information or an operation. *In project:* routes registered in `backend/app/api/v1/router.py`.
 
----
+**Response** — The server's reply to a request, usually with a status and data. *In project:* route handlers and error handlers under `backend/app/`.
+
+**REST (Representational State Transfer)** — A common style for HTTP APIs that models things as resources and uses HTTP methods to read or change them. AcadFlow exposes HTTP routes; whether every route follows REST conventions is NOT VERIFIED. *In project:* `backend/app/api/v1/endpoints/`.
 
 ## S
 
-**Schema (Pydantic)** — A class that defines the expected shape of JSON data coming in (request body) or going out (response). Pydantic validates and serialises automatically.
-*In project:* `backend/app/schemas/` — e.g., `UserOut`, `LeaveRequestCreate`.
+**Schema** — A declared shape for data. In this project, Pydantic schemas define validated API data; database table definitions are SQLAlchemy models and are distinct. *In project:* `backend/app/schemas/` and `backend/app/models/`.
 
-**Seed Data** — Realistic fake data inserted into the database so the app can be demonstrated without real student records.
-*In project:* `scripts/seed_data.py` — creates users, courses, attendance, timetable, etc.
+**Status code (HTTP)** — A number in an HTTP response indicating the result, such as 200 for success, 403 for forbidden, 422 for invalid input, or 500 for a server error. *In project:* endpoint declarations and `backend/app/core/errors.py`.
 
-**Session (SQLAlchemy)** — A unit-of-work object that tracks all changes to database objects until you call `commit()`. Like a shopping cart for DB operations.
-*In project:* Created per request via `Depends(get_db)` in `backend/app/core/deps.py`.
+**Seed data** — Example records inserted to make an application usable for local development or demonstration. *In project:* `scripts/seed_data.py`; startup check in `backend/app/main.py`.
 
-**SQLAlchemy** — A Python SQL toolkit and ORM. Provides both raw SQL and ORM-style access to relational databases.
-*In project:* Used throughout `backend/app/models/` and all endpoint files.
+**SQLite** — A relational database stored in a local file rather than a separate database server. This code uses it unless PostgreSQL is enabled and connects successfully. *In project:* `backend/app/db/postgres.py`.
 
-**SQLite** — A lightweight, file-based relational database (no server needed). Used here as the default development DB (`backend/acadflow.db`).
-*In project:* `backend/app/db/postgres.py` lines 46–68 — fallback when PostgreSQL is unavailable.
+**SQLAlchemy** — A Python SQL toolkit and ORM for working with relational databases. *In project:* `backend/app/models/`, `backend/app/db/postgres.py`.
 
----
+**Synthetic data** — Artificially generated records that do not represent real people. The PRD calls for synthetic seed data; particular seed contents are described in README and seed code. *In project:* `scripts/seed_data.py`; PRD section 5.
 
-## T
+## U
 
-**TanStack Query (React Query)** — A React library that handles fetching, caching, synchronising and updating server data. Prevents redundant API calls.
-*In project:* `frontend/src/app/providers.jsx` — wraps the app with `QueryClientProvider`.
-
-**Token** — See **JWT**. In this project, the access token is returned on login and must be sent as `Authorization: Bearer <token>` on every protected request.
-*In project:* `backend/app/core/tokens.py`.
-
----
+**Uvicorn** — A server program that runs Python web applications such as FastAPI. *In project:* local startup command in `README.md`.
 
 ## V
 
-**Vite** — A fast front-end build tool and dev server for React/Vue/etc. Replaces Webpack. Hot-reloads the browser when you save a file.
-*In project:* `frontend/vite.config.js` — config; `frontend/package.json` — `"dev": "vite"`.
+**Vite** — A frontend development server and build tool. In this project it serves the React app on port 3000 and proxies `/api` requests to the backend on port 8000. *In project:* `frontend/vite.config.js`.
+
+## W
+
+**Worker (background worker)** — A task that runs alongside the request-serving application to do work periodically or outside a user's direct request. *In project:* `backend/app/workers/`; worker startup in `backend/app/main.py`.
 
 ---
 
