@@ -13,7 +13,7 @@ This curriculum teaches the project in a viva-friendly order. Begin with Lesson 
 - [x] Lesson 5 — `lesson_05_notices.md`: audience building, filters, scopes, recipient snapshots, notifications, read tracking and deadlines
 - [x] Lesson 6 — `lesson_06_timetable.md`: data model, versions, clash detection, diffs, publishing and wizard
 - [x] Lesson 7 — `lesson_07_leave_condonation.md`: leave, condonation, interventions, needs-attention, upload preview and undo
-- [ ] Lesson 8 — `lesson_08_dean_admin.md`: dean views, trends and admin configuration
+- [x] Lesson 8 — `lesson_08_dean_admin.md`: dean views, trends and admin configuration
 - [ ] Lesson 9 — `lesson_09_frontend.md`: React, Vite, routing, menus, API client, query cache, forms, calendar, login scene and accessibility
 - [ ] Lesson 10 — `lesson_10_testing.md`: pytest fixtures, test groups, Vitest and `scripts/demo_check.py`
 - [ ] Lesson 11 — `lesson_11_gaps_honesty.md`: implemented versus planned work, limits and honest presentation

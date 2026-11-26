@@ -265,3 +265,17 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 **Upload batch backup** — Stored IDs of created attendance rows/sessions and old status values needed to reverse a committed file upload. *In project:* `AttendanceUploadBatchModel` and `backend/app/services/csv_ingest.py`.
 
 *Updated after: Lesson 7*
+
+## Dean analytics and admin terms
+
+**Rolling window** — A time interval defined relative to the current time; each trend bucket covers a seven-day span rather than a calendar week. *In project:* `_compute_department_trends` in `backend/app/api/v1/endpoints/departments.py`.
+
+**Risk snapshot coverage** — Which students have a risk snapshot available for an interval; missing coverage means the chart does not represent every enrolled student. *In project:* `RiskSnapshotModel` records consumed by department trends.
+
+**Student-wide risk band** — A student's latest risk classification independent of a particular course; reusing it for each enrollment does not make it a course-specific score. *In project:* department hotspot and mentor-load calculations.
+
+**Latest configuration row** — The newest stored risk-config record selected by the API; updates append a new record. *In project:* admin risk-config handlers in `backend/app/api/v1/endpoints/admin.py`.
+
+**Telemetry** — Measurements or probes of live system state; a fixed status string is not live telemetry. *In project:* admin stats response in `backend/app/api/v1/endpoints/admin.py`.
+
+*Updated after: Lesson 8*
