@@ -251,3 +251,17 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 **Timetable version** — A department/semester schedule container with a lifecycle status and associated slots and period configurations. *In project:* `TimetableVersionModel` in `backend/app/models/timetable.py`.
 
 *Updated after: Lesson 6*
+
+## Additional leave and student-support terms
+
+**Condonation** — A recommendation and official decision related to a student's attendance record. In this code, approval logs the decision but does not change attendance percentage. *In project:* `CondonationRequestModel` and routes in `backend/app/api/v1/endpoints/condonation.py`.
+
+**Dry run** — A validation pass that processes proposed input without creating a committed upload batch. *In project:* `dry_run=True` in `ingest_attendance_file` called by the attendance preview route.
+
+**Intervention** — A human-recorded supportive action with an optional follow-up date, outcome and risk baseline. *In project:* `InterventionModel` and `backend/app/api/v1/endpoints/interventions.py`.
+
+**Needs-attention trigger** — A rule that surfaces a student-course pair after consecutive absences or worsening risk band snapshots. It prompts staff follow-up; it is not a sanction. *In project:* `get_needs_attention_for_faculty` in `backend/app/services/attendance_stats.py`.
+
+**Upload batch backup** — Stored IDs of created attendance rows/sessions and old status values needed to reverse a committed file upload. *In project:* `AttendanceUploadBatchModel` and `backend/app/services/csv_ingest.py`.
+
+*Updated after: Lesson 7*
