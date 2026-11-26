@@ -159,3 +159,70 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 **Relationship (SQLAlchemy)** — An ORM property that provides Python object navigation between mapped tables; unlike a foreign key, it is not itself the database constraint. *In project:* no `relationship()` declarations were found in `backend/app/models/`.
 
 *Updated after: Lesson 2*
+
+## Additional authentication and security terms
+
+**Access token** — A short-lived credential sent with API requests to prove authentication. *In project:* created in `backend/app/core/tokens.py`; consumed through `get_current_user` in `backend/app/api/deps.py`.
+
+**Argon2** — A password hashing algorithm designed to make guessing passwords expensive. *In project:* selected by the password context in `backend/app/core/security.py`.
+
+**Authentication** — Checking who a user is. *In project:* `/login` in `backend/app/api/v1/endpoints/auth.py` verifies a password.
+
+**Authorization** — Deciding whether an authenticated user may perform an action on a resource. *In project:* `can_access` and `verify_access` in `backend/app/core/authorization.py`.
+
+**Bearer token** — A credential that grants access to whoever presents it. *In project:* `OAuth2PasswordBearer` in `backend/app/api/deps.py` reads the Authorization header.
+
+**Cookie** — A browser-held value automatically sent with matching requests. *In project:* refresh cookie in `backend/app/api/v1/endpoints/auth.py`.
+
+**CSRF (Cross-Site Request Forgery)** — A trick that causes a browser to send an unwanted authenticated request. *In project:* helper class in `backend/app/core/csrf.py`; no route callsite was found.
+
+**CSP (Content Security Policy)** — A browser response policy that restricts allowed content sources and script behavior. *In project:* headers in `backend/app/core/middleware.py`.
+
+**Hash (password hash)** — A one-way transformation used to store a password verifier instead of readable password text. *In project:* `get_password_hash` and `verify_password` in `backend/app/core/security.py`.
+
+**HttpOnly** — A cookie flag that prevents browser JavaScript from reading that cookie. *In project:* refresh-cookie settings in `backend/app/api/v1/endpoints/auth.py`.
+
+**JWT (JSON Web Token)** — A signed token carrying claims that can be checked for tampering; its payload is not inherently encrypted. *In project:* implementation in `backend/app/core/tokens.py`.
+
+**Lockout** — A temporary block after repeated failed sign-in attempts. *In project:* `LockoutPolicy` in `backend/app/core/lockout.py`.
+
+**Rate limiting** — Restricting how many requests may occur during a time window. *In project:* limiter helpers in `backend/app/core/rate_limit.py`; route wiring was not found.
+
+**Refresh token** — A longer-lived credential used to obtain a new access token. *In project:* `/refresh` and cookie handling in `backend/app/api/v1/endpoints/auth.py`.
+
+**SameSite** — A cookie setting that limits when browsers send it with cross-site requests. *In project:* refresh-cookie setting in `backend/app/api/v1/endpoints/auth.py`.
+
+**Scope (authorization)** — A record-level boundary on what a role may access, such as assigned courses or mentees. *In project:* resource checks in `backend/app/core/authorization.py`.
+
+**Secure (cookie flag)** — A cookie setting that tells browsers to send it only over HTTPS. *In project:* auth currently sets `COOKIE_SECURE = False` in `backend/app/api/v1/endpoints/auth.py`.
+
+**XSS (Cross-Site Scripting)** — Injection of executable script into a page viewed by another user. *In project:* CSP headers in `backend/app/core/middleware.py`; normal React text rendering is used, and no raw HTML sink was found in the scan.
+
+*Updated after: Lesson 3*
+## Additional attendance and risk terms
+
+**Attendance buffer** — The number of remaining sessions a student can miss and still reach the attendance threshold; a negative value means attendance alone cannot reach it. *In project:* formula in `backend/app/services/buffer.py` and database calculation in `backend/app/services/attendance_stats.py`.
+
+**Attendance slope** — The change in attendance percentage over time, expressed per week. *In project:* queried by `get_attendance_slope` in `backend/app/services/risk_data.py` and scored in `backend/app/services/risk.py`.
+
+**Band (risk band)** — A label such as Safe, Watch, At risk or Critical assigned to a numeric risk score. *In project:* `classify_band` in `backend/app/services/risk.py`.
+
+**Buffer (attendance)** — Short name used in the API and code for attendance buffer. *In project:* `compute_attendance_buffer` in `backend/app/services/buffer.py`.
+
+**Held session** — A class session that was conducted and not cancelled. *In project:* `ClassSessionModel` queries in `backend/app/services/attendance_stats.py`.
+
+**Minimum-evidence rule** — A rule that withholds a status until enough class sessions have been held. *In project:* `DEFAULT_MIN_CLASSES` and the `held < min_classes` guard in `backend/app/services/buffer.py`.
+
+**Risk component** — One weighted part of the overall risk score: attendance margin, trend, deadlines or missed submissions. *In project:* `compute_risk_score` in `backend/app/services/risk.py`.
+
+**Risk configuration** — Stored weights, thresholds and minimum evidence count used to calculate a risk result. *In project:* `load_risk_config` in `backend/app/services/risk_data.py`; model in `backend/app/models/risk.py`.
+
+**Risk score** — A rule-based value from 0 to 100 that summarizes defined risk factors. *In project:* `compute_risk_score` in `backend/app/services/risk.py`.
+
+**Risk snapshot** — A database record of a calculated risk score and band at a point in time. *In project:* `persist_risk_snapshot` in `backend/app/services/risk_data.py`.
+
+**Threshold (attendance)** — The minimum required fraction of planned classes that must be attended. *In project:* `DEFAULT_THRESHOLD` in `backend/app/services/buffer.py`.
+
+**Worker (risk recalculation)** — A background loop that recalculates snapshots for enrolled student-course pairs periodically. *In project:* `run_risk_recalculation_worker` in `backend/app/workers/risk_worker.py`.
+
+*Updated after: Lesson 4*

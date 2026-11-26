@@ -7,9 +7,9 @@ This curriculum teaches the project in a viva-friendly order. Begin with Lesson 
 - [x] Lesson 0 — `lesson_00_big_picture.md`: problem, roles, architecture, repository tour, local startup
 - [x] Lesson 1 — `lesson_01_backend_foundations.md`: FastAPI structure, routes, Pydantic, dependency injection, config, errors
 - [x] Lesson 2 — `lesson_02_data_layer.md`: PostgreSQL, SQLAlchemy, relationships, transactions, Alembic, MongoDB, Redis
-- [ ] Lesson 3 — `lesson_03_auth_security.md`: password storage, tokens, lockout, rate limits, CSRF, XSS, permissions and audit
-- [ ] Lesson 4 — `lesson_04_attendance_risk.md`: attendance buffer, risk score, evidence threshold, leave, worker and cache behavior
-- [ ] Create `TRACES.md` after Lesson 4: the eight requested action traces, each with exact file/function steps and a Mermaid sequence diagram
+- [x] Lesson 3 — `lesson_03_auth_security.md`: password storage, tokens, lockout, rate limits, CSRF, XSS, permissions and audit
+- [x] Lesson 4 — `lesson_04_attendance_risk.md`: attendance buffer, risk score, evidence threshold, leave, worker and cache behavior
+- [x] Create `TRACES.md` after Lesson 4: the eight requested action traces, each with exact file/function steps and a Mermaid sequence diagram
 - [ ] Lesson 5 — `lesson_05_notices.md`: audience building, filters, scopes, recipient snapshots, notifications, read tracking and deadlines
 - [ ] Lesson 6 — `lesson_06_timetable.md`: data model, versions, clash detection, diffs, publishing and wizard
 - [ ] Lesson 7 — `lesson_07_leave_condonation.md`: leave, condonation, interventions, needs-attention, upload preview and undo
