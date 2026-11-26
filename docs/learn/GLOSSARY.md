@@ -226,3 +226,16 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 **Worker (risk recalculation)** — A background loop that recalculates snapshots for enrolled student-course pairs periodically. *In project:* `run_risk_recalculation_worker` in `backend/app/workers/risk_worker.py`.
 
 *Updated after: Lesson 4*
+## Additional notices and audience terms
+
+**Audience spec** — A set of filters that describes intended notice recipients. *In project:* `AudiencePreviewRequest` and `_resolve_targeted_audience` in `backend/app/api/v1/endpoints/notices.py`.
+
+**Recipient snapshot** — The recipients selected for one notice send, recorded as notice/user rows at publication time. *In project:* `NoticeRecipientModel` in `backend/app/models/notice.py`.
+
+**Notice deadline candidate** — A date/time suggestion extracted from notice text; it is not stored as a task unless the sender includes it when publishing. *In project:* `backend/app/services/notice_extractor.py` and `NoticeDeadlineModel`.
+
+**Notification de-duplication key** — A string used to avoid creating the same in-app alert more than once. *In project:* `_upsert_notification` in `backend/app/services/notification_service.py`.
+
+**Seen/read/done tracking** — Per-recipient timestamps that record opening or acknowledging a notice. The current seen route sets both read and seen; done is separate. *In project:* `NoticeRecipientModel` and routes in `backend/app/api/v1/endpoints/notices.py`.
+
+*Updated after: Lesson 5*

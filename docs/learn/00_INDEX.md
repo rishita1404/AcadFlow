@@ -10,7 +10,7 @@ This curriculum teaches the project in a viva-friendly order. Begin with Lesson 
 - [x] Lesson 3 — `lesson_03_auth_security.md`: password storage, tokens, lockout, rate limits, CSRF, XSS, permissions and audit
 - [x] Lesson 4 — `lesson_04_attendance_risk.md`: attendance buffer, risk score, evidence threshold, leave, worker and cache behavior
 - [x] Create `TRACES.md` after Lesson 4: the eight requested action traces, each with exact file/function steps and a Mermaid sequence diagram
-- [ ] Lesson 5 — `lesson_05_notices.md`: audience building, filters, scopes, recipient snapshots, notifications, read tracking and deadlines
+- [x] Lesson 5 — `lesson_05_notices.md`: audience building, filters, scopes, recipient snapshots, notifications, read tracking and deadlines
 - [ ] Lesson 6 — `lesson_06_timetable.md`: data model, versions, clash detection, diffs, publishing and wizard
 - [ ] Lesson 7 — `lesson_07_leave_condonation.md`: leave, condonation, interventions, needs-attention, upload preview and undo
 - [ ] Lesson 8 — `lesson_08_dean_admin.md`: dean views, trends and admin configuration
