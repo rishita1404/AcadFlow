@@ -239,3 +239,15 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 **Seen/read/done tracking** — Per-recipient timestamps that record opening or acknowledging a notice. The current seen route sets both read and seen; done is separate. *In project:* `NoticeRecipientModel` and routes in `backend/app/api/v1/endpoints/notices.py`.
 
 *Updated after: Lesson 5*
+
+## Additional timetable terms
+
+**Clash detection** — A check for overlapping class intervals that share a teacher, room or section. In the current backend it returns warnings; publication requires an explicit confirmation if clashes remain. *In project:* `detect_clashes` in `backend/app/api/v1/endpoints/timetable.py`.
+
+**Period configuration** — A version-specific mapping from a day and period label to start/end times, optionally marked as a break. *In project:* `PeriodConfigModel` in `backend/app/models/timetable.py`.
+
+**Timetable diff** — A comparison between a proposed version and a published version, used to summarize edits and identify affected users. *In project:* `calculate_slot_diff` in `backend/app/api/v1/endpoints/timetable.py`.
+
+**Timetable version** — A department/semester schedule container with a lifecycle status and associated slots and period configurations. *In project:* `TimetableVersionModel` in `backend/app/models/timetable.py`.
+
+*Updated after: Lesson 6*
