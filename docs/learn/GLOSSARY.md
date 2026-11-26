@@ -279,3 +279,25 @@ Terms introduced in completed lessons. Definitions are short; each entry points 
 **Telemetry** — Measurements or probes of live system state; a fixed status string is not live telemetry. *In project:* admin stats response in `backend/app/api/v1/endpoints/admin.py`.
 
 *Updated after: Lesson 8*
+
+## Frontend terms
+
+**Component** — A reusable React function that describes part of the browser interface and updates when its inputs or state change. *In project:* page components under `frontend/src/pages/`.
+
+**Route guard** — Client-side route logic that redirects or blocks rendering based on login state or role. It improves navigation but does not replace server authorization. *In project:* `PrivateRoute` and `RoleGuard` in `frontend/src/app/router.jsx`.
+
+**Context** — A React mechanism for sharing values across a component tree without passing each value through every intermediate component. *In project:* `AuthContext` shares the signed-in user and active role.
+
+**Query key** — The identifier React Query uses to store and retrieve a server response; inputs that change the response belong in the key. *In project:* `['calendar-view', year, month, courseFilter]` in `StudentCalendar.jsx`.
+
+**Stale time** — The interval during which a cached query is considered fresh and can be reused without an automatic refresh. *In project:* the three-minute default in `frontend/src/app/providers.jsx`.
+
+**Query invalidation** — Marking cached query results stale so active views can fetch updated server state after a mutation. *In project:* calendar and timetable mutation success handlers.
+
+**Interceptor** — A function Axios runs before a request or after a response, often to attach credentials or centralize error handling. *In project:* `frontend/src/api/client.js`.
+
+**Reduced motion** — An operating-system/browser preference asking interfaces to limit animation and movement. *In project:* `ProductScene.jsx` and `ProductScene.css`.
+
+**ARIA** — Accessibility attributes that add roles, names, states or relationships for assistive technologies. *In project:* alerts, labels and the decorative scene's `aria-hidden` setting.
+
+*Updated after: Lesson 9*
