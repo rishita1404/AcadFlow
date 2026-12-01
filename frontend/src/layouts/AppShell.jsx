@@ -5,59 +5,60 @@ import { useQuery } from '@tanstack/react-query';
 import { notificationApi } from '../api/endpoints.js';
 import PageBackButton, { getHomeRoute } from '../components/PageBackButton.jsx';
 import {
-  Home, CalendarDays, ClipboardList, LayoutGrid, AlertTriangle,
+  Home, CalendarDays, CalendarCheck2, ClipboardList, LayoutGrid, AlertTriangle,
   Megaphone, Bell, Settings, Users, BarChart2, BookOpen,
   HeartHandshake, ChevronsLeft, ChevronsRight, Menu, X, LogOut, TrendingUp,
+  ShieldCheck, CheckSquare,
 } from 'lucide-react';
 
 const SIDEBAR_STORAGE_KEY = 'acadflow_sidebar_collapsed';
 
 const STUDENT_NAV = [
-  { to: '/student/home', icon: Home, label: 'Home', exact: true },
-  { to: '/student/attendance', icon: BookOpen, label: 'Attendance' },
-  { to: '/student/calendar', icon: CalendarDays, label: 'Calendar' },
-  { to: '/student/leave', icon: CalendarDays, label: 'My Leave' },
-  { to: '/student/tasks', icon: ClipboardList, label: 'Tasks' },
-  { to: '/student/timetable', icon: LayoutGrid, label: 'Timetable' },
-  { to: '/student/risk', icon: AlertTriangle, label: 'Risk Analysis' },
-  { to: '/student/notices', icon: Megaphone, label: 'Notices' },
-  { to: '/student/notifications', icon: Bell, label: 'Notifications', badge: true },
-  { to: '/student/preferences', icon: Settings, label: 'Preferences' },
+  { to: '/student/home', icon: Home, label: 'Home', exact: true, section: 'Academics' },
+  { to: '/student/attendance', icon: BookOpen, label: 'Attendance', section: 'Academics' },
+  { to: '/student/calendar', icon: CalendarDays, label: 'Calendar', section: 'Academics' },
+  { to: '/student/timetable', icon: LayoutGrid, label: 'Timetable', section: 'Academics' },
+  { to: '/student/tasks', icon: ClipboardList, label: 'Tasks', section: 'Academics' },
+  { to: '/student/risk', icon: AlertTriangle, label: 'Risk Analysis', section: 'Academics' },
+  { to: '/student/leave', icon: CalendarCheck2, label: 'My Leave', section: 'Updates & Leave' },
+  { to: '/student/notices', icon: Megaphone, label: 'Notices', section: 'Updates & Leave' },
+  { to: '/student/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Updates & Leave' },
+  { to: '/student/preferences', icon: Settings, label: 'Preferences', section: 'Account' },
 ];
 
 const FACULTY_NAV = [
-  { to: '/faculty/home', icon: Home, label: 'Home', exact: true },
-  { to: '/faculty/students', icon: Users, label: 'Assigned Students' },
-  { to: '/faculty/mentees', icon: HeartHandshake, label: 'Mentees', dutyGate: 'mentor' },
-  { to: '/faculty/leave-inbox', icon: ClipboardList, label: 'Leave Inbox' },
-  { to: '/faculty/sections', icon: Users, label: 'Sections', dutyGate: 'course_coordinator' },
-  { to: '/faculty/timetable', icon: LayoutGrid, label: 'My Timetable' },
-  { to: '/notices', icon: Megaphone, label: 'Notices' },
-  { to: '/notifications', icon: Bell, label: 'Notifications', badge: true },
+  { to: '/faculty/home', icon: Home, label: 'Home', exact: true, section: 'Teaching' },
+  { to: '/faculty/students', icon: Users, label: 'Assigned Students', section: 'Teaching' },
+  { to: '/faculty/mentees', icon: HeartHandshake, label: 'Mentees', dutyGate: 'mentor', section: 'Teaching' },
+  { to: '/faculty/sections', icon: Users, label: 'Sections', dutyGate: 'course_coordinator', section: 'Teaching' },
+  { to: '/faculty/timetable', icon: LayoutGrid, label: 'My Timetable', section: 'Teaching' },
+  { to: '/faculty/leave-inbox', icon: CalendarCheck2, label: 'Leave Inbox', section: 'Updates & Leave' },
+  { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Updates & Leave' },
+  { to: '/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Updates & Leave' },
 ];
 
 const COORDINATOR_NAV = [
-  { to: '/coordinator/summary', icon: BarChart2, label: 'Summary', exact: true },
-  { to: '/dean/trends', icon: TrendingUp, label: 'Trends & Hotspots' },
-  { to: '/coordinator/deadlines', icon: CalendarDays, label: 'Deadline Load' },
-  { to: '/coordinator/students', icon: Users, label: 'Students' },
-  { to: '/coordinator/teachers', icon: HeartHandshake, label: 'Teachers' },
-  { to: '/coordinator/timetable', icon: LayoutGrid, label: 'Timetable' },
-  { to: '/coordinator/condonation', icon: HeartHandshake, label: 'Condonations' },
-  { to: '/notices', icon: Megaphone, label: 'Notices' },
-  { to: '/notifications', icon: Bell, label: 'Notifications', badge: true },
+  { to: '/coordinator/summary', icon: BarChart2, label: 'Summary', exact: true, section: 'Overview' },
+  { to: '/dean/trends', icon: TrendingUp, label: 'Trends & Hotspots', section: 'Overview' },
+  { to: '/coordinator/deadlines', icon: CalendarDays, label: 'Deadline Load', section: 'Overview' },
+  { to: '/coordinator/students', icon: Users, label: 'Students', section: 'Operations' },
+  { to: '/coordinator/teachers', icon: HeartHandshake, label: 'Teachers', section: 'Operations' },
+  { to: '/coordinator/timetable', icon: LayoutGrid, label: 'Timetable', section: 'Operations' },
+  { to: '/coordinator/condonation', icon: CheckSquare, label: 'Condonations', section: 'Operations' },
+  { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Updates' },
+  { to: '/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Updates' },
 ];
 
 const ADMIN_NAV = [
-  { to: '/admin', icon: Home, label: 'Home', exact: true },
-  { to: '/admin/risk-config', icon: Settings, label: 'Risk Config' },
-  { to: '/admin/assignments', icon: ClipboardList, label: 'Assignments' },
-  { to: '/admin/data', icon: Users, label: 'Data & Users' },
-  { to: '/admin/timetable', icon: LayoutGrid, label: 'Timetable' },
-  { to: '/notices', icon: Megaphone, label: 'Notices' },
-  { to: '/admin/ml', icon: BarChart2, label: 'ML & Monitoring' },
-  { to: '/admin/audit', icon: ClipboardList, label: 'Audit Log' },
-  { to: '/notifications', icon: Bell, label: 'Notifications', badge: true },
+  { to: '/admin', icon: Home, label: 'Home', exact: true, section: 'Administration' },
+  { to: '/admin/data', icon: Users, label: 'Data & Users', section: 'Administration' },
+  { to: '/admin/risk-config', icon: Settings, label: 'Risk Config', section: 'Administration' },
+  { to: '/admin/assignments', icon: ClipboardList, label: 'Assignments', section: 'Administration' },
+  { to: '/admin/timetable', icon: LayoutGrid, label: 'Timetable', section: 'Administration' },
+  { to: '/admin/ml', icon: BarChart2, label: 'ML & Monitoring', section: 'Monitoring' },
+  { to: '/admin/audit', icon: ShieldCheck, label: 'Audit Log', section: 'Monitoring' },
+  { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Monitoring' },
+  { to: '/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Monitoring' },
 ];
 
 function getNavItems(role, duties = []) {
@@ -73,6 +74,20 @@ function getNavItems(role, duties = []) {
     case 'admin': return ADMIN_NAV;
     default: return STUDENT_NAV;
   }
+}
+
+function groupNavItems(items) {
+  const groups = [];
+  for (const item of items) {
+    const key = item.section || 'Navigation';
+    let group = groups.find(g => g.section === key);
+    if (!group) {
+      group = { section: key, items: [] };
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups;
 }
 
 const ROLE_LABEL = {
@@ -132,12 +147,10 @@ export default function AppShell() {
     return () => mq.removeEventListener('change', handleChange);
   }, []);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  // Close mobile drawer on Escape key
   useEffect(() => {
     if (!isMobile || !mobileOpen) return undefined;
     const handleKeyDown = (e) => {
@@ -154,6 +167,7 @@ export default function AppShell() {
   const allowedRoles = permissions?.allowed_roles || [activeRole];
   const hasMultiRoles = allowedRoles.length > 1;
   const navItems = getNavItems(activeRole || user?.role || 'student', duties);
+  const navGroups = groupNavItems(navItems);
 
   const { data: unread = 0 } = useQuery({
     queryKey: ['unread-count'],
@@ -196,6 +210,7 @@ export default function AppShell() {
           height: '100vh',
           background: 'var(--ink-900)',
           color: 'var(--on-dark)',
+          borderRight: '1px solid rgba(212, 196, 168, 0.12)',
           display: 'flex',
           flexDirection: 'column',
           transition: isMobile ? 'transform 0.2s ease' : 'width 0.2s ease',
@@ -218,8 +233,8 @@ export default function AppShell() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: isCollapsed ? 4 : 8,
-          padding: isCollapsed ? '0 6px' : '0 var(--space-3)',
-          borderBottom: '1px solid rgba(212,196,168,0.12)',
+          padding: isCollapsed ? '0 6px' : '0 14px',
+          borderBottom: '1px solid rgba(212,196,168,0.1)',
           overflow: 'hidden',
           flexShrink: 0,
         }}>
@@ -232,12 +247,12 @@ export default function AppShell() {
               display: 'flex',
               alignItems: 'center',
               gap: 10,
-              padding: isCollapsed ? 0 : '6px 10px',
-              width: isCollapsed ? 24 : 'auto',
+              padding: isCollapsed ? 0 : '4px 6px',
+              width: isCollapsed ? 26 : 'auto',
               height: 36,
-              flex: isCollapsed ? '0 0 24px' : '1 1 auto',
+              flex: isCollapsed ? '0 0 26px' : '1 1 auto',
               minWidth: 0,
-              borderRadius: 'var(--radius-pill)',
+              borderRadius: 10,
               textDecoration: 'none',
               justifyContent: isCollapsed ? 'center' : 'flex-start',
               transition: 'background 0.15s ease',
@@ -250,20 +265,23 @@ export default function AppShell() {
             }}
           >
             <div style={{
-              width: 20,
-              height: 20,
+              width: 28,
+              height: 28,
+              borderRadius: 8,
+              background: 'rgba(212, 196, 168, 0.12)',
+              border: '1px solid rgba(212, 196, 168, 0.2)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
             }}>
-              <BookOpen size={20} strokeWidth={2.2} style={{ color: 'var(--sand)' }} aria-hidden="true" />
+              <BookOpen size={15} strokeWidth={2.2} style={{ color: 'var(--sand)' }} aria-hidden="true" />
             </div>
             {!isCollapsed && (
               <span style={{
                 fontFamily: 'var(--font-serif)',
                 fontWeight: 700,
-                fontSize: 20,
+                fontSize: 19,
                 color: 'var(--sand)',
                 whiteSpace: 'nowrap',
                 letterSpacing: '-0.02em',
@@ -291,24 +309,20 @@ export default function AppShell() {
                 minWidth: 36,
                 minHeight: 36,
                 borderRadius: 8,
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(212,196,168,0.22)',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(212,196,168,0.18)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: 'var(--sand)',
                 flexShrink: 0,
-                transition: 'background 0.15s ease, border-color 0.15s ease',
+                transition: 'background 0.15s ease',
               }}
-              onMouseEnter={e => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.16)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
             >
-              <X size={18} aria-hidden="true" />
+              <X size={17} aria-hidden="true" />
             </button>
           ) : (
             <button
@@ -324,125 +338,159 @@ export default function AppShell() {
                 minWidth: 36,
                 minHeight: 36,
                 borderRadius: 8,
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(212,196,168,0.22)',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(212,196,168,0.18)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: 'var(--sand)',
                 flexShrink: 0,
-                transition: 'background 0.15s ease, border-color 0.15s ease',
+                transition: 'background 0.15s ease',
               }}
-              onMouseEnter={e => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.16)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
             >
-              {isCollapsed ? <ChevronsRight size={18} aria-hidden="true" /> : <ChevronsLeft size={18} aria-hidden="true" />}
+              {isCollapsed ? <ChevronsRight size={17} aria-hidden="true" /> : <ChevronsLeft size={17} aria-hidden="true" />}
             </button>
           )}
         </div>
 
-        {/* Nav items */}
-        <nav style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-4) 0' }}>
-          {navItems.map(({ to, icon: Icon, label, exact, badge }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={exact}
-              title={isCollapsed ? label : undefined}
-              aria-label={isCollapsed ? label : undefined}
-              onClick={() => { if (isMobile) setMobileOpen(false); }}
-              style={({ isActive }) => ({
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: isCollapsed ? '10px 0' : '10px 16px',
-                margin: isCollapsed ? '2px var(--space-2)' : '2px var(--space-3)',
-                borderRadius: 'var(--radius-pill)',
-                textDecoration: 'none',
-                fontSize: 14,
-                fontWeight: isActive ? 700 : 400,
-                fontFamily: 'var(--font-sans)',
-                color: isActive ? 'var(--on-dark)' : 'rgba(244,241,222,0.72)',
-                background: isActive ? 'var(--accent)' : 'transparent',
-                position: 'relative',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
-                transition: 'background 0.15s, color 0.15s',
-              })}
-              onMouseEnter={e => {
-                if (!e.currentTarget.className.includes('active'))
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.07)';
-              }}
-              onMouseLeave={e => {
-                if (!e.currentTarget.className.includes('active')) {
-                  e.currentTarget.style.background = 'transparent';
-                }
-              }}
-            >
-              {({ isActive }) => (
-                <>
-                  <div style={{
-                    width: 20,
-                    height: 20,
+        {/* Grouped Nav items */}
+        <nav style={{ flex: 1, overflowY: 'auto', padding: '12px 0' }}>
+          {navGroups.map((group, groupIdx) => (
+            <div key={group.section} style={{ marginTop: groupIdx === 0 ? 0 : 12 }}>
+              {!isCollapsed ? (
+                <div style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(212, 196, 168, 0.45)',
+                  padding: '0 20px 6px',
+                  userSelect: 'none',
+                }}>
+                  {group.section}
+                </div>
+              ) : (
+                groupIdx > 0 && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      height: 1,
+                      background: 'rgba(212, 196, 168, 0.1)',
+                      margin: '8px 14px',
+                    }}
+                  />
+                )
+              )}
+
+              {group.items.map(({ to, icon: Icon, label, exact, badge }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={exact}
+                  title={isCollapsed ? label : undefined}
+                  aria-label={isCollapsed ? label : undefined}
+                  onClick={() => { if (isMobile) setMobileOpen(false); }}
+                  style={({ isActive }) => ({
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}>
-                    <Icon size={19} strokeWidth={isActive ? 2.4 : 1.8} aria-hidden="true" />
-                  </div>
-                  {!isCollapsed && (
-                    <span style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-                      {badge && unread > 0 && (
-                        <span style={{
-                          background: 'var(--crit-bg)', color: 'var(--crit-fg)',
-                          fontSize: 10, fontWeight: 700, lineHeight: 1,
-                          padding: '2px 6px', borderRadius: 'var(--radius-pill)',
-                          flexShrink: 0,
-                        }}>
-                          {unread}
+                    gap: 11,
+                    padding: isCollapsed ? '9px 0' : '8px 12px',
+                    margin: isCollapsed ? '2px 10px' : '2px 12px',
+                    borderRadius: 10,
+                    textDecoration: 'none',
+                    fontSize: 13.5,
+                    fontWeight: isActive ? 600 : 450,
+                    fontFamily: 'var(--font-sans)',
+                    color: isActive ? 'var(--on-dark)' : 'rgba(244,241,222,0.7)',
+                    background: isActive ? 'rgba(65, 90, 119, 0.42)' : 'transparent',
+                    boxShadow: isActive ? 'inset 3px 0 0 var(--sand)' : 'none',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    whiteSpace: 'nowrap',
+                    justifyContent: isCollapsed ? 'center' : 'flex-start',
+                    transition: 'background 0.15s ease, color 0.15s ease',
+                  })}
+                  onMouseEnter={e => {
+                    if (!e.currentTarget.className.includes('active')) {
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
+                      e.currentTarget.style.color = 'var(--on-dark)';
+                    }
+                  }}
+                  onMouseLeave={e => {
+                    if (!e.currentTarget.className.includes('active')) {
+                      e.currentTarget.style.background = 'transparent';
+                      e.currentTarget.style.color = 'rgba(244,241,222,0.7)';
+                    }
+                  }}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <div style={{
+                        width: 20,
+                        height: 20,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        color: isActive ? 'var(--sand)' : 'inherit',
+                      }}>
+                        <Icon size={17} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
+                      </div>
+                      {!isCollapsed && (
+                        <span style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+                          {badge && unread > 0 && (
+                            <span style={{
+                              background: 'var(--crit-bg)',
+                              color: 'var(--crit-fg)',
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              lineHeight: 1,
+                              padding: '3px 7px',
+                              borderRadius: 'var(--radius-pill)',
+                              flexShrink: 0,
+                            }}>
+                              {unread}
+                            </span>
+                          )}
                         </span>
                       )}
-                    </span>
+                      {isCollapsed && badge && unread > 0 && (
+                        <span
+                          aria-label={`${unread} unread notifications`}
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 11,
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: 'var(--crit-fg)',
+                            border: '1.5px solid var(--ink-900)',
+                          }}
+                        />
+                      )}
+                    </>
                   )}
-                  {isCollapsed && badge && unread > 0 && (
-                    <span
-                      aria-label={`${unread} unread notifications`}
-                      style={{
-                        position: 'absolute',
-                        top: 6,
-                        right: 10,
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        background: 'var(--crit-fg)',
-                        border: '1.5px solid var(--ink-900)',
-                      }}
-                    />
-                  )}
-                </>
-              )}
-            </NavLink>
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 
         {/* Role switcher */}
         {hasMultiRoles && !isCollapsed && (
           <div style={{
-            margin: 'var(--space-3)',
-            padding: 'var(--space-3) var(--space-4)',
-            background: 'rgba(255,255,255,0.05)',
-            borderRadius: 12,
-            borderTop: '1px solid rgba(212,196,168,0.1)',
+            margin: '0 12px 10px',
+            padding: '10px 12px',
+            background: 'rgba(255,255,255,0.04)',
+            border: '1px solid rgba(212,196,168,0.1)',
+            borderRadius: 10,
           }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(244,241,222,0.4)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(212,196,168,0.5)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
               Active role
             </div>
             <select
@@ -454,7 +502,7 @@ export default function AppShell() {
               }}
               style={{
                 width: '100%',
-                padding: '5px 8px',
+                padding: '6px 8px',
                 borderRadius: 8,
                 border: '1px solid rgba(212,196,168,0.2)',
                 background: 'rgba(255,255,255,0.08)',
@@ -473,86 +521,97 @@ export default function AppShell() {
 
         {/* User card + logout */}
         <div style={{
-          borderTop: '1px solid rgba(212,196,168,0.12)',
-          padding: isCollapsed ? 'var(--space-3) var(--space-2)' : 'var(--space-4)',
-          display: 'flex',
-          flexDirection: isCollapsed ? 'column' : 'row',
-          alignItems: 'center',
-          justifyContent: isCollapsed ? 'center' : 'space-between',
-          gap: isCollapsed ? 8 : 10,
+          borderTop: '1px solid rgba(212,196,168,0.1)',
+          padding: isCollapsed ? '12px 8px' : '12px',
         }}>
-          {user && (
-            <div
-              title={isCollapsed ? `${user.name} (${ROLE_LABEL[activeRole] || activeRole})` : undefined}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                flex: isCollapsed ? '0 0 auto' : 1,
-                minWidth: 0,
-              }}
-            >
+          <div style={{
+            display: 'flex',
+            flexDirection: isCollapsed ? 'column' : 'row',
+            alignItems: 'center',
+            justifyContent: isCollapsed ? 'center' : 'space-between',
+            gap: isCollapsed ? 8 : 10,
+            padding: isCollapsed ? 0 : '8px 10px',
+            borderRadius: isCollapsed ? 0 : 12,
+            background: isCollapsed ? 'transparent' : 'rgba(255, 255, 255, 0.04)',
+            border: isCollapsed ? 'none' : '1px solid rgba(212, 196, 168, 0.1)',
+          }}>
+            {user && (
               <div
-                aria-hidden="true"
+                title={isCollapsed ? `${user.name} (${ROLE_LABEL[activeRole] || activeRole})` : undefined}
                 style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  background: 'var(--accent)',
-                  color: 'var(--on-dark)',
-                  fontSize: 12,
-                  fontWeight: 700,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
+                  gap: 10,
+                  flex: isCollapsed ? '0 0 auto' : 1,
+                  minWidth: 0,
                 }}
               >
-                {getInitials(user.name)}
-              </div>
-              {!isCollapsed && (
-                <div style={{ flex: 1, overflow: 'hidden', minWidth: 0 }}>
-                  <div style={{
-                    fontSize: 13, fontWeight: 700,
-                    color: 'var(--on-dark)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                  }}>{user.name}</div>
-                  <div style={{ fontSize: 11, color: 'rgba(244,241,222,0.55)', textTransform: 'capitalize' }}>
-                    {ROLE_LABEL[activeRole] || activeRole}
-                  </div>
+                <div
+                  aria-hidden="true"
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    background: 'var(--accent)',
+                    border: '1.5px solid rgba(212, 196, 168, 0.3)',
+                    color: 'var(--on-dark)',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {getInitials(user.name)}
                 </div>
-              )}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Sign out"
-            aria-label="Sign out"
-            style={{
-              width: 36,
-              height: 36,
-              minWidth: 36,
-              minHeight: 36,
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(212,196,168,0.15)',
-              borderRadius: 8,
-              cursor: 'pointer',
-              color: 'rgba(244,241,222,0.72)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              transition: 'background 0.15s ease',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.14)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-            }}
-          >
-            <LogOut size={16} aria-hidden="true" />
-          </button>
+                {!isCollapsed && (
+                  <div style={{ flex: 1, overflow: 'hidden', minWidth: 0 }}>
+                    <div style={{
+                      fontSize: 13, fontWeight: 600,
+                      color: 'var(--on-dark)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                      lineHeight: 1.25,
+                    }}>{user.name}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(212,196,168,0.6)', textTransform: 'capitalize', lineHeight: 1.25 }}>
+                      {ROLE_LABEL[activeRole] || activeRole}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              style={{
+                width: 34,
+                height: 34,
+                minWidth: 34,
+                minHeight: 34,
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(212,196,168,0.14)',
+                borderRadius: 8,
+                cursor: 'pointer',
+                color: 'rgba(244,241,222,0.72)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                transition: 'background 0.15s ease, color 0.15s ease',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = 'rgba(255,255,255,0.14)';
+                e.currentTarget.style.color = 'var(--on-dark)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
+                e.currentTarget.style.color = 'rgba(244,241,222,0.72)';
+              }}
+            >
+              <LogOut size={15} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -598,10 +657,8 @@ export default function AppShell() {
             </button>
           )}
 
-          {/* spacer */}
           <div style={{ flex: 1 }} />
 
-          {/* Notification badge */}
           <NavLink
             to={activeRole === 'student' ? '/student/notifications' : '/notifications'}
             style={{
