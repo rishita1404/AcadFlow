@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignmentApi, submissionApi } from '../../api/endpoints.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -72,13 +72,6 @@ export default function StudentAssignmentDetail() {
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', color: 'var(--text)' }}>
-      {/* Back button */}
-      <div style={{ marginBottom: 14 }}>
-        <Link to="/student/tasks" style={{ color: 'var(--accent)', fontSize: 13, textDecoration: 'none', fontWeight: 600 }}>
-          ← Back to Tasks
-        </Link>
-      </div>
-
       {/* Main Assignment Card */}
       <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: 24, border: '1px solid var(--border)', marginBottom: 20, boxShadow: 'var(--shadow-card)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
