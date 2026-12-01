@@ -106,6 +106,14 @@ def create_submission(
         resource={"student_id": student_id, "assignment_id": payload.assignment_id},
     )
 
+    has_file = bool(payload.file_key and payload.file_key.strip())
+    has_content = bool(payload.file_content and payload.file_content.strip())
+    if not has_file and not has_content:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Please attach a file or provide submission notes before submitting.",
+        )
+
     assignment = db.get(AssignmentModel, payload.assignment_id)
     if not assignment:
         raise NotFoundError(f"Assignment {payload.assignment_id} not found")

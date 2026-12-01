@@ -209,3 +209,13 @@ def test_history_endpoint_returns_newest_first_and_valid_utc_iso(client: TestCli
     t0 = datetime.fromisoformat(items[0]["submitted_at"].replace("Z", "+00:00"))
     t1 = datetime.fromisoformat(items[1]["submitted_at"].replace("Z", "+00:00"))
     assert t0 > t1
+
+
+def test_empty_submission_without_file_or_content_is_rejected(client: TestClient, db_session: Session):
+    _, asgn_id, headers = _setup_student_and_assignment(client, db_session)
+    res = client.post(
+        f"{BASE}/submissions",
+        json={"assignment_id": asgn_id},
+        headers=headers,
+    )
+    assert res.status_code == 422, res.text

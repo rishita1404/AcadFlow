@@ -31,13 +31,19 @@ export default function StudentAssignmentDetail() {
     queryFn: () => submissionApi.list({ assignment_id: assignmentId }).then(r => r.data.items || r.data).catch(() => []),
   });
 
+  const hasSubmissionInput = Boolean(selectedFile || notes.trim());
+
   const submitMutation = useMutation({
     mutationFn: async () => {
       setErrorMsg('');
+      if (!selectedFile && !notes.trim()) {
+        throw new Error('Please select a file or enter submission notes before submitting.');
+      }
+      const trimmedNotes = notes.trim();
       const payload = {
         assignment_id: assignmentId,
-        file_key: selectedFile?.name || null,
-        file_content: notes || `Submitted file: ${selectedFile?.name || 'assignment_submission.pdf'}`,
+        file_key: selectedFile ? selectedFile.name : null,
+        file_content: trimmedNotes || `Uploaded file: ${selectedFile.name}`,
       };
       const res = await submissionApi.submit(payload);
       return res.data;
@@ -47,7 +53,7 @@ export default function StudentAssignmentDetail() {
         id: data.id,
         timestamp: data.submitted_at,
         fileHash: data.file_hash || '—',
-        fileName: data.file_key || selectedFile?.name || 'submission_doc.pdf',
+        fileName: data.file_key || 'Notes submission',
       });
       setSelectedFile(null);
       setNotes('');
@@ -55,7 +61,7 @@ export default function StudentAssignmentDetail() {
       qc.invalidateQueries({ queryKey: ['student-tasks-list'] });
     },
     onError: (err) => {
-      setErrorMsg(err?.response?.data?.error?.message || err?.response?.data?.detail || 'Submission failed');
+      setErrorMsg(err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || 'Submission failed');
     },
   });
 
@@ -212,13 +218,25 @@ export default function StudentAssignmentDetail() {
           )}
 
           <button
-            onClick={() => submitMutation.mutate()}
-            disabled={submitMutation.isPending}
+            onClick={() => {
+              if (!hasSubmissionInput) {
+                setErrorMsg('Please select a file or enter submission notes before submitting.');
+                return;
+              }
+              submitMutation.mutate();
+            }}
+            disabled={submitMutation.isPending || !hasSubmissionInput}
             style={{
-              padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-dark)',
-              border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 14, fontWeight: 600,
-              cursor: submitMutation.isPending ? 'not-allowed' : 'pointer',
-              transition: 'background 0.15s',
+              padding: '10px 24px',
+              background: 'var(--accent)',
+              color: 'var(--on-dark)',
+              border: 'none',
+              borderRadius: 'var(--radius-pill)',
+              fontSize: 14,
+              fontWeight: 600,
+              opacity: submitMutation.isPending || !hasSubmissionInput ? 0.55 : 1,
+              cursor: submitMutation.isPending || !hasSubmissionInput ? 'not-allowed' : 'pointer',
+              transition: 'background 0.15s, opacity 0.15s',
             }}
           >
             {submitMutation.isPending ? 'Uploading...' : 'Confirm Submission'}
