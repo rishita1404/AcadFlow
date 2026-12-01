@@ -14,8 +14,9 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user_optional
@@ -49,6 +50,16 @@ class SubmissionOut(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_serializer("submitted_at")
+    def serialize_submitted_at(self, value: Optional[datetime]) -> Optional[str]:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        else:
+            value = value.astimezone(timezone.utc)
+        return value.isoformat().replace("+00:00", "Z")
+
 
 @router.get("", response_model=List[SubmissionOut], summary="List submissions")
 def list_submissions(
@@ -60,10 +71,14 @@ def list_submissions(
     query = select(SubmissionModel)
     if assignment_id is not None:
         query = query.where(SubmissionModel.assignment_id == assignment_id)
-    if student_id is not None:
+
+    # Students may only view their own submission history
+    if current_user and current_user.get("role") == "student" and "sub" in current_user:
+        query = query.where(SubmissionModel.student_id == int(current_user["sub"]))
+    elif student_id is not None:
         query = query.where(SubmissionModel.student_id == student_id)
 
-    query = query.order_by(SubmissionModel.submitted_at.desc())
+    query = query.order_by(SubmissionModel.submitted_at.desc(), SubmissionModel.id.desc())
     records = db.scalars(query).all()
     return [SubmissionOut.model_validate(r) for r in records]
 
@@ -113,26 +128,43 @@ def create_submission(
 
     sub_status = "on_time" if now <= due else "late"
 
-    # Compute next version
-    existing_submissions = db.scalars(
-        select(SubmissionModel).where(
-            SubmissionModel.assignment_id == payload.assignment_id,
-            SubmissionModel.student_id == student_id,
-        )
-    ).all()
-    next_version = len(existing_submissions) + 1
-
     file_hash = None
     if payload.file_content:
         file_hash = hashlib.sha256(payload.file_content.encode()).hexdigest()
 
-    dedupe_key = f"{payload.assignment_id}:{student_id}:{next_version}"
+    # Guard against accidental duplicate resubmissions (double-click / retry within 3 seconds)
+    latest_sub = db.scalar(
+        select(SubmissionModel)
+        .where(
+            SubmissionModel.assignment_id == payload.assignment_id,
+            SubmissionModel.student_id == student_id,
+        )
+        .order_by(SubmissionModel.version.desc(), SubmissionModel.id.desc())
+        .limit(1)
+    )
+    if latest_sub and latest_sub.submitted_at is not None:
+        latest_ts = latest_sub.submitted_at
+        if latest_ts.tzinfo is None:
+            latest_ts = latest_ts.replace(tzinfo=timezone.utc)
+        if (
+            (now - latest_ts).total_seconds() < 3.0
+            and latest_sub.file_key == payload.file_key
+            and latest_sub.file_hash == file_hash
+        ):
+            raise ConflictError(
+                "Duplicate submission detected within 3 seconds. Please wait before resubmitting."
+            )
 
-    # Guard unique dedupe_key
-    if db.scalar(
-        select(SubmissionModel).where(SubmissionModel.dedupe_key == dedupe_key)
-    ):
-        raise ConflictError(f"Duplicate submission detected for key {dedupe_key}")
+    # Compute next version race-safely using MAX(version) + 1
+    max_version = db.scalar(
+        select(func.max(SubmissionModel.version)).where(
+            SubmissionModel.assignment_id == payload.assignment_id,
+            SubmissionModel.student_id == student_id,
+        )
+    )
+    next_version = (max_version or 0) + 1
+
+    dedupe_key = f"{payload.assignment_id}:{student_id}:{next_version}"
 
     sub = SubmissionModel(
         assignment_id=payload.assignment_id,
@@ -145,7 +177,11 @@ def create_submission(
         dedupe_key=dedupe_key,
     )
     db.add(sub)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise ConflictError(f"Duplicate submission detected for key {dedupe_key}")
     db.refresh(sub)
 
     # Recalculate risk snapshot synchronously

@@ -47,3 +47,65 @@ export function invalidateAttendanceQueries(queryClient) {
   });
 }
 
+function parseUtcDate(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  const str = String(value).trim();
+  if (!str) return null;
+  const hasTz = /([zZ]|[+-]\d{2}:?\d{2})$/.test(str);
+  const normalized = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(str) && !hasTz
+    ? `${str.replace(' ', 'T')}Z`
+    : str;
+  const d = new Date(normalized);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Format a submission timestamp in Asia/Kolkata, e.g. "24 Nov 2026, 5:46 PM IST".
+ * Returns "Time not recorded" when missing or invalid.
+ */
+export function formatSubmittedAt(value) {
+  const date = parseUtcDate(value);
+  if (!date) return 'Time not recorded';
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(date);
+
+  const get = (type) => parts.find(p => p.type === type)?.value || '';
+  const day = get('day');
+  const month = get('month');
+  const year = get('year');
+  const hour = get('hour');
+  const minute = get('minute');
+  const dayPeriod = get('dayPeriod').toUpperCase();
+
+  return `${day} ${month} ${year}, ${hour}:${minute} ${dayPeriod} IST`;
+}
+
+/**
+ * Compute a short relative time hint from a real timestamp (e.g. "5 min ago").
+ * Returns null if missing or invalid.
+ */
+export function formatRelativeTime(value, nowMs = Date.now()) {
+  const date = parseUtcDate(value);
+  if (!date) return null;
+  const diffSec = Math.max(0, Math.floor((nowMs - date.getTime()) / 1000));
+  if (diffSec < 60) return 'less than a min ago';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hr ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay} day${diffDay === 1 ? '' : 's'} ago`;
+}
+
+

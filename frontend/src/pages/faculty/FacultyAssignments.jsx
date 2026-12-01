@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { courseApi, facultyApi, assignmentApi } from '../../api/endpoints.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import DeadlineCollisionWarning from '../../components/DeadlineCollisionWarning.jsx';
+import { formatSubmittedAt } from '../../utils/format.js';
 
 export default function FacultyAssignments() {
   const { id } = useParams();
@@ -334,7 +335,7 @@ export default function FacultyAssignments() {
                                 </span>
                               </td>
                               <td style={{ padding: '10px 14px', color: 'var(--text)' }}>
-                                {sub.submitted_at ? new Date(sub.submitted_at).toLocaleString() : '—'}
+                                {formatSubmittedAt(sub.submitted_at)}
                               </td>
                               <td style={{ padding: '10px 14px', color: 'var(--text-muted)', fontSize: 11 }}>
                                 <code>{sub.file_hash?.slice(0, 8) || 'none'}</code>
