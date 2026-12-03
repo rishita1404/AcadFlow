@@ -27,12 +27,12 @@
   --nodata-bg: #F4F1DE;
   --nodata-fg: #415A77;
 
-  /* Pressure / heatmap */
+  /* Pressure / heatmap (Holst muted red-alert sequential scale) */
   --heat-0: #F4F1DE;
-  --heat-1: #C9D3DF;
-  --heat-2: #415A77;
-  --heat-3: #0D1B2A;
-  --must-attend: #9A4A2F;
+  --heat-1: #F4D9CC;
+  --heat-2: #9A4A2F;
+  --heat-3: #7A2E2E;
+  --must-attend: #7A2E2E;
 
   /* Shape */
   --radius-card: 16px;

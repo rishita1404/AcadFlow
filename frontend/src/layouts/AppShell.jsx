@@ -618,18 +618,18 @@ export default function AppShell() {
       {/* ── Main area ── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
 
-        {/* Top bar */}
-        <header style={{
-          height: 'var(--topbar-h)',
-          background: 'var(--bg)',
-          borderBottom: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'center',
-          padding: isMobile ? '0 var(--space-4)' : '0 var(--space-8)',
-          gap: 'var(--space-4)',
-          flexShrink: 0,
-        }}>
-          {isMobile && (
+        {/* Mobile-only top bar (removed on desktop to avoid wasted space) */}
+        {isMobile && (
+          <header style={{
+            height: 'var(--topbar-h)',
+            background: 'var(--bg)',
+            borderBottom: '1px solid var(--border)',
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 var(--space-4)',
+            gap: 'var(--space-4)',
+            flexShrink: 0,
+          }}>
             <button
               ref={menuBtnRef}
               type="button"
@@ -655,26 +655,26 @@ export default function AppShell() {
             >
               <Menu size={20} aria-hidden="true" />
             </button>
-          )}
 
-          <div style={{ flex: 1 }} />
+            <div style={{ flex: 1 }} />
 
-          <NavLink
-            to={activeRole === 'student' ? '/student/notifications' : '/notifications'}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-pill)',
-              background: unread > 0 ? 'var(--crit-bg)' : 'var(--surface)',
-              border: `1px solid ${unread > 0 ? 'var(--crit-fg)' : 'var(--border)'}`,
-              color: unread > 0 ? 'var(--crit-fg)' : 'var(--text-muted)',
-              fontSize: 13, fontWeight: 600, textDecoration: 'none',
-            }}
-          >
-            <Bell size={15} aria-hidden="true" />
-            {unread > 0 ? `${unread} alert${unread > 1 ? 's' : ''}` : 'Alerts'}
-          </NavLink>
-        </header>
+            <NavLink
+              to={activeRole === 'student' ? '/student/notifications' : '/notifications'}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '7px 14px',
+                borderRadius: 'var(--radius-pill)',
+                background: unread > 0 ? 'var(--crit-bg)' : 'var(--surface)',
+                border: `1px solid ${unread > 0 ? 'var(--crit-fg)' : 'var(--border)'}`,
+                color: unread > 0 ? 'var(--crit-fg)' : 'var(--text-muted)',
+                fontSize: 13, fontWeight: 600, textDecoration: 'none',
+              }}
+            >
+              <Bell size={15} aria-hidden="true" />
+              {unread > 0 ? `${unread} alert${unread > 1 ? 's' : ''}` : 'Alerts'}
+            </NavLink>
+          </header>
+        )}
 
         <main style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 'var(--space-4)' : 'var(--space-6) var(--space-8)' }}>
           <PageBackButton />

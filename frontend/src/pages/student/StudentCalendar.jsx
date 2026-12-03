@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -10,6 +10,10 @@ import {
 } from '../../api/endpoints.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import PressureHeatmap, {
+  PressureLegend,
+  PressureDayDrawer,
+} from '../../components/PressureHeatmap.jsx';
 import {
   Filter,
   Calendar as CalendarIcon,
@@ -75,15 +79,30 @@ export default function StudentCalendar() {
         .then(r => r.data),
   });
 
-  // Pressure forecast query (pressure scores, breakdown, warnings, deadlines)
-  const { data: pressureData } = useQuery({
-    queryKey: ['pressure-view', year, month],
+  const monthStr = `${year}-${String(month).padStart(2, '0')}`;
+  const lastPressureTriggerRef = useRef(null);
+  const [selectedPressureDate, setSelectedPressureDate] = useState(null);
+
+  // PRD Module F forecast query (for Pressure Heatmap mode)
+  const { data: forecastData, isLoading: loadingForecast, error: forecastError } = useQuery({
+    queryKey: ['forecast', monthStr],
     queryFn: () =>
       deadlineApi
-        .getPressureForecast(year, month)
-        .then(r => r.data)
-        .catch(() => null),
+        .getForecast(monthStr)
+        .then(r => r.data),
   });
+
+  // Legacy pressure forecast query (kept for attendance day drawer fallback)
+  const pressureData = useMemo(() => {
+    if (!forecastData?.days) return null;
+    return {
+      days: forecastData.days.map(d => ({
+        ...d,
+        pressure_score: d.score,
+        assignments_due: d.deadlines,
+      })),
+    };
+  }, [forecastData]);
 
   // Saved student holidays list query
   const { data: studentHolidays = [] } = useQuery({
@@ -262,22 +281,45 @@ export default function StudentCalendar() {
 
   const monthName = new Date(year, month - 1, 1).toLocaleString('default', { month: 'long' });
 
+  const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0=Sun
+  const totalDays = new Date(year, month, 0).getDate();
+  const getCellDateStr = (d) =>
+    `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
   // Map calendar data days and merge pressure + deadline breakdown
+  // Pre-seed every day of the month so pressureData/deadlines still render even if calData is empty or loading
   const dayMap = {};
+  for (let d = 1; d <= totalDays; d++) {
+    const dStr = getCellDateStr(d);
+    const dow = new Date(year, month - 1, d).getDay();
+    dayMap[dStr] = {
+      date: dStr,
+      is_weekend: dow === 0 || dow === 6,
+      sessions: [],
+      assignments_due: [],
+      warnings: [],
+    };
+  }
+
   calData?.days?.forEach(d => {
-    dayMap[d.date] = { ...d };
+    dayMap[d.date] = { ...(dayMap[d.date] || {}), ...d };
   });
 
   pressureData?.days?.forEach(d => {
-    if (dayMap[d.date]) {
-      dayMap[d.date].pressure_score = d.pressure_score;
-      dayMap[d.date].deadline_pressure = d.deadline_pressure;
-      dayMap[d.date].attendance_pressure = d.attendance_pressure;
-      dayMap[d.date].exam_pressure = d.exam_pressure;
-      dayMap[d.date].must_attend = d.must_attend;
-      dayMap[d.date].assignments_due = d.assignments_due || [];
-      dayMap[d.date].warnings = d.warnings || [];
-      dayMap[d.date].day_type = d.day_type;
+    if (!dayMap[d.date]) dayMap[d.date] = { date: d.date, sessions: [] };
+    dayMap[d.date].pressure_score = d.pressure_score;
+    dayMap[d.date].deadline_pressure = d.deadline_pressure;
+    dayMap[d.date].attendance_pressure = d.attendance_pressure;
+    dayMap[d.date].exam_pressure = d.exam_pressure;
+    dayMap[d.date].must_attend = d.must_attend;
+    dayMap[d.date].assignments_due = d.assignments_due || [];
+    dayMap[d.date].warnings = d.warnings || [];
+    dayMap[d.date].day_type = d.day_type;
+    if (d.is_institution_holiday !== undefined && dayMap[d.date].is_institution_holiday === undefined) {
+      dayMap[d.date].is_institution_holiday = d.is_institution_holiday;
+    }
+    if (d.is_student_holiday !== undefined && dayMap[d.date].is_student_planned_holiday === undefined) {
+      dayMap[d.date].is_student_planned_holiday = d.is_student_holiday;
     }
   });
 
@@ -306,14 +348,9 @@ export default function StudentCalendar() {
     dayMap[dStr].assignments_due = combined;
   });
 
-  const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0=Sun
-  const totalDays = new Date(year, month, 0).getDate();
   const calendarCells = [];
   for (let i = 0; i < firstDayOfWeek; i++) calendarCells.push(null);
   for (let d = 1; d <= totalDays; d++) calendarCells.push(d);
-
-  const getCellDateStr = (d) =>
-    `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', color: 'var(--text)' }}>
@@ -579,7 +616,51 @@ export default function StudentCalendar() {
         </div>
       )}
 
-      {/* Main Grid: Calendar Cells + Docked Right-Side Panel */}
+      {/* Main Area: Pressure Heatmap Mode vs Attendance Mode */}
+      {mode === 'pressure' ? (
+        <div>
+          <PressureLegend />
+          {loadingForecast ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+              {Array.from({ length: 35 }).map((_, i) => (
+                <Skeleton key={i} height={88} />
+              ))}
+            </div>
+          ) : forecastError ? (
+            <div style={{ padding: 20, background: 'var(--crit-bg)', color: 'var(--crit-fg)', borderRadius: 'var(--radius-card)' }}>
+              {forecastError?.response?.data?.detail || forecastError.message}
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: selectedPressureDate ? '2.4fr 1.3fr' : '1fr',
+                gap: 20,
+                alignItems: 'start',
+              }}
+            >
+              <PressureHeatmap
+                days={forecastData?.days || []}
+                selectedDate={selectedPressureDate}
+                onSelectDay={day => {
+                  lastPressureTriggerRef.current = document.activeElement;
+                  setSelectedPressureDate(day.date);
+                }}
+              />
+              {selectedPressureDate && (
+                <PressureDayDrawer
+                  day={(forecastData?.days || []).find(d => d.date === selectedPressureDate) || null}
+                  onClose={() => {
+                    setSelectedPressureDate(null);
+                    setTimeout(() => lastPressureTriggerRef.current?.focus?.(), 0);
+                  }}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+      /* Main Grid: Calendar Cells + Docked Right-Side Panel (Attendance Mode) */
       <div
         style={{
           display: 'grid',
@@ -612,8 +693,8 @@ export default function StudentCalendar() {
                 style={{
                   textAlign: 'center',
                   fontSize: 12,
-                  fontWeight: 600,
-                  color: 'var(--text-muted)',
+                  fontWeight: 700,
+                  color: 'var(--ink-900)',
                   padding: '6px 0',
                 }}
               >
@@ -694,7 +775,7 @@ export default function StudentCalendar() {
                   bg = 'var(--bg)';
                   borderColor = 'var(--border)';
                   badgeText = holidayLabel || 'Holiday';
-                  badgeColor = 'var(--text-muted)';
+                  badgeColor = 'var(--ink-800)';
                 } else if (isStudentHoliday) {
                   bg = 'var(--risk-bg)';
                   borderColor = 'var(--risk-fg)';
@@ -722,11 +803,16 @@ export default function StudentCalendar() {
                     borderColor = 'var(--ok-fg)';
                     badgeText = `Low (${pressureScore.toFixed(0)})`;
                     badgeColor = 'var(--ok-fg)';
-                  } else {
+                  } else if (dayData?.is_weekend) {
                     bg = 'var(--bg)';
                     borderColor = 'var(--border)';
-                    badgeText = 'Free';
-                    badgeColor = 'var(--text-muted)';
+                    badgeText = 'Weekend';
+                    badgeColor = 'var(--ink-800)';
+                  } else {
+                    bg = 'var(--surface)';
+                    borderColor = 'var(--border)';
+                    badgeText = 'Clear (0)';
+                    badgeColor = 'var(--ink-800)';
                   }
                 } else if (isPast && heldCount > 0) {
                   // Attendance View
@@ -748,10 +834,16 @@ export default function StudentCalendar() {
                   }
                 } else if (!isPast && heldCount > 0) {
                   badgeText = `${heldCount} class(es) scheduled`;
-                  badgeColor = 'var(--text-muted)';
+                  badgeColor = 'var(--ink-800)';
                 }
 
-                const isDimmed = courseFilter !== 'all' && heldCount === 0 && !isInstHoliday && !isStudentHoliday;
+                const isDimmed =
+                  mode === 'attendance' &&
+                  courseFilter !== 'all' &&
+                  daySessions.length > 0 &&
+                  heldCount === 0 &&
+                  !isInstHoliday &&
+                  !isStudentHoliday;
 
                 return (
                   <div
@@ -827,7 +919,7 @@ export default function StudentCalendar() {
                         style={{
                           fontSize: 13,
                           fontWeight: 700,
-                          color: isToday ? 'var(--on-dark)' : 'var(--text)',
+                          color: isToday ? 'var(--on-dark)' : 'var(--ink-900)',
                           background: isToday ? 'var(--accent)' : 'transparent',
                           padding: isToday ? '2px 6px' : 0,
                           borderRadius: 'var(--radius-pill)',
@@ -884,7 +976,7 @@ export default function StudentCalendar() {
 
                     {/* Indicators for classes and deadlines */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: 10, color: 'var(--ink-800)', fontWeight: 500 }}>
                         {heldCount > 0
                           ? activeCourse
                             ? `${heldCount} ${activeCourse.code}`
@@ -1772,6 +1864,7 @@ export default function StudentCalendar() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

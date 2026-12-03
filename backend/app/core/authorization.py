@@ -70,7 +70,7 @@ class Action(str, Enum):
 
 # Base role capabilities mapping (Role -> Allowed Actions)
 ROLE_CAPABILITIES: Dict[str, Set[Action]] = {
-    Role.STUDENT.value: {
+    Role.STUDENT.value: {3,
         Action.VIEW_OWN_DASHBOARD,
         Action.VIEW_STUDENT_RECORD,
         Action.SUBMIT_WORK,

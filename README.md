@@ -56,11 +56,13 @@ AcadFlow solves the core problem of academic visibility: students discovering at
 - **Dean Condonation Queue (`/dean/condonation`)** & **Intervention Log**:
   - Mentors log structured student interventions (`talk`, `call`, `email`, `referral`, `other`) with follow-up dates and outcomes, and recommend eligible students for condonation review by the Dean.
 
-### 4. Interactive Calendar & Deadline Collision Warning (`/student/calendar`)
+### 4. Interactive Calendar & Academic Pressure Heatmap (Module F) (`/student/calendar`, `/pressure`)
 - **Subject-Level Scoping & Daily Attendance Ratios**:
   - Calendar grid cells and day detail drawers display attendance as exact session ratios (e.g. `3/4 Present`, `1/1 Present`, `0/1 Absent`) and institutional holidays.
-- **Impact Preview & Collision Warnings**:
-  - Simulates projected attendance impact and flags high-density assignment/exam deadline windows.
+- **PRD Module F Pressure Forecast (`GET /api/v1/me/forecast?month=YYYY-MM`)**:
+  - Formula: `pressure(day) = sum(due today weights) + 0.5 * sum(D+1..D+3 weights) + (1 if Must attend) + (1 if >= 4 classes)`.
+  - Weights: `exam = 4`, `review = 3`, `assignment = 2`, `lab file = 2`, `notice deadline = 1`.
+  - Levels: `0 None (0)`, `1 Low (< 3)`, `2 Medium (3 to 5)`, `3 High (6+)`, rendered in a single-hue sequential scale with receipt-style breakdown drawers.
 
 ### 5. Targeted Notices, Timetable & Dean Analytics
 - **Targeted Notices (`/notices`)**: 3-step compose wizard with audience targeting, priority, deadline extraction, and read/done tracking.
