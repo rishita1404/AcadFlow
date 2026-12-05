@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignmentApi, submissionApi } from '../../api/endpoints.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { formatSubmittedAt, formatRelativeTime } from '../../utils/format.js';
 
 export default function StudentAssignmentDetail() {
   const { id } = useParams();
@@ -13,6 +14,12 @@ export default function StudentAssignmentDetail() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [receipt, setReceipt] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const { data: assignment, isLoading: loadingAssn } = useQuery({
     queryKey: ['assignment-detail', assignmentId],
@@ -24,22 +31,29 @@ export default function StudentAssignmentDetail() {
     queryFn: () => submissionApi.list({ assignment_id: assignmentId }).then(r => r.data.items || r.data).catch(() => []),
   });
 
+  const hasSubmissionInput = Boolean(selectedFile || notes.trim());
+
   const submitMutation = useMutation({
     mutationFn: async () => {
       setErrorMsg('');
+      if (!selectedFile && !notes.trim()) {
+        throw new Error('Please select a file or enter submission notes before submitting.');
+      }
+      const trimmedNotes = notes.trim();
       const payload = {
         assignment_id: assignmentId,
-        content: notes || `Submitted file: ${selectedFile?.name || 'assignment_submission.pdf'}`,
+        file_key: selectedFile ? selectedFile.name : null,
+        file_content: trimmedNotes || `Uploaded file: ${selectedFile.name}`,
       };
       const res = await submissionApi.submit(payload);
       return res.data;
     },
     onSuccess: (data) => {
       setReceipt({
-        id: data.id || Math.floor(Math.random() * 90000 + 10000),
-        timestamp: new Date().toISOString(),
-        fileHash: 'sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069',
-        fileName: selectedFile?.name || 'submission_doc.pdf',
+        id: data.id,
+        timestamp: data.submitted_at,
+        fileHash: data.file_hash || '—',
+        fileName: data.file_key || 'Notes submission',
       });
       setSelectedFile(null);
       setNotes('');
@@ -47,7 +61,7 @@ export default function StudentAssignmentDetail() {
       qc.invalidateQueries({ queryKey: ['student-tasks-list'] });
     },
     onError: (err) => {
-      setErrorMsg(err?.response?.data?.detail || err?.response?.data?.error?.message || 'Submission failed');
+      setErrorMsg(err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || 'Submission failed');
     },
   });
 
@@ -64,13 +78,6 @@ export default function StudentAssignmentDetail() {
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', color: 'var(--text)' }}>
-      {/* Back button */}
-      <div style={{ marginBottom: 14 }}>
-        <Link to="/student/tasks" style={{ color: 'var(--accent)', fontSize: 13, textDecoration: 'none', fontWeight: 600 }}>
-          ← Back to Tasks
-        </Link>
-      </div>
-
       {/* Main Assignment Card */}
       <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: 24, border: '1px solid var(--border)', marginBottom: 20, boxShadow: 'var(--shadow-card)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
@@ -145,7 +152,7 @@ export default function StudentAssignmentDetail() {
           </div>
           <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
             <div>Receipt ID: <strong>REC-{receipt.id}</strong></div>
-            <div>Timestamp: <strong>{new Date(receipt.timestamp).toLocaleString()}</strong></div>
+            <div>Timestamp: <strong>{formatSubmittedAt(receipt.timestamp)}</strong></div>
             <div>File: <strong>{receipt.fileName}</strong></div>
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, wordBreak: 'break-all' }}>
@@ -211,13 +218,25 @@ export default function StudentAssignmentDetail() {
           )}
 
           <button
-            onClick={() => submitMutation.mutate()}
-            disabled={submitMutation.isPending}
+            onClick={() => {
+              if (!hasSubmissionInput) {
+                setErrorMsg('Please select a file or enter submission notes before submitting.');
+                return;
+              }
+              submitMutation.mutate();
+            }}
+            disabled={submitMutation.isPending || !hasSubmissionInput}
             style={{
-              padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-dark)',
-              border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 14, fontWeight: 600,
-              cursor: submitMutation.isPending ? 'not-allowed' : 'pointer',
-              transition: 'background 0.15s',
+              padding: '10px 24px',
+              background: 'var(--accent)',
+              color: 'var(--on-dark)',
+              border: 'none',
+              borderRadius: 'var(--radius-pill)',
+              fontSize: 14,
+              fontWeight: 600,
+              opacity: submitMutation.isPending || !hasSubmissionInput ? 0.55 : 1,
+              cursor: submitMutation.isPending || !hasSubmissionInput ? 'not-allowed' : 'pointer',
+              transition: 'background 0.15s, opacity 0.15s',
             }}
           >
             {submitMutation.isPending ? 'Uploading...' : 'Confirm Submission'}
@@ -245,18 +264,40 @@ export default function StudentAssignmentDetail() {
               </tr>
             </thead>
             <tbody>
-              {submissions.map((s, idx) => (
-                <tr key={s.id || idx} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--ink-900)' }}>v{submissions.length - idx} (#{s.id})</td>
-                  <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{s.submitted_at || 'Just now'}</td>
-                  <td style={{ padding: '10px 12px' }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: 'var(--ok-bg)', color: 'var(--ok-fg)' }}>
-                      Received
-                    </span>
-                  </td>
-                  <td style={{ padding: '10px 12px', color: 'var(--text)' }}>{s.content || 'Uploaded assignment file'}</td>
-                </tr>
-              ))}
+              {[...submissions]
+                .sort((a, b) => {
+                  const ta = a.submitted_at ? new Date(a.submitted_at).getTime() : 0;
+                  const tb = b.submitted_at ? new Date(b.submitted_at).getTime() : 0;
+                  if (tb !== ta) return tb - ta;
+                  return (b.id || 0) - (a.id || 0);
+                })
+                .map((s, idx) => {
+                  const formattedTime = formatSubmittedAt(s.submitted_at);
+                  const relHint = formatRelativeTime(s.submitted_at, nowMs);
+                  return (
+                    <tr key={s.id || idx} style={{ borderBottom: '1px solid var(--border)' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--ink-900)' }}>
+                        v{s.version || 1} (#{s.id})
+                      </td>
+                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }} title={relHint || undefined}>
+                        <span>{formattedTime}</span>
+                        {relHint && (
+                          <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', opacity: 0.8 }}>
+                            {relHint}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: s.status === 'missed' ? 'var(--crit-bg)' : 'var(--ok-bg)', color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--ok-fg)', textTransform: 'capitalize' }}>
+                          {(s.status || 'received').replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 12px', color: 'var(--text)' }}>
+                        {s.file_key || (s.file_hash ? `Hash: ${s.file_hash.slice(0, 12)}` : 'Uploaded assignment file')}
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         )}

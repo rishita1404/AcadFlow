@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import (
@@ -8,6 +8,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,7 +35,11 @@ class SubmissionModel(Base):
     student_id: Mapped[int] = mapped_column(Integer, ForeignKey("students.user_id"))
     version: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(20))
-    submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+    )
     file_key: Mapped[Optional[str]] = mapped_column(String(255))
     file_hash: Mapped[Optional[str]] = mapped_column(String(128))
     dedupe_key: Mapped[str] = mapped_column(String(100), unique=True)

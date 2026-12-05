@@ -45,7 +45,8 @@ from app.models import (
 from app.services.attendance_stats import get_course_attendance_summary
 from app.services.buffer import compute_attendance_buffer
 from app.services.calendar_service import build_attendance_calendar
-from app.services.pressure_forecast import compute_monthly_pressure
+from app.schemas.forecast import MonthlyForecastOut
+from app.services.pressure_forecast import compute_forecast, compute_monthly_pressure
 from app.services.reminders import dispatch_deadline_reminders
 from app.services.risk_data import (
     calculate_student_course_risk,
@@ -1361,6 +1362,46 @@ def delete_holiday(
 # ──────────────────────────────────────────────────────────────────────────────
 # Academic Pressure Forecast / Heatmap
 # ──────────────────────────────────────────────────────────────────────────────
+
+
+@router.get(
+    "/forecast",
+    response_model=MonthlyForecastOut,
+    summary="PRD Module F monthly academic pressure forecast",
+)
+def get_monthly_forecast(
+    month: str = Query(..., description="Target month in YYYY-MM format", pattern=r"^\d{4}-\d{2}$"),
+    student_id: Optional[int] = Query(None, description="Optional student ID (must match caller)"),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Return the PRD Module F per-day academic pressure forecast for a given month (YYYY-MM).
+    Strictly scoped to the authenticated caller; passing another student's ID returns 403.
+    """
+    user, _ = _get_user_and_student(current_user, db)
+    if student_id is not None and student_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: you can only view your own academic pressure forecast.",
+        )
+
+    try:
+        year_str, month_str = month.split("-")
+        year_num, month_num = int(year_str), int(month_str)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Month must be in YYYY-MM format.",
+        )
+
+    if not (1 <= month_num <= 12) or not (2020 <= year_num <= 2100):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid year or month.",
+        )
+
+    return compute_forecast(db, user.id, year_num, month_num)
 
 
 @router.get(

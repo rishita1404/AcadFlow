@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { courseApi, facultyApi, assignmentApi } from '../../api/endpoints.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import DeadlineCollisionWarning from '../../components/DeadlineCollisionWarning.jsx';
+import { formatSubmittedAt } from '../../utils/format.js';
 
 export default function FacultyAssignments() {
   const { id } = useParams();
@@ -18,6 +19,7 @@ export default function FacultyAssignments() {
 
   // Form state
   const [title, setTitle] = useState('');
+  const [kind, setKind] = useState('assignment');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [graceHours, setGraceHours] = useState(48);
@@ -25,6 +27,7 @@ export default function FacultyAssignments() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [editingAssignmentId, setEditingAssignmentId] = useState(null);
   const [collisionWarning, setCollisionWarning] = useState(null);
+  const [saveError, setSaveError] = useState('');
 
   // Fetch course info
   const { data: course } = useQuery({
@@ -53,14 +56,21 @@ export default function FacultyAssignments() {
   const createMutation = useMutation({
     mutationFn: (payload) => facultyApi.createAssignment(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries(['course-assignments', courseId]);
+      queryClient.invalidateQueries({ queryKey: ['course-assignments', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['forecast'] });
       setCreateModalOpen(false);
       setEditingAssignmentId(null);
       setTitle('');
+      setKind('assignment');
       setDescription('');
       setDueDate('');
       setWeight(10);
       setCollisionWarning(null);
+      setSaveError('');
+    },
+    onError: (err) => {
+      const detail = err?.response?.data?.detail;
+      setSaveError(typeof detail === 'string' ? detail : 'Failed to publish assignment. Please check all fields.');
     },
   });
 
@@ -68,14 +78,21 @@ export default function FacultyAssignments() {
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }) => assignmentApi.update(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries(['course-assignments', courseId]);
+      queryClient.invalidateQueries({ queryKey: ['course-assignments', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['forecast'] });
       setCreateModalOpen(false);
       setEditingAssignmentId(null);
       setTitle('');
+      setKind('assignment');
       setDescription('');
       setDueDate('');
       setWeight(10);
       setCollisionWarning(null);
+      setSaveError('');
+    },
+    onError: (err) => {
+      const detail = err?.response?.data?.detail;
+      setSaveError(typeof detail === 'string' ? detail : 'Failed to update assignment.');
     },
   });
 
@@ -110,11 +127,13 @@ export default function FacultyAssignments() {
   function handleOpenCreate() {
     setEditingAssignmentId(null);
     setTitle('');
+    setKind('assignment');
     setDescription('');
     setDueDate('');
     setGraceHours(48);
     setWeight(10);
     setCollisionWarning(null);
+    setSaveError('');
     setCreateModalOpen(true);
   }
 
@@ -122,25 +141,33 @@ export default function FacultyAssignments() {
     if (!assignment) return;
     setEditingAssignmentId(assignment.id);
     setTitle(assignment.title || '');
+    setKind(assignment.kind || 'assignment');
     setDescription(assignment.description || '');
-    const dt = assignment.due_date ? new Date(assignment.due_date).toISOString().slice(0, 16) : '';
+    const rawDue = assignment.due_at || assignment.due_date;
+    const dt = rawDue ? new Date(rawDue).toISOString().slice(0, 16) : '';
     setDueDate(dt);
-    setGraceHours(assignment.grace_hours || 48);
+    setGraceHours(assignment.grace_hours ?? 48);
     setWeight(assignment.weight || 10);
+    setSaveError('');
     setCreateModalOpen(true);
     if (dt) checkCollision(dt, assignment.id);
   }
 
   function handleSaveAssignment(e) {
     e.preventDefault();
+    setSaveError('');
+    if (!title.trim() || !dueDate) {
+      setSaveError('Please provide both a title and a due date.');
+      return;
+    }
     const payload = {
       course_id: courseId,
-      title,
-      description,
-      due_date: dueDate,
+      title: title.trim(),
+      kind,
+      description: description || null,
+      due_at: new Date(dueDate).toISOString(),
       grace_hours: Number(graceHours),
-      weight: Number(weight),
-      is_active: true,
+      is_published: true,
     };
     if (editingAssignmentId) {
       updateMutation.mutate({ id: editingAssignmentId, payload });
@@ -334,7 +361,7 @@ export default function FacultyAssignments() {
                                 </span>
                               </td>
                               <td style={{ padding: '10px 14px', color: 'var(--text)' }}>
-                                {sub.submitted_at ? new Date(sub.submitted_at).toLocaleString() : '—'}
+                                {formatSubmittedAt(sub.submitted_at)}
                               </td>
                               <td style={{ padding: '10px 14px', color: 'var(--text-muted)', fontSize: 11 }}>
                                 <code>{sub.file_hash?.slice(0, 8) || 'none'}</code>
@@ -382,16 +409,36 @@ export default function FacultyAssignments() {
               {editingAssignmentId ? 'Edit Course Assignment' : 'Create New Course Assignment'}
             </h3>
             <form onSubmit={handleSaveAssignment}>
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Lab Assignment 4: Binary Trees"
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, boxSizing: 'border-box' }}
-                />
+              {saveError && (
+                <div style={{ padding: '8px 12px', marginBottom: 12, borderRadius: 'var(--radius-input)', background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 12, fontWeight: 600 }}>
+                  {saveError}
+                </div>
+              )}
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, marginBottom: 14 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>Title</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Lab Assignment 4: Binary Trees"
+                    value={title}
+                    onChange={e => setTitle(e.target.value)}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>Type</label>
+                  <select
+                    value={kind}
+                    onChange={e => setKind(e.target.value)}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, boxSizing: 'border-box' }}
+                  >
+                    <option value="assignment">Assignment</option>
+                    <option value="lab file">Lab File</option>
+                    <option value="review">Review</option>
+                    <option value="exam">Exam</option>
+                  </select>
+                </div>
               </div>
 
               <div style={{ marginBottom: 14 }}>

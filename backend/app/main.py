@@ -53,6 +53,24 @@ def create_app() -> FastAPI:
 
         try:
             Base.metadata.create_all(bind=engine)
+
+            # Auto-migrate newly added columns in SQLite
+            if engine.dialect.name == "sqlite":
+                from sqlalchemy import text
+                _migrations = [
+                    "ALTER TABLE class_sessions ADD COLUMN lecture_no INTEGER NOT NULL DEFAULT 1",
+                    "ALTER TABLE leave_requests ADD COLUMN mode VARCHAR(20) NOT NULL DEFAULT 'full_day'",
+                    "ALTER TABLE leave_requests ADD COLUMN lecture_nos TEXT",
+                    "ALTER TABLE risk_config ADD COLUMN leave_dl_counts_as_present BOOLEAN DEFAULT 1",
+                    "ALTER TABLE risk_config ADD COLUMN leave_ml_counts_as_present BOOLEAN DEFAULT 1",
+                ]
+                with engine.begin() as conn:
+                    for _sql in _migrations:
+                        try:
+                            conn.execute(text(_sql))
+                        except Exception:
+                            pass
+
             with SessionLocal() as db:
                 from sqlalchemy import select
 

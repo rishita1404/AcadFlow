@@ -74,6 +74,8 @@ export const deadlineApi = {
     apiClient.get(`/me/deadlines?days=${days}&include_past=${include_past}`),
   getPressureForecast: (year, month) =>
     apiClient.get(`/me/pressure-forecast/${year}/${month}`),
+  getForecast: (monthStr) =>
+    apiClient.get('/me/forecast', { params: { month: monthStr } }),
 };
 
 // ── Assignments ──────────────────────────────────────────────────────────────
