@@ -1,5 +1,7 @@
 
 
+import Button from './Button.jsx';
+
 function SkeletonBox({ width = '100%', height = 20, radius = 8, style }) {
   return (
     <div style={{
@@ -58,22 +60,9 @@ export function ErrorState({ message, retry }) {
       </h3>
       <p style={{ color: 'var(--text-muted)', fontSize: 14, maxWidth: 380 }}>{message || 'An unexpected error occurred.'}</p>
       {retry && (
-        <button
-          onClick={retry}
-          style={{
-            marginTop: 'var(--space-6)',
-            padding: '8px 20px',
-            borderRadius: 'var(--radius-pill)',
-            border: '1px solid var(--border)',
-            background: 'var(--surface)',
-            color: 'var(--text)',
-            cursor: 'pointer',
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
+        <Button variant="secondary" size="sm" onClick={retry} style={{ marginTop: 'var(--space-6)' }}>
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -522,3 +522,14 @@ Screenshots require `npx playwright install` to be run once to download Chromium
   - Implemented `PageHeader.jsx`, `SummaryStrip.jsx`, `Section.jsx`, `DataTable.jsx`, and `FormSection.jsx` under `frontend/src/components/ui/`.
   - Enhanced `Toast.jsx` with `onUndo`/`undoLabel` support and `Tabs.jsx` with controlled `value`/`onChange` + ARIA tab roles.
   - Verified `npm run build` passes cleanly; zero frozen login files touched.
+
+### Step 3: Button and Contrast Fix
+- [x] **Done**:
+  - Audited all button, link, badge, chip, tab, sidebar, and table states across `tokens.css`, `Button.jsx`, `AppShell.jsx`, `StatusBadge.jsx`, `Tabs.jsx`, and pages.
+  - Fixed low-contrast issues:
+    - `AdminRiskConfig.jsx`: replaced disabled `var(--sand)` + `var(--on-dark)` button (1.51:1) with `<Button variant="primary">`.
+    - `AppShell.jsx`: raised sidebar section labels (`0.45` -> `0.85` opacity = 7.66:1), `ACTIVE ROLE` label (`0.5` -> `0.85`), role subtitle (`0.6` -> `0.78`), and inactive nav item (`0.7` -> `0.82` = 10.52:1).
+    - `Skeleton.jsx`: replaced raw `ErrorState` retry button with `<Button variant="secondary" size="sm">`.
+  - Upgraded `Button.jsx` to support `primary`, `secondary`, `text`, `ghost` (backward-compatible), `danger`, and `active` states with proper hover/disabled styling.
+  - Updated `scripts/check-contrast.mjs` (35 WCAG 2.1 checks parsed directly from `tokens.css`) and added `frontend/src/components/__tests__/ContrastAudit.test.jsx`.
+  - Verified `node scripts/check-contrast.mjs` (35/35 passed), `ContrastAudit.test.jsx` (2/2 passed), `LoginPage.test.jsx` (15/15 passed).

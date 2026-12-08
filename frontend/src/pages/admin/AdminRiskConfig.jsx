@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Button from '../../components/ui/Button.jsx';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, AlertTriangle, ArrowRight, BarChart2 } from 'lucide-react';
 import { adminApi } from '../../api/endpoints.js';
@@ -326,18 +327,15 @@ export default function AdminRiskConfig() {
           >
             Cancel
           </Link>
-          <button
+          <Button
             type="submit"
-            disabled={!isWeightValid || updateMutation.isPending}
-            style={{
-              background: !isWeightValid || updateMutation.isPending ? 'var(--sand)' : 'var(--accent)',
-              color: 'var(--on-dark)', border: 'none', padding: '10px 24px', borderRadius: 'var(--radius-pill)',
-              fontSize: 14, fontWeight: 600, cursor: !isWeightValid || updateMutation.isPending ? 'not-allowed' : 'pointer',
-              display: 'flex', alignItems: 'center', gap: 8,
-            }}
+            variant="primary"
+            disabled={!isWeightValid}
+            loading={updateMutation.isPending}
+            iconRight={<ArrowRight size={16} />}
           >
-            {updateMutation.isPending ? 'Deploying Configuration...' : 'Save & Deploy New Version'} <ArrowRight size={16} />
-          </button>
+            {updateMutation.isPending ? 'Deploying Configuration...' : 'Save & Deploy New Version'}
+          </Button>
         </div>
       </form>
     </div>

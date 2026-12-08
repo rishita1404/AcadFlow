@@ -366,7 +366,7 @@ export default function AppShell() {
                   fontWeight: 700,
                   letterSpacing: '0.08em',
                   textTransform: 'uppercase',
-                  color: 'rgba(212, 196, 168, 0.45)',
+                  color: 'rgba(212, 196, 168, 0.85)',
                   padding: '0 20px 6px',
                   userSelect: 'none',
                 }}>
@@ -404,7 +404,7 @@ export default function AppShell() {
                     fontSize: 13.5,
                     fontWeight: isActive ? 600 : 450,
                     fontFamily: 'var(--font-sans)',
-                    color: isActive ? 'var(--on-dark)' : 'rgba(244,241,222,0.7)',
+                    color: isActive ? 'var(--on-dark)' : 'rgba(244,241,222,0.82)',
                     background: isActive ? 'rgba(65, 90, 119, 0.42)' : 'transparent',
                     boxShadow: isActive ? 'inset 3px 0 0 var(--sand)' : 'none',
                     position: 'relative',
@@ -422,7 +422,7 @@ export default function AppShell() {
                   onMouseLeave={e => {
                     if (!e.currentTarget.className.includes('active')) {
                       e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = 'rgba(244,241,222,0.7)';
+                      e.currentTarget.style.color = 'rgba(244,241,222,0.82)';
                     }
                   }}
                 >
@@ -490,7 +490,7 @@ export default function AppShell() {
             border: '1px solid rgba(212,196,168,0.1)',
             borderRadius: 10,
           }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(212,196,168,0.5)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(212,196,168,0.85)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
               Active role
             </div>
             <select
@@ -572,7 +572,7 @@ export default function AppShell() {
                       color: 'var(--on-dark)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                       lineHeight: 1.25,
                     }}>{user.name}</div>
-                    <div style={{ fontSize: 11, color: 'rgba(212,196,168,0.6)', textTransform: 'capitalize', lineHeight: 1.25 }}>
+                    <div style={{ fontSize: 11, color: 'rgba(244,241,222,0.78)', textTransform: 'capitalize', lineHeight: 1.25 }}>
                       {ROLE_LABEL[activeRole] || activeRole}
                     </div>
                   </div>
