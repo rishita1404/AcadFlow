@@ -1686,9 +1686,12 @@ def get_my_tasks(
                 )
             ).all()
 
-            # Submissions by student
+            # Submissions by student (exclude synthetic 'missed' placeholders)
             subs = db.scalars(
-                select(SubmissionModel).where(SubmissionModel.student_id == user_id)
+                select(SubmissionModel).where(
+                    SubmissionModel.student_id == user_id,
+                    SubmissionModel.status != "missed",
+                )
             ).all()
             sub_map = {s.assignment_id: s for s in subs}
 

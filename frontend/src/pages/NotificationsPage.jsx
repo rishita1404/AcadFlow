@@ -138,7 +138,7 @@ export default function NotificationsPage() {
             {checkMut.isLoading ? 'Checking…' : 'Check Reminders'}
           </button>
           {unread > 0 && (
-            <button onClick={() => readAllMut.mutate()} style={actionBtn('var(--ok-bg)', 'var(--ok-fg)')}>
+            <button onClick={() => readAllMut.mutate()} style={actionBtn('var(--ok-bg)', 'var(--on-dark)')}>
               <CheckCircle2 size={14} style={{ marginRight: 6 }} /> Mark All Read
             </button>
           )}

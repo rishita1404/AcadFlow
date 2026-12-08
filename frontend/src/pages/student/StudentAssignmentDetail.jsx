@@ -99,7 +99,7 @@ export default function StudentAssignmentDetail() {
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             {hasSubmitted && (
-              <span style={{ background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
+              <span style={{ background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
                 Submitted
               </span>
             )}
@@ -108,7 +108,7 @@ export default function StudentAssignmentDetail() {
                 Submissions Closed
               </span>
             ) : !hasSubmitted ? (
-              <span style={{ background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
+              <span style={{ background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
                 Submissions Open
               </span>
             ) : null}
@@ -297,7 +297,7 @@ export default function StudentAssignmentDetail() {
                         )}
                       </td>
                       <td style={{ padding: '10px 12px' }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: s.status === 'missed' ? 'var(--crit-bg)' : 'var(--ok-bg)', color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--ok-fg)', textTransform: 'capitalize' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: s.status === 'missed' ? 'var(--crit-bg)' : 'var(--ok-bg)', color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--on-dark)', textTransform: 'capitalize' }}>
                           {(s.status || 'received').replace('_', ' ')}
                         </span>
                       </td>

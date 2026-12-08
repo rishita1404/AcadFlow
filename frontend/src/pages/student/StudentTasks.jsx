@@ -106,7 +106,7 @@ export default function StudentTasks() {
       render: (_, task) => {
         const isUrgent = task.days_remaining !== null && task.days_remaining <= 2 && !task.submitted;
         const isOverdue = task.days_remaining !== null && task.days_remaining < 0;
-        if (task.submitted) return <span style={{ padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--ok-bg)', color: 'var(--ok-fg)', fontSize: 11, fontWeight: 700 }}>Submitted</span>;
+        if (task.submitted) return <span style={{ padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--ok-bg)', color: 'var(--on-dark)', fontSize: 11, fontWeight: 700 }}>Submitted</span>;
         if (isOverdue) return <span style={{ padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 11, fontWeight: 700 }}>Overdue</span>;
         if (isUrgent) return <span style={{ padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--risk-bg)', color: 'var(--risk-fg)', fontSize: 11, fontWeight: 700 }}>Due Soon</span>;
         return <span style={{ padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--bg)', color: 'var(--text-muted)', fontSize: 11, border: '1px solid var(--border)' }}>Pending</span>;
