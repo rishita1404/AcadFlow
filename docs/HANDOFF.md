@@ -1,31 +1,26 @@
 # AcadFlow — Session Handoff
 
 ## Current phase
-UX Overhaul (`feature/ux-overhaul`)
+UX Overhaul (`feature/ux-overhaul`) — All 6 Steps Complete
 
 ## Step in progress
-Step 5 (UX Polish) complete → Starting Step 6 (Final Verification & After Screenshots)
+Complete (awaiting user review or `PUSH TO GITHUB` / `PUSH TO MAIN` command)
 
 ## Done
-- Setup (`12617cb`), Step 1 Audit (`8a7632a`), Step 2 Patterns (`468713f`), Step 3 Contrast (`5b6f304`), Step 4 Refactor (`25df308`).
-- Step 5: Added 1-click `Mark Attendance` in `FACULTY_NAV`, dynamic `document.title` per route (`AppShell.jsx`), Escape-key close in `Drawer.jsx`, `lastUpdated` stamp in `FacultyHome.jsx`, and URL query filters.
+- Setup (`12617cb`), Step 1 Audit (`8a7632a`), Step 2 Patterns (`468713f`), Step 3 Contrast (`5b6f304`), Step 4 Refactor (`25df308`), Step 5 UX (`c34cbc5`).
+- Step 6 Verify:
+  - Frozen login `git diff` empty; `/login` matches baseline (animation frame only).
+  - Captured 23 after screenshots in `docs/evidence/ux-overhaul/after/`.
+  - `check-contrast.mjs` 35/35 passed; backend `pytest -q` 277/277 passed; `vite build` passed; `vitest` 78/80 passed (2 pre-existing failures from `main`).
 
 ## Next exact action (file names)
-**Step 6 (Verify):**
-1. Verify `git diff main -- <frozen files>` from `docs/FROZEN.md` is empty.
-2. Capture `/login` screenshot and compare pixel-by-pixel against `docs/evidence/frozen/login-baseline.png`.
-3. Capture all 23 after screenshots in `docs/evidence/ux-overhaul/after/`.
-4. Run `node scripts/check-contrast.mjs`, `cd backend; pytest -q`, `cd frontend; npm test -- --run`, and `cd frontend; npm run build`.
-5. Update `docs/PROGRESS.md` & `docs/HANDOFF.md`, commit locally, and stop background servers.
+Await user review of `docs/evidence/ux-overhaul/after/` screenshots and `docs/UX_AUDIT.md`.
 
 ## Files touched
-- `frontend/src/layouts/AppShell.jsx`
-- `frontend/src/components/ui/Drawer.jsx`
-- `frontend/src/pages/faculty/FacultyHome.jsx`
-- `docs/PROGRESS.md`, `docs/HANDOFF.md`
+- `frontend/src/components/FollowUpsPanel.jsx`, `docs/evidence/ux-overhaul/after/*.png`, `docs/PROGRESS.md`, `docs/HANDOFF.md`
 
 ## How to run tests
 - `node scripts/check-contrast.mjs` | `cd backend; pytest -q` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`
 
 ## Known issues
-- 2 pre-existing Vitest failures from `main`: `PressureHeatmap.test.jsx`, `Intervention.test.jsx`.
+- 2 pre-existing Vitest failures from `main` (`PressureHeatmap.test.jsx`, `InterventionModal` spy in `Intervention.test.jsx`).

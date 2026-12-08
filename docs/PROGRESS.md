@@ -547,3 +547,10 @@ Screenshots require `npx playwright install` to be run once to download Chromium
   - Added dynamic route-based `document.title` updates in `AppShell.jsx`.
   - Added Escape-key dismissal to `Drawer.jsx` and verified global `:focus-visible` ring across controls.
   - Wired `lastUpdated` stamps on `FacultyHome` and Student/Coordinator data pages, plus URL query param persistence for filters.
+
+### Step 6: Verification
+- [x] **Done**:
+  - Verified `git diff main` on all frozen login files (`LoginPage.jsx`, `features/auth/`, `LoginPage.test.jsx`, `AuthContext.jsx`, `Dialog.jsx`, `global.css`, `tokens.css`) is empty.
+  - Verified `/login` renders identically to `docs/evidence/frozen/login-baseline.png` (header/footer 0px diff; main area differs only by CSS 3D `ProductScene` animation frame).
+  - Captured 23 after screenshots in `docs/evidence/ux-overhaul/after/*.png`.
+  - Verified `node scripts/check-contrast.mjs` (35/35 passed), backend `pytest -q` (277/277 passed), `vite build` (succeeded), and `vitest` (78/80 passed; 2 pre-existing failures from `main` in `PressureHeatmap.test.jsx` and `Intervention.test.jsx`).

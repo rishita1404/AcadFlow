@@ -101,7 +101,7 @@ export default function FollowUpsPanel({ daysAhead = 7 }) {
                         updateMutation.mutate({ id: item.id, outcome: 'recovered' });
                       }}
                     >
-                      Mark Recovered
+                      ✓ Mark Recovered
                     </Button>
                     <Button variant="text" size="sm" onClick={() => navigate(`/faculty/mentees/${item.student_id}`)}>
                       Details →
