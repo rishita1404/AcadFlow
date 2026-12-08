@@ -168,7 +168,7 @@ export default function LandingPage() {
 
       <main id="main-content">
         {/* Left Vertical Progress Rail */}
-        <nav className="landing-rail" aria-label="Feature progress">
+        <nav className={`landing-rail ${activeIndex === -1 ? 'is-light' : ''}`} aria-label="Feature progress">
           {FEATURES.map((f, idx) => (
             <button
               key={f.num}
@@ -184,8 +184,8 @@ export default function LandingPage() {
         </nav>
 
         <div id="features" className="landing-scroll-wrap">
-          {/* Sticky 100vh Stage */}
-          <div className="landing-sticky-stage">
+          {/* Sticky 100vh Stage: light on hero (-1), dark navy on features (0..5) */}
+          <div className={`landing-sticky-stage ${activeIndex === -1 ? 'is-hero-light' : ''}`}>
             <div className="landing-stage-inner">
               {/* Hero Left Copy */}
               <div className={`landing-hero-copy ${activeIndex === -1 ? 'is-active' : 'is-hidden'}`}>
@@ -321,13 +321,48 @@ export default function LandingPage() {
             </tbody>
           </table>
 
-          <footer className="landing-footer-bar">
-            <Link to="/login" className="landing-signin-btn">
-              Sign in
-            </Link>
-            <p className="landing-disclaimer">
-              Course project, Full Stack AI Engineering. Demo data only. No real student records.
-            </p>
+          <footer className="landing-site-footer">
+            <div className="landing-footer-grid">
+              <div>
+                <div className="landing-footer-brand">AcadFlow</div>
+                <p className="landing-footer-tagline">
+                  Unified academic operations for attendance support, versioned timetables, scoped notices, leave workflows, and department circulars.
+                </p>
+              </div>
+              <div>
+                <div className="landing-footer-heading">Navigation</div>
+                <ul className="landing-footer-links">
+                  <li><a href="#features">Features</a></li>
+                  <li><a href="#roles">Roles</a></li>
+                  <li><Link to="/login">Sign in</Link></li>
+                </ul>
+              </div>
+              <div>
+                <div className="landing-footer-heading">Modules</div>
+                <ul className="landing-footer-links">
+                  <li><a href="#feature-01">Targeted Notices</a></li>
+                  <li><a href="#feature-02">Timetable &amp; Clashes</a></li>
+                  <li><a href="#feature-03">Attendance Cushion</a></li>
+                  <li><a href="#feature-05">Department Circulars</a></li>
+                </ul>
+              </div>
+              <div>
+                <div className="landing-footer-heading">Environment</div>
+                <ul className="landing-footer-links">
+                  <li>Local synthetic demo</li>
+                  <li>3 Departments: CSE, ECE, ME</li>
+                  <li>Role-scoped RBAC</li>
+                </ul>
+              </div>
+            </div>
+            <div className="landing-footer-bottom">
+              <p className="landing-disclaimer">
+                Course project, Full Stack AI Engineering. Demo data only. No real student records.
+              </p>
+              <Link to="/login" className="landing-signin-btn">
+                Sign in
+              </Link>
+            </div>
           </footer>
         </section>
       </main>
