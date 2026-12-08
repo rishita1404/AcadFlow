@@ -74,7 +74,12 @@ export default function StudentAssignmentDetail() {
     );
   }
 
-  const isClosed = assignment?.is_active === false;
+  const dueRaw = assignment?.due_at || assignment?.due_date;
+  const dueMs = dueRaw ? new Date(dueRaw).getTime() : null;
+  const graceHours = assignment?.grace_hours ?? 48;
+  const hardDeadlinePassed = dueMs != null && !Number.isNaN(dueMs) && nowMs > dueMs + graceHours * 3600 * 1000;
+  const isGraceWindow = dueMs != null && !Number.isNaN(dueMs) && nowMs > dueMs && !hardDeadlinePassed;
+  const isClosed = assignment?.is_active === false || hardDeadlinePassed;
   const hasSubmitted = submissions.some((s) => s.status && s.status !== 'missed');
   const displaySubmissions = hasSubmitted
     ? submissions.filter((s) => s.status !== 'missed')
@@ -93,7 +98,7 @@ export default function StudentAssignmentDetail() {
               {assignment?.title}
             </h1>
             <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              Due: <strong>{assignment?.due_date}</strong> · Max Marks: 100
+              Due: <strong>{assignment?.due_date || (assignment?.due_at ? assignment.due_at.slice(0, 10) : '—')}</strong> · Max Marks: 100
             </div>
           </div>
 
@@ -106,6 +111,10 @@ export default function StudentAssignmentDetail() {
             {isClosed ? (
               <span style={{ background: 'var(--crit-bg)', color: 'var(--crit-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
                 Submissions Closed
+              </span>
+            ) : !hasSubmitted && isGraceWindow ? (
+              <span style={{ background: 'var(--watch-bg)', color: 'var(--watch-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
+                Grace Window (Late)
               </span>
             ) : !hasSubmitted ? (
               <span style={{ background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
