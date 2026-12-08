@@ -1,40 +1,45 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { dashboardApi, studentApi } from '../../api/endpoints.js';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { dashboardApi } from '../../api/endpoints.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import BufferCard from '../../components/BufferCard.jsx';
-import { Skeleton } from '../../components/ui/Skeleton.jsx';
-import { Calendar, CalendarDays, BookOpen, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
+import Section from '../../components/ui/Section.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
+import Button from '../../components/ui/Button.jsx';
+import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
+import { Calendar, CalendarDays } from 'lucide-react';
 
 export default function StudentAttendance() {
   const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchTerm = searchParams.get('q') || '';
 
-  const { data: dash, isLoading, error } = useQuery({
+  const { data: dash, isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['student-dashboard'],
     queryFn: () => dashboardApi.getDashboard().then(r => r.data),
   });
 
+  const handleSearch = (val) => {
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (val) p.set('q', val);
+      else p.delete('q');
+      return p;
+    }, { replace: true });
+  };
+
   if (isLoading) {
     return (
       <div style={{ maxWidth: 1440, margin: '0 auto' }}>
-        <Skeleton height={120} style={{ marginBottom: 20 }} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 16 }}>
-          {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} height={220} />)}
-        </div>
+        <Skeleton lines={2} />
+        <Skeleton lines={8} />
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div style={{ padding: 32, textAlign: 'center', background: 'var(--surface)', borderRadius: 'var(--radius-card)', border: '1px solid var(--border)' }}>
-        <AlertCircle size={32} color="var(--crit-fg)" style={{ marginBottom: 12 }} />
-        <h2 style={{ fontFamily: 'var(--font-serif)', color: 'var(--ink-900)' }}>Failed to load attendance data</h2>
-        <p style={{ color: 'var(--text-muted)' }}>{error?.response?.data?.detail || error.message}</p>
-      </div>
-    );
+    return <ErrorState message={error?.response?.data?.detail || error.message} retry={() => window.location.reload()} />;
   }
 
   const courses = dash?.courses || [];
@@ -42,220 +47,152 @@ export default function StudentAttendance() {
   const safeCount = courses.filter(c => c.risk_band === 'Safe').length;
   const watchCount = courses.filter(c => c.risk_band === 'Watch').length;
   const atRiskCount = courses.filter(c => c.risk_band === 'At risk' || c.risk_band === 'Critical').length;
+  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
-  const filteredCourses = courses.filter(c =>
-    c.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  return (
-    <div style={{ maxWidth: 1440, margin: '0 auto', color: 'var(--text)' }}>
-      {/* Header Banner */}
-      <div style={{
-        background: 'var(--surface)',
-        borderRadius: 'var(--radius-card)',
-        padding: '24px 28px',
-        border: '1px solid var(--border)',
-        boxShadow: 'var(--shadow-card)',
-        marginBottom: 24,
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+  const columns = [
+    {
+      key: 'code',
+      label: 'Subject',
+      sortValue: (c) => `${c.code} ${c.name}`,
+      render: (_, c) => (
+        <div>
+          <div style={{ fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Planned semester classes: {c.total_classes ?? '—'}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'attendance_pct',
+      label: 'Attendance %',
+      numeric: true,
+      sortValue: (c) => c.attendance_pct ?? -1,
+      render: (val) => {
+        const pct = val != null ? Number(val).toFixed(1) : '—';
+        const isSafe = val != null && Number(val) >= 75;
+        return (
+          <strong style={{ fontSize: 15, color: val == null ? 'var(--text-muted)' : (isSafe ? 'var(--ok-fg)' : 'var(--crit-fg)') }}>
+            {pct}{val != null ? '%' : ''}
+          </strong>
+        );
+      },
+    },
+    {
+      key: 'attended',
+      label: 'Attended / Held',
+      sortValue: (c) => c.attended ?? 0,
+      render: (_, c) => (
+        <div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-              <span style={{
-                background: 'var(--bg)', padding: '6px 10px', borderRadius: 'var(--radius-pill)',
-                fontSize: 12, fontWeight: 700, color: 'var(--accent)', border: '1px solid var(--border)',
-              }}>
-                Semester 5 (2026) · July 1 – Dec 15
-              </span>
-            </div>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
-              Subject Attendance & Impact Preview
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4, maxWidth: 680 }}>
-              View attendance records for each subject. Click any subject to open its filtered calendar, check past held lectures, and preview attendance impact for that subject.
-            </p>
+            <strong>{c.attended ?? 0}</strong> of <strong>{c.held ?? 0}</strong> held
           </div>
-
-          <button
-            onClick={() => navigate('/student/calendar')}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
-              borderRadius: 'var(--radius-pill)', background: 'var(--accent)', color: 'var(--on-dark)',
-              border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer', boxShadow: 'var(--shadow-card)',
-            }}
-          >
-            <CalendarDays size={16} /> Open Full Calendar
-          </button>
-        </div>
-
-        {/* Quick Stats Bar */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginTop: 20,
-          paddingTop: 16, borderTop: '1px solid var(--border)',
-        }}>
-          <div style={{ background: 'var(--bg)', padding: '12px 16px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Overall Attendance</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: Number(overallPct) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)', marginTop: 2 }}>
-              {overallPct}%
-            </div>
-          </div>
-          <div style={{ background: 'var(--bg)', padding: '12px 16px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Enrolled Subjects</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--ink-900)', marginTop: 2 }}>
-              {courses.length}
-            </div>
-          </div>
-          <div style={{ background: 'var(--bg)', padding: '12px 16px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Safe Subjects</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--ok-fg)', marginTop: 2 }}>
-              {safeCount}
-            </div>
-          </div>
-          <div style={{ background: 'var(--bg)', padding: '12px 16px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Watch / At-Risk</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: atRiskCount > 0 ? 'var(--crit-fg)' : 'var(--watch-fg)', marginTop: 2 }}>
-              {watchCount + atRiskCount}
-            </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            {c.present_count ?? c.attended ?? 0} present
+            {c.dl_counted > 0 && ` + ${c.dl_counted} DL`}
+            {c.ml_counted > 0 && ` + ${c.ml_counted} ML`}
           </div>
         </div>
-      </div>
-
-      {/* Filter / Search Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-        <input
-          type="text"
-          placeholder="Filter by subject code or title (e.g. AIML501, DSA)..."
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          style={{
-            minWidth: 320, padding: '10px 16px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)',
-            background: 'var(--surface)', color: 'var(--text)', fontSize: 13, outline: 'none',
-          }}
-        />
-        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-          Showing {filteredCourses.length} of {courses.length} subjects
-        </span>
-      </div>
-
-      {/* Subject Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: 20 }}>
-        {filteredCourses.map(course => {
-          const pct = course.attendance_pct != null ? Number(course.attendance_pct).toFixed(1) : '—';
-          const isSafe = Number(pct) >= 75;
-          const pctNum = Number(pct) || 0;
-          const buffer = course.buffer != null ? course.buffer : 0;
-
+      ),
+    },
+    {
+      key: 'buffer',
+      label: 'Eligibility & Cushion',
+      sortValue: (c) => c.buffer ?? -999,
+      render: (_, c) => {
+        if (c.insufficient_data) return <span style={{ color: 'var(--text-muted)' }}>Not enough data yet</span>;
+        if (c.still_need > 0 && (c.buffer == null || c.buffer < 0)) {
           return (
-            <div
-              key={course.course_id}
-              style={{
-                background: 'var(--surface)',
-                borderRadius: 'var(--radius-card)',
-                border: '1px solid var(--border)',
-                padding: '20px 22px',
-                boxShadow: 'var(--shadow-card)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'transform 0.15s, box-shadow 0.15s',
-              }}
-            >
-              <div>
-                {/* Top Row: Code + Status Badge */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                  <div>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.04em' }}>
-                      {course.code}
-                    </span>
-                    <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 700, color: 'var(--ink-900)', margin: '4px 0 0' }}>
-                      {course.name}
-                    </h3>
-                  </div>
-                  <StatusBadge band={course.risk_band} />
-                </div>
-
-                {/* Percentage & Ratio */}
-                <div style={{
-                  display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 16,
-                  padding: '12px 14px', background: 'var(--bg)', borderRadius: 'var(--radius-input)',
-                  border: '1px solid var(--border)',
-                }}>
-                  <div style={{ fontSize: 32, fontWeight: 800, color: isSafe ? 'var(--ok-fg)' : 'var(--crit-fg)', lineHeight: 1 }}>
-                    {pct}%
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    <div>
-                      Attended <strong style={{ color: 'var(--text)' }}>{course.attended}</strong> of{' '}
-                      <strong style={{ color: 'var(--text)' }}>{course.held}</strong> held:{' '}
-                      <strong style={{ color: 'var(--text)' }}>{course.present_count ?? course.attended}</strong> present
-                      {(course.dl_counted > 0) && ` + ${course.dl_counted} DL`}
-                      {(course.ml_counted > 0) && ` + ${course.ml_counted} ML`}
-                    </div>
-                    <div style={{ fontSize: 11 }}>
-                      Planned semester classes: {course.total_classes} · DL and ML count as present only for sessions where you were marked absent.
-                    </div>
-                  </div>
-                </div>
-
-                {/* Progress bar with 75% threshold marker */}
-                <div style={{ marginTop: 14 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
-                    <span>0%</span>
-                    <span style={{ color: 'var(--accent)', fontWeight: 600 }}>75% Target</span>
-                    <span>100%</span>
-                  </div>
-                  <div style={{ position: 'relative', width: '100%', height: 8, background: 'var(--border)', borderRadius: 4, overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${Math.min(100, Math.max(0, pctNum))}%`,
-                        background: isSafe ? 'var(--ok-fg)' : 'var(--crit-fg)',
-                        borderRadius: 4,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Buffer Card */}
-                <div style={{ marginTop: 14 }}>
-                  <BufferCard
-                    stillNeed={course.still_need}
-                    buffer={course.buffer}
-                    insufficientData={course.insufficient_data}
-                    compact
-                  />
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 8, marginTop: 20, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-                <button
-                  onClick={() => navigate(`/student/calendar?course_id=${course.course_id}&course_code=${course.code}`)}
-                  style={{
-                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                    padding: '8px 12px', background: 'var(--accent)', color: 'var(--on-dark)',
-                    border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                  }}
-                >
-                  <Calendar size={13} /> View Calendar
-                </button>
-
-                <button
-                  onClick={() => navigate(`/student/calendar?course_id=${course.course_id}&course_code=${course.code}&plan=1`)}
-                  style={{
-                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                    padding: '8px 12px', background: 'var(--bg)', color: 'var(--text)',
-                    border: '1px solid var(--border)', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                  }}
-                >
-                  Impact Preview →
-                </button>
-              </div>
+            <div>
+              <div style={{ fontWeight: 700, color: 'var(--crit-fg)' }}>Attend {c.still_need} classes</div>
+              <div style={{ fontSize: 11, color: 'var(--crit-fg)' }}>Not recoverable by attendance alone</div>
             </div>
           );
-        })}
-      </div>
+        }
+        return (
+          <div>
+            <div style={{ fontWeight: 600, color: 'var(--ink-900)' }}>
+              {c.still_need > 0 ? `Attend ${c.still_need} to reach 75%` : '75% target met'}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              {c.buffer > 0 ? `Your cushion: ${c.buffer} classes, kept in reserve for illness and emergencies` : 'No reserve cushion left'}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'risk_band',
+      label: 'Status',
+      render: (val) => <StatusBadge band={val} size="sm" />,
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      align: 'right',
+      render: (_, c) => (
+        <div style={{ display: 'inline-flex', gap: 6 }}>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Calendar size={13} />}
+            onClick={() => navigate(`/student/calendar?course_id=${c.course_id}&course_code=${c.code}`)}
+          >
+            Calendar
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(`/student/calendar?course_id=${c.course_id}&course_code=${c.code}&plan=1`)}
+          >
+            Impact Preview
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)', color: 'var(--text)' }}>
+      <PageHeader
+        title="Subject Attendance & Impact Preview"
+        badge={(
+          <span style={{
+            background: 'var(--surface)', padding: '3px 10px', borderRadius: 'var(--radius-pill)',
+            fontSize: 11, fontWeight: 700, color: 'var(--accent)', border: '1px solid var(--border)',
+          }}>
+            Semester 5 (2026) · July 1 – Dec 15
+          </span>
+        )}
+        description="Track per-subject attendance, DL/ML credit, reserve cushion, and launch the subject calendar or impact preview."
+        lastUpdated={lastUpdated}
+        actions={(
+          <Button variant="primary" icon={<CalendarDays size={16} />} onClick={() => navigate('/student/calendar')}>
+            Open Full Calendar
+          </Button>
+        )}
+      />
+
+      <SummaryStrip
+        items={[
+          { label: 'Overall Attendance', value: `${overallPct}%`, color: Number(overallPct) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' },
+          { label: 'Enrolled Subjects', value: courses.length },
+          { label: 'On Track', value: safeCount, color: 'var(--ok-fg)' },
+          { label: 'Watch / Needs Attention', value: watchCount + atRiskCount, color: atRiskCount > 0 ? 'var(--crit-fg)' : 'var(--watch-fg)' },
+        ]}
+      />
+
+      <Section title="Subject Breakdown" divider={false}>
+        <DataTable
+          columns={columns}
+          rows={courses}
+          searchable
+          searchPlaceholder="Filter by subject code or title..."
+          searchValue={searchTerm}
+          onSearchChange={handleSearch}
+          paginated={false}
+          emptyTitle="No matching subjects"
+          emptyMessage="Clear the search box to see all enrolled subjects."
+        />
+      </Section>
     </div>
   );
 }

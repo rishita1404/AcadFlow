@@ -7,6 +7,8 @@ import { formatPct } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import BufferCard from '../../components/BufferCard.jsx';
 import ScoreExpander from '../../components/ScoreExpander.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Button from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export default function StudentCourseDetail() {
@@ -62,39 +64,31 @@ export default function StudentCourseDetail() {
 
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto', color: 'var(--text)' }}>
-      {/* Course Banner */}
-      <div style={{
-        background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: 24, border: '1px solid var(--border)',
-        marginBottom: 20, boxShadow: 'var(--shadow-card)',
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', background: 'var(--bg)', padding: '2px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)' }}>
-                {course?.code}
-              </span>
-              <StatusBadge status="safe" />
-            </div>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 700, color: 'var(--ink-900)', margin: '4px 0' }}>
-              {course?.name}
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
-              Department: {course?.department_name || 'CSE AI'} · Total Classes: {course?.total_classes || 60} · Semester: Sem 5
-            </p>
-          </div>
-          <Link
-            to={`/student/calendar?course_id=${id}&course_code=${course?.code || ""}&plan=1`}
-            style={{
-              padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-dark)',
-              border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 600, textDecoration: 'none',
-              transition: 'background 0.15s',
-            }}
-          >
-            Plan Leaves for this Course →
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Home', to: '/student/home' },
+          { label: 'Attendance', to: '/student/attendance' },
+          { label: course?.code || 'Course' },
+        ]}
+        title={course?.name || 'Course Detail'}
+        badge={(
+          <>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', background: 'var(--surface)', padding: '2px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)' }}>
+              {course?.code}
+            </span>
+            <StatusBadge status="safe" size="sm" />
+          </>
+        )}
+        description={`Department: ${course?.department_name || 'CSE AI'} · Total Classes: ${course?.total_classes || 60} · Semester: Sem 5`}
+        actions={(
+          <Link to={`/student/calendar?course_id=${id}&course_code=${course?.code || ''}&plan=1`} style={{ textDecoration: 'none' }}>
+            <Button variant="primary" size="sm">Plan Leaves for this Course →</Button>
           </Link>
-        </div>
+        )}
+      />
 
-        {/* Tab Navigation */}
+      {/* Tab Navigation */}
+      <div style={{ marginBottom: 20 }}>
         <div style={{
           display: 'flex',
           gap: 4,

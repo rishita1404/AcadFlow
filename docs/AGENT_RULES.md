@@ -1,9 +1,9 @@
-RULES FOR EVERY SESSION AND EVERY MODEL
-1. LOCAL ONLY. Never run git push, git pull or git fetch. Never add or change a git remote, open a pull request, or edit CI workflows. Work on the local branch feature/ux-overhaul. Commit locally after each numbered step.
-2. PUSH ONLY ON COMMAND. Push to GitHub only when I type exactly "PUSH TO GITHUB" (push the current branch to origin) or "PUSH TO MAIN" (merge the current branch into main, then push main). Before any push: (a) run the backend and frontend test suites and stop if any fail; (b) check every file that would be pushed for .env files, secrets, connection strings, *.db files, .pgdata folders and node_modules, and stop if any are found; (c) show the current branch, git status, the commit list being pushed and git diff --stat; (d) push. Never force push, never rewrite history. If there is a merge conflict, stop and report it.
-3. Do not edit .env files. Use local databases only (never Supabase, MongoDB Atlas or Upstash). Use synthetic data only.
-4. LOGIN IS FROZEN. The login page is approved. Do not edit any file listed in docs/FROZEN.md. If a shared component or token used by the login page must change, create a new variant or scope the change so the login page renders pixel-identically.
-5. THEME. Reuse the existing theme tokens, fonts and shared components. Add no new colours, fonts or UI libraries. Desktop only. Supportive wording; never use "bunk", "skip" or "safe to miss".
-6. QUALITY. Existing tests must keep passing. Every new endpoint uses the central permission check (role and scope) and has 403 tests. Audit all approvals, publishes, admin changes and dean record views. Extend the seed script and scripts/demo_check.py for each feature.
-7. PROGRESS AND HANDOFF. After every numbered step, update docs/PROGRESS.md and docs/HANDOFF.md and commit locally. Never leave the tree broken at a commit. If a step is incomplete, commit it as "WIP: <what is left>".
-8. LOW QUOTA. If you think you may run out of quota or context, stop starting new work. Bring the code to a consistent state, update docs/HANDOFF.md fully, commit, and tell me.
+1. Local only: never git push, pull or fetch, and never touch remotes or CI. Work on branch feature/ux-overhaul and commit locally after each step.
+2. Push only when I type "PUSH TO GITHUB" (current branch) or "PUSH TO MAIN" (merge, then push main). Before pushing: tests pass, no .env, secrets, *.db, .pgdata or node_modules among pushed files, and show git status and the commit list. Never force push.
+3. Do not edit .env files. Local databases and synthetic data only.
+4. The login page is frozen (files in docs/FROZEN.md). Shared changes must leave it identical.
+5. Reuse existing theme tokens, fonts and components. No new colours, fonts or libraries. Desktop only. Supportive wording.
+6. Existing tests keep passing. New endpoints use the central permission check, with 403 tests and audit entries.
+7. After each step: commit, and update docs/HANDOFF.md (under 40 lines, replace the content, do not append history). If a step is incomplete, commit it as "WIP: <what is left>".
+8. If you may run out of quota: stop, make the code consistent, update HANDOFF.md, commit, and tell me.
+9. Keep replies short. Do not paste code or file contents. Open only the files a step needs and do not re-read files already read.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { departmentApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
+import Button from '../../components/ui/Button.jsx';
 import {
   ResponsiveContainer,
   BarChart,
@@ -152,27 +153,15 @@ export default function DeanTrends() {
             </select>
           </div>
 
-          <button
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Download size={14} />}
+            loading={exporting}
             onClick={handleExportExcel}
-            disabled={exporting}
-            style={{
-              background: 'var(--accent)',
-              color: 'var(--on-dark)',
-              border: 'none',
-              padding: '8px 16px',
-              borderRadius: 'var(--radius-pill)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: exporting ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              opacity: exporting ? 0.7 : 1,
-            }}
           >
-            <Download size={14} />
-            <span>{exporting ? 'Exporting...' : 'Export Excel Report'}</span>
-          </button>
+            {exporting ? 'Exporting...' : 'Export Excel Report'}
+          </Button>
         </div>
       </div>
 

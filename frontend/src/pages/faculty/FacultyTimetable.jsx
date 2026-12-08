@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useAuth } from '../../app/AuthContext.jsx';
 import { AlertTriangle } from 'lucide-react';
+import Button from '../../components/ui/Button.jsx';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const PERIODS = ['P1 (09:00 - 10:00)', 'P2 (10:00 - 11:00)', 'P3 (11:15 - 12:15)', 'P4 (12:15 - 13:15)', 'P5 (14:00 - 15:00)', 'P6 (15:00 - 16:00)'];
@@ -88,26 +89,13 @@ export default function FacultyTimetable() {
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             {isCoordinator && (
-              <Link
-                to="/coordinator/timetable"
-                style={{
-                  background: 'var(--surface)', color: 'var(--ink-900)', border: '1px solid var(--border)',
-                  padding: '6px 14px', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 600, textDecoration: 'none',
-                }}
-              >
-                ← Back to Manager
+              <Link to="/coordinator/timetable" style={{ textDecoration: 'none' }}>
+                <Button variant="secondary" size="sm">← Back to Manager</Button>
               </Link>
             )}
-            <button
-              onClick={() => refetch()}
-              style={{
-                background: 'var(--surface)', color: 'var(--accent)', border: '1px solid var(--border)',
-                padding: '6px 14px', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 6,
-              }}
-            >
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
               ↻ Refresh Schedule
-            </button>
+            </Button>
             {hasClashes && (
               <div style={{
                 background: 'var(--crit-bg)', border: '1px solid var(--crit-fg)', color: 'var(--crit-fg)',
@@ -184,8 +172,8 @@ export default function FacultyTimetable() {
                                   <div
                                     key={s.id || sIdx}
                                     style={{
-                                      background: style.bg, border: `1px solid ${style.border}`,
-                                      borderRadius: 'var(--radius-input)', padding: '8px 10px',
+                                      background: style.bg, borderLeft: `3px solid ${style.text}`,
+                                      borderRadius: 4, padding: '6px 8px',
                                     }}
                                   >
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

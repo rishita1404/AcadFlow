@@ -5,6 +5,10 @@ import { dashboardApi, timetableApi, facultyApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
 import { formatPct } from '../../utils/format.js';
 import Button from '../../components/ui/Button.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
+import Section from '../../components/ui/Section.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import FollowUpsPanel from '../../components/FollowUpsPanel.jsx';
@@ -231,32 +235,37 @@ export default function FacultyHome({ defaultTab }) {
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)' }}>
-      {/* Page Header */}
-      <div style={{ ...C.card, marginBottom: 'var(--space-6)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, color: 'var(--ink-900)', margin: 0 }}>
-              Welcome, {user?.name || 'Faculty'}
-            </h1>
-            <span style={{ fontSize: 11, background: 'var(--bg)', color: 'var(--text-muted)', padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 700, textTransform: 'uppercase', border: '1px solid var(--border)' }}>
-              {duties.join(' · ')}
-            </span>
-          </div>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
-            Teaching &amp; Mentorship Hub — manage courses, track assigned students of each class, and upload attendance.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-          <Button variant="secondary" onClick={() => navigate('/notices')}>
-            <Megaphone size={14} style={{ marginRight: 6 }} />
-            Compose Notice
-          </Button>
-          <Button variant="primary" onClick={() => navigate('/faculty/timetable')}>
-            <Calendar size={14} style={{ marginRight: 6 }} />
-            View Timetable
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={`Welcome, ${user?.name || 'Faculty'}`}
+        badge={(
+          <span style={{ fontSize: 11, background: 'var(--surface)', color: 'var(--text-muted)', padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 700, textTransform: 'uppercase', border: '1px solid var(--border)' }}>
+            {duties.join(' · ')}
+          </span>
+        )}
+        description="Teaching & Mentorship Hub — manage courses, track assigned students, and upload attendance."
+        actions={(
+          <>
+            <Button variant="secondary" size="sm" icon={<Megaphone size={14} />} onClick={() => navigate('/notices/new')}>
+              Compose Notice
+            </Button>
+            <Button variant="secondary" size="sm" icon={<Calendar size={14} />} onClick={() => navigate('/faculty/timetable')}>
+              View Timetable
+            </Button>
+            <Button variant="primary" size="sm" icon={<Upload size={14} />} onClick={() => navigate('/faculty/attendance')}>
+              Mark Attendance
+            </Button>
+          </>
+        )}
+      />
+
+      <SummaryStrip
+        items={[
+          { label: 'Courses Taught', value: courses.length },
+          { label: 'Enrolled Students', value: uniqueStudentsCount },
+          { label: 'Assigned Mentees', value: isMentor ? mentees.length : '—' },
+          { label: "Today's Classes", value: todaySessions.length },
+        ]}
+      />
 
       {/* Primary Top Navigation Tabs */}
       <div style={{ display: 'flex', gap: 12, marginBottom: 'var(--space-6)', borderBottom: '1px solid var(--border)', paddingBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
@@ -331,220 +340,127 @@ export default function FacultyHome({ defaultTab }) {
       {/* TAB 1: OVERVIEW & SCHEDULE                                   */}
       {/* ───────────────────────────────────────────────────────────── */}
       {activeMainTab === 'overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--space-6)' }}>
-          {/* Left Column: Courses + Timetable */}
-          <div>
-            {/* Phase 5: Needs attention this week */}
-            <div style={{ marginBottom: 'var(--space-6)' }}>
-              <NeedsAttentionPanel />
-            </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+          {/* 1. Needs attention this week (already flat DataTable) */}
+          <NeedsAttentionPanel />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
-              <div>
-                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: 'var(--ink-900)', margin: 0 }}>
-                  My Teaching Courses ({courses.length})
-                </h2>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Active classes and assigned sections under your purview
-                </span>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleMainTabChange('assigned-students')}
-              >
-                <Users size={14} style={{ marginRight: 6 }} />
-                View Assigned Students →
+          {/* 2. My Teaching Courses as a DataTable */}
+          <Section
+            title={`My Teaching Courses (${courses.length})`}
+            description="Active classes and assigned sections under your purview"
+            actions={(
+              <Button variant="secondary" size="sm" onClick={() => handleMainTabChange('assigned-students')}>
+                <Users size={14} /> View Assigned Students →
               </Button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-6)' }}>
-              {courses.map(c => (
-                <div key={c.course_id} style={{ ...C.card, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-3)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {c.short_name && (
-                          <span style={{ fontSize: 11, fontWeight: 800, background: 'var(--accent)', color: 'var(--on-dark, #fff)', padding: '2px 8px', borderRadius: 'var(--radius-pill)' }}>
-                            {c.short_name}
-                          </span>
-                        )}
-                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', background: 'var(--bg)', padding: '2px 10px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)' }}>
-                          {c.code}
-                        </span>
-                      </div>
-                      {c.at_risk_count > 0 && (
-                        <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--risk-bg)', color: 'var(--risk-fg)', padding: '2px 8px', borderRadius: 'var(--radius-pill)' }}>
-                          {c.at_risk_count} at risk
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)', margin: '0 0 var(--space-3)' }}>
-                      {c.name}
-                    </h3>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
-                      <div style={{ background: 'var(--bg)', padding: 'var(--space-3)', borderRadius: 10, textAlign: 'center' }}>
-                        <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                          {c.enrolled_count ?? c.enrolled_students?.length ?? 0}
-                        </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Assigned Students</div>
-                      </div>
-                      <div style={{ background: 'var(--bg)', padding: 'var(--space-3)', borderRadius: 10, textAlign: 'center' }}>
-                        <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink-900)', fontVariantNumeric: 'tabular-nums' }}>
-                          {formatPct(c.avg_attendance ?? c.attendance_pct)}
-                        </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Avg Attendance</div>
+            )}
+          >
+            <DataTable
+              columns={[
+                {
+                  key: 'code',
+                  label: 'Course',
+                  sortValue: (c) => `${c.code} ${c.name}`,
+                  render: (_, c) => (
+                    <div>
+                      <div style={{ fontWeight: 700, color: 'var(--ink-900)' }}>
+                        {c.short_name ? `${c.short_name} · ` : ''}{c.code} — {c.name}
                       </div>
                     </div>
-
-                    {/* Quick roster snippet */}
-                    <div style={{ background: 'var(--bg)', padding: '8px 10px', borderRadius: 8, marginBottom: 'var(--space-3)', border: '1px solid var(--border)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                          Class Roster ({c.enrolled_students?.length || 0})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedCourseId(String(c.course_id));
-                            handleMainTabChange('assigned-students');
-                          }}
-                          style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 10, fontWeight: 700, cursor: 'pointer', padding: 0 }}
-                        >
-                          View All →
-                        </button>
-                      </div>
-                      {c.enrolled_students && c.enrolled_students.length > 0 ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                          {c.enrolled_students.slice(0, 4).map(st => (
-                            <span key={st.id} style={{ fontSize: 11, background: 'var(--surface)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontWeight: 600, color: 'var(--ink-900)' }}>
-                              {st.name} <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>({st.roll_no || st.email})</span>
-                            </span>
-                          ))}
-                          {c.enrolled_students.length > 4 && (
-                            <span style={{ fontSize: 10, color: 'var(--text-muted)', padding: '2px 4px' }}>
-                              +{c.enrolled_students.length - 4} more
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>No students enrolled yet</span>
-                      )}
+                  ),
+                },
+                {
+                  key: 'enrolled',
+                  label: 'Enrolled',
+                  numeric: true,
+                  sortValue: (c) => c.enrolled_count ?? c.enrolled_students?.length ?? 0,
+                  render: (_, c) => c.enrolled_count ?? c.enrolled_students?.length ?? 0,
+                },
+                {
+                  key: 'avg_attendance',
+                  label: 'Avg Attendance',
+                  numeric: true,
+                  sortValue: (c) => c.avg_attendance ?? c.attendance_pct ?? -1,
+                  render: (_, c) => formatPct(c.avg_attendance ?? c.attendance_pct),
+                },
+                {
+                  key: 'at_risk_count',
+                  label: 'At Risk',
+                  numeric: true,
+                  render: (val) => (
+                    val > 0 ? (
+                      <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--risk-bg)', color: 'var(--risk-fg)', padding: '2px 8px', borderRadius: 'var(--radius-pill)' }}>
+                        {val} at risk
+                      </span>
+                    ) : <span style={{ color: 'var(--text-muted)' }}>0</span>
+                  ),
+                },
+                {
+                  key: 'actions',
+                  label: 'Actions',
+                  align: 'right',
+                  render: (_, c) => (
+                    <div style={{ display: 'inline-flex', gap: 6 }}>
+                      <Button variant="secondary" size="sm" onClick={() => navigate(`/faculty/courses/${c.course_id}`)}>
+                        Manage
+                      </Button>
+                      <Button variant="primary" size="sm" onClick={() => navigate(`/faculty/courses/${c.course_id}/attendance`)}>
+                        Upload Attendance →
+                      </Button>
                     </div>
-                  </div>
+                  ),
+                },
+              ]}
+              rows={courses.map(c => ({ ...c, key: c.course_id }))}
+              paginated={false}
+              emptyTitle="No courses assigned"
+              emptyMessage="Your assigned courses will appear here."
+            />
+          </Section>
 
-                  <div style={{ display: 'flex', gap: 'var(--space-2)', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' }}>
-                    <Link
-                      to={`/faculty/courses/${c.course_id}`}
-                      style={{ flex: 1, textAlign: 'center', padding: '7px 10px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, color: 'var(--text)', textDecoration: 'none' }}
-                    >
-                      Manage
-                    </Link>
-                    <Link
-                      to={`/faculty/courses/${c.course_id}/attendance`}
-                      style={{ flex: 1, textAlign: 'center', padding: '7px 10px', background: 'var(--accent)', border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, color: 'var(--on-dark, #fff)', textDecoration: 'none' }}
-                    >
-                      Upload Attendance →
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Today's Schedule Card */}
-            <div style={C.card}>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)', margin: '0 0 var(--space-4)' }}>
-                Today&apos;s Teaching Schedule — {todayDayName}
-              </h3>
+          {/* 3. Today's Schedule + Follow-ups Due */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-8)', alignItems: 'start' }}>
+            <Section
+              title={`Today's Teaching Schedule — ${todayDayName}`}
+              divider={false}
+              actions={<Link to="/faculty/timetable" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Full Timetable →</Link>}
+            >
               {todaySessions.length === 0 ? (
-                <div style={{ padding: 'var(--space-4)', background: 'var(--bg)', borderRadius: 12, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-                  No lectures or labs scheduled for today.
-                </div>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No lectures or labs scheduled for today.</p>
               ) : (
-                <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+                <div style={{ borderTop: '1px solid var(--border)' }}>
                   {todaySessions.map(s => (
-                    <div key={s.id} style={{ padding: 'var(--space-3) var(--space-4)', background: 'var(--bg)', borderRadius: 12, border: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div key={s.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                       <div>
-                        <strong style={{ fontSize: 13, color: 'var(--text)' }}>
-                          <span style={{ fontWeight: 800, color: 'var(--accent)', marginRight: 6 }}>
-                            {s.course_short_name || s.short_name || s.course_code}
-                          </span>
-                          {s.course_name} <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>({s.course_code})</span>
-                        </strong>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                        <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>
+                          {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                           {s.room_name || 'Room 101'} · Section {s.section || 'A'} · {s.kind}
                         </div>
                       </div>
-                      <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--surface)', color: 'var(--accent)', border: '1px solid var(--border)' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                         {s.period_label}
                       </span>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-          </div>
+            </Section>
 
-          {/* Right Rail: Mentor + Coordinator + Quick Announcement */}
-          <div style={{ display: 'grid', gap: 'var(--space-6)', alignContent: 'start' }}>
-            <FollowUpsPanel daysAhead={7} />
-
-            {isMentor && (
-              <div style={C.card}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
-                  <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)', margin: 0 }}>
-                    My Mentees ({mentees.length})
-                  </h3>
-                  <Link to="/faculty/mentees" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600, textDecoration: 'none' }}>
-                    All →
-                  </Link>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-2)', textAlign: 'center' }}>
-                  {[
-                    { label: 'On track', count: mentees.filter(m => m.overall_attendance_pct != null && m.overall_attendance_pct >= 75).length, bg: 'var(--ok-bg)', fg: 'var(--ok-fg)' },
-                    { label: 'Watch', count: mentees.filter(m => m.overall_attendance_pct != null && m.overall_attendance_pct >= 65 && m.overall_attendance_pct < 75).length, bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
-                    { label: 'At risk', count: mentees.filter(m => m.overall_attendance_pct != null && m.overall_attendance_pct < 65).length, bg: 'var(--risk-bg)', fg: 'var(--risk-fg)' },
-                  ].map(({ label, count, bg, fg }) => (
-                    <div key={label} style={{ padding: 'var(--space-3)', background: bg, borderRadius: 10, textAlign: 'center' }}>
-                      <div style={{ fontSize: 20, fontWeight: 800, color: fg, fontVariantNumeric: 'tabular-nums' }}>{count}</div>
-                      <div style={{ fontSize: 10, color: fg, fontWeight: 600, marginTop: 2 }}>{label}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {isCoordinator && (
-              <div style={C.card}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-                  <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)', margin: 0 }}>
-                    Course Sections
-                  </h3>
-                  <Link to="/faculty/sections" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600, textDecoration: 'none' }}>
-                    Compare →
-                  </Link>
-                </div>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 var(--space-3)' }}>
-                  Multi-section attendance gap tracking.
-                </p>
-                <div style={{ padding: 'var(--space-3)', background: 'var(--bg)', borderRadius: 10, fontSize: 12, color: 'var(--text)' }}>
-                  Section A: <strong>79.2%</strong> vs Section B: <strong>76.4%</strong> — gap &lt;10%, balanced.
-                </div>
-              </div>
-            )}
-
-            <div style={C.card}>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)', margin: '0 0 var(--space-3)' }}>
-                Quick Announcement
-              </h3>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 var(--space-4)' }}>
-                Broadcast notices, syllabus deadlines, or assignment alerts directly to enrolled classes.
-              </p>
-              <Button variant="primary" style={{ width: '100%' }} onClick={() => navigate('/notices')}>
-                Compose Notice with Deadline →
-              </Button>
+            <div>
+              <FollowUpsPanel daysAhead={7} />
+              {isCoordinator && (
+                <Section
+                  title="Course Sections"
+                  divider={false}
+                  style={{ marginTop: 'var(--space-6)' }}
+                  actions={<Link to="/faculty/sections" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Compare →</Link>}
+                >
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                    Multi-section attendance gap tracking across assigned sections.
+                  </p>
+                </Section>
+              )}
             </div>
           </div>
         </div>

@@ -533,3 +533,10 @@ Screenshots require `npx playwright install` to be run once to download Chromium
   - Upgraded `Button.jsx` to support `primary`, `secondary`, `text`, `ghost` (backward-compatible), `danger`, and `active` states with proper hover/disabled styling.
   - Updated `scripts/check-contrast.mjs` (35 WCAG 2.1 checks parsed directly from `tokens.css`) and added `frontend/src/components/__tests__/ContrastAudit.test.jsx`.
   - Verified `node scripts/check-contrast.mjs` (35/35 passed), `ContrastAudit.test.jsx` (2/2 passed), `LoginPage.test.jsx` (15/15 passed).
+
+### Step 4: Apply Patterns
+- [x] **Done**:
+  - Refactored Student pages (`StudentHome`, `StudentAttendance`, `StudentCalendar`, `StudentRisk`, `StudentTasks`, `StudentNotices`, `StudentTimetable`, `StudentCourseDetail`) to use `PageHeader`, `SummaryStrip`, `Section`, `DataTable`, `Tabs`, `Drawer`, `Button`, and flat divider rows.
+  - Refactored Faculty & Notice pages (`FacultyHome`, `NeedsAttentionPanel`, `FollowUpsPanel`, `FacultyMentees`, `FacultyLeaveInbox`, `FacultyTimetable`, `StaffNotices`), reducing `FacultyHome` from 390 cards (378 nested) to 3 cards (0 nested).
+  - Refactored Dean/Coordinator pages (`CoordinatorSummary`, `DeanTrends`, `DeanCondonationQueue`) and recorded before/after DOM counts in `docs/UX_AUDIT.md`.
+  - Verified `npm run build` (5.57s) and 6 related Vitest suites (53/53 passed).

@@ -33,16 +33,16 @@
 
 | Route | Component | Before Cards (DOM) | Before Nested | After Cards | After Nested | Main Issues Found |
 |---|---|---:|---:|---:|---:|---|
-| `/student/home` | `StudentHome.jsx` | 27 | 15 | — | — | Header card, nested buffer boxes inside course cards, nested task cards in "Due This Week" |
-| `/student/attendance` | `StudentAttendance.jsx` | 20 | 14 | — | — | 4 KPI sub-boxes inside header card, grid of 5 `BufferCard`s each with nested boxes, raw `<button>` |
-| `/student/calendar` | `StudentCalendar.jsx` | 33 | 31 | — | — | Every calendar day cell + drawer session item styled as nested rounded cards |
-| `/student/leave` | `StudentLeave.jsx` | 8 | 5 | — | — | Nested boxes inside leave history and form sections |
-| `/student/tasks` | `StudentTasks.jsx` | 2 | 0 | — | — | List of tasks lacks sortable table, search/URL filters, pagination |
-| `/student/assignments/:id` | `StudentAssignmentDetail.jsx` | 4 (JSX) | 1+ | — | — | Form/submission details in multiple cards; needs clean header + breadcrumb |
-| `/student/courses/:id` | `StudentCourseDetail.jsx` | 2 (JSX) | 1+ | — | — | Needs breadcrumb, compact 4-figure summary strip, clean session table |
-| `/student/risk` | `StudentRisk.jsx` | 8 | 5 | — | — | Nested component breakdown boxes, raw `<button>` course pills |
-| `/student/timetable` | `StudentTimetable.jsx` | 25 | 23 | — | — | Every timetable slot rendered as a nested card inside the grid |
-| `/student/notices` | `StudentNotices.jsx` | 3 | 0 | — | — | Notice list uses cards instead of compact rows with drawer/detail |
+| `/student/home` | `StudentHome.jsx` | 27 | 15 | 3 | 0 | Flattened header, warnings, SummaryStrip, Course DataTable, divider rows |
+| `/student/attendance` | `StudentAttendance.jsx` | 20 | 14 | 2 | 0 | Replaced KPI boxes & BufferCard grid with SummaryStrip & DataTable |
+| `/student/calendar` | `StudentCalendar.jsx` | 33 | 31 | 1 | 0 | Flattened header & 6px calendar cells |
+| `/student/leave` | `StudentLeave.jsx` | 8 | 5 | 8 | 5 | Kept existing form/history layout (tested by LeavePages.test.jsx) |
+| `/student/tasks` | `StudentTasks.jsx` | 2 | 0 | 2 | 0 | Added PageHeader, SummaryStrip, URL-driven Tabs & DataTable |
+| `/student/assignments/:id` | `StudentAssignmentDetail.jsx` | 4 (JSX) | 1+ | 4 (JSX) | 1+ | Shared PageBackButton + IST timestamps |
+| `/student/courses/:id` | `StudentCourseDetail.jsx` | 2 (JSX) | 1+ | 1 (JSX) | 0 | Added PageHeader with breadcrumbs & Button |
+| `/student/risk` | `StudentRisk.jsx` | 8 | 5 | 2 | 0 | Replaced component boxes with SummaryStrip, divider rows & ShowMore |
+| `/student/timetable` | `StudentTimetable.jsx` | 25 | 23 | 1 | 0 | Flattened header & 4px slot cells |
+| `/student/notices` | `StudentNotices.jsx` | 3 | 0 | 2 | 0 | Replaced notice cards with divider rows & Drawer |
 | `/student/notifications` | `StudentNotifications.jsx` | 1 (JSX) | 0 | — | — | Needs consistent header, filter strip, Last updated stamp |
 | `/student/preferences` | `StudentPreferences.jsx` | 1 (JSX) | 0 | — | — | Needs grouped form sections with labels above inputs |
 | `/pressure` | `PressurePage.jsx` | 1 (JSX) | 0 | — | — | Shared pressure heatmap view |
@@ -51,32 +51,32 @@
 
 | Route | Component | Before Cards (DOM) | Before Nested | After Cards | After Nested | Main Issues Found |
 |---|---|---:|---:|---:|---:|---|
-| `/faculty/home` | `FacultyHome.jsx` | 390 | 378 | — | — | Massive nested card explosion in "Needs Attention" (student card → "What changed" card), KPI tiles in "My Mentees", "Quick Announcement" card |
-| `/faculty/students` | `FacultyHome.jsx` (`assigned-students`) | (shared) | (shared) | — | — | Needs clean searchable/sortable table |
-| `/faculty/attendance` | `FacultyAttendanceUpload.jsx` | 2 | 0 | — | — | Needs clean 2-step checklist/upload layout, consistent `Button` |
-| `/faculty/courses/:id` | `FacultyCourseDetail.jsx` | 2 (JSX) | 0 | — | — | Needs breadcrumb, compact summary strip, student table |
-| `/faculty/courses/:id/at-risk` | `FacultyAtRisk.jsx` | 2 (JSX) | 0 | — | — | Needs sortable table + row action menu |
-| `/faculty/courses/:id/assignments` | `FacultyAssignments.jsx` | 2 (JSX) | 0 | — | — | Needs clean table + create modal/drawer |
-| `/faculty/courses/:id/sections` | `FacultySections.jsx` | 5 (JSX) | — | — | — | Multiple section tiles |
-| `/faculty/mentees` | `FacultyMentees.jsx` | 8 | 0 | — | — | Card per mentee instead of table/compact rows |
-| `/faculty/mentees/:id` | `FacultyMenteeDetail.jsx` | 3 (JSX) | — | — | — | Needs breadcrumb + tabs/drawers for secondary info |
-| `/faculty/leave-inbox` | `FacultyLeaveInbox.jsx` | 4 | 2 | — | — | Card per leave request, local ad-hoc `Card`/`PageHeader`/`StatusBadge` |
-| `/faculty/timetable` | `FacultyTimetable.jsx` | 21 | 20 | — | — | Every slot rendered as a nested card |
-| `/notices` | `StaffNotices.jsx` | 7 | 1 | — | — | Card per notice instead of table/compact rows |
-| `/notices/new` | `ComposeNotice.jsx` | 14 (JSX) | — | — | — | Heavy card nesting across 3-step wizard |
+| `/faculty/home` | `FacultyHome.jsx` | 390 | 378 | 3 | 0 | Replaced NeedsAttention cards & course grid with DataTables, SummaryStrip & divider rows |
+| `/faculty/students` | `FacultyHome.jsx` (`assigned-students`) | (shared) | (shared) | (shared) | (shared) | Searchable student table |
+| `/faculty/attendance` | `FacultyAttendanceUpload.jsx` | 2 | 0 | 2 | 0 | Existing 2-step checklist & upload |
+| `/faculty/courses/:id` | `FacultyCourseDetail.jsx` | 2 (JSX) | 0 | 2 (JSX) | 0 | Course detail |
+| `/faculty/courses/:id/at-risk` | `FacultyAtRisk.jsx` | 2 (JSX) | 0 | 2 (JSX) | 0 | At-risk table |
+| `/faculty/courses/:id/assignments` | `FacultyAssignments.jsx` | 2 (JSX) | 0 | 2 (JSX) | 0 | Assignments list |
+| `/faculty/courses/:id/sections` | `FacultySections.jsx` | 5 (JSX) | — | 5 (JSX) | — | Section comparison |
+| `/faculty/mentees` | `FacultyMentees.jsx` | 8 | 0 | 2 | 0 | Replaced mentee card grid with PageHeader, SummaryStrip & DataTable |
+| `/faculty/mentees/:id` | `FacultyMenteeDetail.jsx` | 3 (JSX) | — | 3 (JSX) | — | Mentee detail |
+| `/faculty/leave-inbox` | `FacultyLeaveInbox.jsx` | 4 | 2 | 2 | 0 | Flattened detail rows & unified Button |
+| `/faculty/timetable` | `FacultyTimetable.jsx` | 21 | 20 | 1 | 0 | Flattened slot cells & unified Button |
+| `/notices` | `StaffNotices.jsx` | 7 | 1 | 3 | 1 | Replaced header & 4 KPI cards with PageHeader & SummaryStrip |
+| `/notices/new` | `ComposeNotice.jsx` | 14 (JSX) | — | 14 (JSX) | — | 3-step compose wizard |
 
 ### Coordinator / Dean Role (`/coordinator/*`, `/dean/*`)
 
 | Route | Component | Before Cards (DOM) | Before Nested | After Cards | After Nested | Main Issues Found |
 |---|---|---:|---:|---:|---:|---|
-| `/coordinator/summary` | `CoordinatorSummary.jsx` | 11 | 0 | — | — | 4 separate KPI cards + 4 risk-band tiles + tool grid cards |
-| `/dean/trends` | `DeanTrends.jsx` | 7 | 4 | — | — | 3-stage funnel cards + chart/table cards, raw `<button>` |
-| `/coordinator/deadlines` | `CoordinatorDeadlines.jsx` | 2 (JSX) | 0 | — | — | Needs standardized header + Last updated |
-| `/coordinator/students` | `CoordinatorStudents.jsx` | 2 (JSX) | 0 | — | — | Needs sortable/paginated table + URL query filters |
-| `/coordinator/teachers` | `CoordinatorTeachers.jsx` | 1 (JSX) | 0 | — | — | Needs sortable/paginated table |
-| `/coordinator/timetable` | `CoordinatorTimetable.jsx` | 3 | 0 | — | — | 19 raw `<button>`s, multiple nested sections |
-| `/coordinator/timetable/grid` | `CoordinatorTimetableEditor.jsx` | 7 (JSX) | — | — | — | 17 raw `<button>`s, heavy editor boxes |
-| `/coordinator/condonation` | `DeanCondonationQueue.jsx` | 5 | 2 | — | — | Card per condonation request instead of table + drawer |
+| `/coordinator/summary` | `CoordinatorSummary.jsx` | 11 | 0 | 3 | 0 | Replaced KPI cards, band tiles & tool cards with SummaryStrip, divider links & DataTable |
+| `/dean/trends` | `DeanTrends.jsx` | 7 | 4 | 7 | 4 | Unified Export Button |
+| `/coordinator/deadlines` | `CoordinatorDeadlines.jsx` | 2 (JSX) | 0 | 2 (JSX) | 0 | Deadline heatmap |
+| `/coordinator/students` | `CoordinatorStudents.jsx` | 2 (JSX) | 0 | 2 | 0 | Student directory table |
+| `/coordinator/teachers` | `CoordinatorTeachers.jsx` | 1 (JSX) | 0 | 1 (JSX) | 0 | Faculty directory table |
+| `/coordinator/timetable` | `CoordinatorTimetable.jsx` | 3 | 0 | 3 | 0 | Timetable manager |
+| `/coordinator/timetable/grid` | `CoordinatorTimetableEditor.jsx` | 7 (JSX) | — | 7 (JSX) | — | Timetable grid editor |
+| `/coordinator/condonation` | `DeanCondonationQueue.jsx` | 5 | 2 | 5 | 2 | Unified Approve/Reject Button |
 
 ### Admin Role (`/admin/*`) — Shared Components Only in This Phase
 

@@ -1,19 +1,34 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { noticeApi } from '../../api/endpoints.js';
-import { Skeleton, EmptyState } from '../../components/ui/Skeleton.jsx';
-import Dialog from '../../components/ui/Dialog.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
+import Drawer from '../../components/ui/Drawer.jsx';
 import Button from '../../components/ui/Button.jsx';
+import { toast } from '../../components/ui/Toast.jsx';
+import { Skeleton, EmptyState, ErrorState } from '../../components/ui/Skeleton.jsx';
+import { selectStyle } from '../../styles/pageStyles.js';
 
 export default function StudentNotices() {
   const qc = useQueryClient();
-  const [filterCat, setFilterCat] = useState('all');
-  const [filterUnread, setFilterUnread] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterCat = searchParams.get('cat') || 'all';
+  const filterUnread = searchParams.get('unread') === '1';
   const [selectedNotice, setSelectedNotice] = useState(null);
 
-  const { data: notices = [], isLoading } = useQuery({
+  const setParam = (key, val, defaultVal = '') => {
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (!val || val === defaultVal) p.delete(key);
+      else p.set(key, val);
+      return p;
+    }, { replace: true });
+  };
+
+  const { data: notices = [], isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['student-notices'],
-    queryFn: () => noticeApi.getMyNotices().then(r => r.data).catch(() => []),
+    queryFn: () => noticeApi.getMyNotices().then(r => r.data),
   });
 
   const markSeenMutation = useMutation({
@@ -29,77 +44,105 @@ export default function StudentNotices() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['student-notices'] });
       qc.invalidateQueries({ queryKey: ['student-tasks-list'] });
+      toast.success('Notice marked as done.');
       setSelectedNotice(null);
     },
   });
 
   if (isLoading) return <Skeleton lines={6} />;
+  if (error) return <ErrorState message={error?.response?.data?.detail || error.message} retry={() => window.location.reload()} />;
 
-  let filtered = notices.filter(n => n.status !== 'archived' && n.status !== 'withdrawn');
+  const activeAll = notices.filter(n => n.status !== 'archived' && n.status !== 'withdrawn');
+  const unreadTotal = activeAll.filter(n => !n.seen).length;
+  const urgentTotal = activeAll.filter(n => n.urgent).length;
+  const doneTotal = activeAll.filter(n => n.done).length;
+
+  let filtered = activeAll;
   if (filterCat !== 'all') filtered = filtered.filter(n => (n.category || '').toLowerCase() === filterCat);
   if (filterUnread) filtered = filtered.filter(n => !n.seen);
   const sorted = [...filtered].sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0));
 
-  const selectStyle = {
-    padding: '7px 12px', borderRadius: 'var(--radius-input)',
-    border: '1px solid var(--border)', fontSize: 13,
-    background: 'var(--surface)', color: 'var(--text)', fontFamily: 'var(--font-sans)',
-  };
+  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-      {/* Header */}
-      <div style={{
-        background: 'var(--surface)', borderRadius: 'var(--radius-card)',
-        padding: 'var(--space-6)', border: '1px solid var(--border)',
-        boxShadow: 'var(--shadow-card)', marginBottom: 'var(--space-6)',
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-4)',
-      }}>
-        <div>
-          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, color: 'var(--ink-900)', margin: 0 }}>
-            Notices & Announcements
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
-            Direct announcements and institutional updates with automatic deadline sync.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-          <select value={filterCat} onChange={e => setFilterCat(e.target.value)} style={selectStyle}>
-            <option value="all">All Categories</option>
-            <option value="form">Form</option>
-            <option value="event">Event / Hackathon</option>
-            <option value="exam">Exam</option>
-            <option value="placement">Placement</option>
-            <option value="general">General</option>
-          </select>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-muted)', cursor: 'pointer' }}>
-            <input type="checkbox" checked={filterUnread} onChange={e => setFilterUnread(e.target.checked)} />
-            Unread only
-          </label>
-        </div>
-      </div>
+    <div style={{ maxWidth: 1100, margin: '0 auto', paddingBottom: 'var(--space-8)' }}>
+      <PageHeader
+        title="Notices & Announcements"
+        description="Direct announcements and institutional updates with automatic deadline sync."
+        lastUpdated={lastUpdated}
+        actions={(
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <select
+              aria-label="Filter notices by category"
+              value={filterCat}
+              onChange={e => setParam('cat', e.target.value, 'all')}
+              style={selectStyle}
+            >
+              <option value="all">All Categories</option>
+              <option value="form">Form</option>
+              <option value="event">Event / Hackathon</option>
+              <option value="exam">Exam</option>
+              <option value="placement">Placement</option>
+              <option value="general">General</option>
+            </select>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text)', cursor: 'pointer', fontWeight: 500 }}>
+              <input
+                type="checkbox"
+                checked={filterUnread}
+                onChange={e => setParam('unread', e.target.checked ? '1' : '')}
+              />
+              Unread only
+            </label>
+          </div>
+        )}
+      />
 
-      {/* Notice list */}
+      <SummaryStrip
+        items={[
+          { label: 'Active Notices', value: activeAll.length },
+          { label: 'Unread', value: unreadTotal, color: unreadTotal > 0 ? 'var(--accent)' : 'var(--text)' },
+          { label: 'Urgent', value: urgentTotal, color: urgentTotal > 0 ? 'var(--crit-fg)' : 'var(--text)' },
+          { label: 'Marked Done', value: doneTotal, color: 'var(--ok-fg)' },
+        ]}
+      />
+
       {sorted.length === 0 ? (
         <EmptyState title="No notices" message="No notices match the selected filter." />
       ) : (
-        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
-          {sorted.map(notice => (
+        <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-input)', background: 'var(--surface)', overflow: 'hidden' }}>
+          {sorted.map((notice, idx) => (
             <div
               key={notice.id}
+              role="button"
+              tabIndex={0}
               onClick={() => { setSelectedNotice(notice); if (!notice.seen) markSeenMutation.mutate(notice.id); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedNotice(notice);
+                  if (!notice.seen) markSeenMutation.mutate(notice.id);
+                }
+              }}
               style={{
+                padding: '16px 20px',
+                borderTop: idx > 0 ? '1px solid var(--border)' : 'none',
+                borderLeft: notice.urgent ? '4px solid var(--crit-fg)' : 'none',
                 background: notice.seen ? 'var(--surface)' : 'var(--bg)',
-                border: `1px solid ${notice.urgent ? 'var(--crit-fg)' : 'var(--border)'}`,
-                borderLeft: notice.urgent ? '4px solid var(--crit-fg)' : '1px solid var(--border)',
-                borderRadius: 'var(--radius-card)',
-                padding: 'var(--space-6)',
                 cursor: 'pointer',
-                boxShadow: 'var(--shadow-card)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: 'var(--space-4)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-2)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 4 }}>
+                  {!notice.seen && (
+                    <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />
+                  )}
+                  <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)' }}>
+                    {notice.title}
+                  </strong>
                   {notice.urgent && (
                     <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', background: 'var(--crit-bg)', color: 'var(--crit-fg)', borderRadius: 'var(--radius-pill)' }}>
                       URGENT
@@ -111,40 +154,35 @@ export default function StudentNotices() {
                   }}>
                     {notice.category || 'General'}
                   </span>
-                  {!notice.seen && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />}
                 </div>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{notice.created_at?.slice(0, 10)}</span>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 6px', lineHeight: 1.5 }}>
+                  {notice.body?.length > 160 ? `${notice.body.slice(0, 160)}…` : notice.body}
+                </p>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  From: <strong style={{ color: 'var(--text)' }}>{notice.sender_name}</strong> · {notice.created_at?.slice(0, 10)}
+                </div>
               </div>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-900)', margin: '0 0 var(--space-2)' }}>
-                {notice.title}
-              </h3>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 var(--space-3)', lineHeight: 1.5 }}>
-                {notice.body?.length > 180 ? `${notice.body.slice(0, 180)}…` : notice.body}
-              </p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                <span style={{ color: 'var(--text-muted)' }}>From: <strong style={{ color: 'var(--text)' }}>{notice.sender_name}</strong></span>
-                {notice.done && <span style={{ color: 'var(--ok-fg)', background: 'var(--ok-bg)', fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontSize: 11 }}>Done</span>}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                {notice.done && (
+                  <span style={{ color: 'var(--ok-fg)', background: 'var(--ok-bg)', fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontSize: 11 }}>
+                    Done
+                  </span>
+                )}
+                <Button variant="text" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedNotice(notice); if (!notice.seen) markSeenMutation.mutate(notice.id); }}>
+                  Read →
+                </Button>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Detail dialog */}
-      <Dialog
+      {/* Detail drawer */}
+      <Drawer
         open={!!selectedNotice}
         onClose={() => setSelectedNotice(null)}
         title={selectedNotice?.title || 'Notice'}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setSelectedNotice(null)}>Close</Button>
-            {!selectedNotice?.done && (
-              <Button variant="primary" loading={markDoneMutation.isPending} onClick={() => markDoneMutation.mutate(selectedNotice.id)}>
-                Mark Done
-              </Button>
-            )}
-          </>
-        }
+        width={500}
       >
         {selectedNotice && (
           <div>
@@ -163,18 +201,26 @@ export default function StudentNotices() {
               </div>
             )}
             {selectedNotice.link && (
-              <div style={{ marginBottom: 'var(--space-3)' }}>
+              <div style={{ marginBottom: 'var(--space-4)' }}>
                 <a href={selectedNotice.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'underline' }}>
-                  🔗 Open Link: {selectedNotice.link}
+                  Open Link: {selectedNotice.link}
                 </a>
               </div>
             )}
-            <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+            <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.7, whiteSpace: 'pre-wrap', paddingBottom: 'var(--space-6)', borderBottom: '1px solid var(--border)' }}>
               {selectedNotice.body}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
+              <Button variant="secondary" onClick={() => setSelectedNotice(null)}>Close</Button>
+              {!selectedNotice?.done && (
+                <Button variant="primary" loading={markDoneMutation.isPending} onClick={() => markDoneMutation.mutate(selectedNotice.id)}>
+                  Mark Done
+                </Button>
+              )}
             </div>
           </div>
         )}
-      </Dialog>
+      </Drawer>
     </div>
   );
 }

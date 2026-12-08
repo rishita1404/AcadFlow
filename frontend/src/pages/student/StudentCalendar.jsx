@@ -385,17 +385,14 @@ export default function StudentCalendar() {
       {/* Header & Controls */}
       <div
         style={{
-          background: 'var(--surface)',
-          borderRadius: 'var(--radius-card)',
-          padding: '20px 24px',
-          border: '1px solid var(--border)',
+          paddingBottom: 16,
+          borderBottom: '1px solid var(--border)',
           marginBottom: 16,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: 16,
-          boxShadow: 'var(--shadow-card)',
         }}
       >
         <div>
@@ -893,7 +890,7 @@ export default function StudentCalendar() {
                     }}
                     style={{
                       minHeight: 96,
-                      borderRadius: 'var(--radius-input)',
+                      borderRadius: 6,
                       padding: 8,
                       background: bg,
                       opacity: isDimmed ? 0.45 : 1,

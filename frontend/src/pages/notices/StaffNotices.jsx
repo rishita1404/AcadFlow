@@ -5,6 +5,8 @@ import { Bell, Send, CheckCircle2, Clock, Trash2, AlertTriangle, X, Eye, RotateC
 import Dialog from '../../components/ui/Dialog.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { noticeApi } from '../../api/endpoints.js';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 
 const CATEGORY_COLORS = {
@@ -147,67 +149,35 @@ export default function StaffNotices() {
     <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', gap: 24, position: 'relative' }}>
       {/* Main Content Area */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        {/* Header */}
-        <div style={{
-          background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: '24px 28px', border: '1px solid var(--border)',
-          marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: 'var(--shadow-card)',
-        }}>
-          <div>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 28, fontWeight: 600, color: 'var(--ink-900)', margin: 0 }}>
-              Notice Broadcast & Management
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: 14, marginTop: 4, margin: '4px 0 0 0' }}>
-              Publish institutional announcements, Google Forms, and deadlines with delivery and read receipt tracking.
-            </p>
-          </div>
-          <Link
-            to="/notices/new"
-            style={{
-              background: 'var(--accent)', color: 'var(--on-dark)', padding: '10px 20px', borderRadius: 'var(--radius-pill)',
-              fontSize: 14, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8,
-              transition: 'background 0.15s ease',
-            }}
-          >
-            <Send size={16} /> Compose Notice
-          </Link>
-        </div>
+        <PageHeader
+          title="Notice Broadcast & Management"
+          description="Publish institutional announcements, Google Forms, and deadlines with delivery and read receipt tracking."
+          actions={(
+            <Link to="/notices/new" style={{ textDecoration: 'none' }}>
+              <Button variant="primary" icon={<Send size={15} />}>Compose Notice</Button>
+            </Link>
+          )}
+        />
 
         {/* Nudge Alert Message */}
         {nudgeMessage && (
           <div style={{
             background: 'var(--ok-bg)', border: '1px solid var(--border)', color: 'var(--ok-fg)',
-            padding: '12px 18px', borderRadius: 'var(--radius-card)', marginBottom: 18, fontSize: 13, fontWeight: 600,
+            padding: '10px 16px', borderRadius: 'var(--radius-input)', marginBottom: 18, fontSize: 13, fontWeight: 600,
             display: 'flex', alignItems: 'center', gap: 8,
           }}>
             <CheckCircle2 size={16} /> {nudgeMessage}
           </div>
         )}
 
-        {/* Top KPI Metrics Bar */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 20 }}>
-          <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: '16px 20px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Notices</div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-900)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{totalSent}</div>
-          </div>
-          <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: '16px 20px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Delivered</div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-900)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{totalRecipients}</div>
-          </div>
-          <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: '16px 20px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Overall Seen Rate</div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-900)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-              {overallSeenPct}%
-              <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginLeft: 6 }}>({totalSeen}/{totalRecipients})</span>
-            </div>
-          </div>
-          <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: '16px 20px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Done / Acknowledged</div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-900)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-              {overallDonePct}%
-              <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginLeft: 6 }}>({totalDone})</span>
-            </div>
-          </div>
-        </div>
+        <SummaryStrip
+          items={[
+            { label: 'Total Notices', value: totalSent },
+            { label: 'Total Delivered', value: totalRecipients },
+            { label: 'Overall Seen Rate', value: `${overallSeenPct}%`, hint: `${totalSeen}/${totalRecipients}` },
+            { label: 'Done / Acknowledged', value: `${overallDonePct}%`, hint: `${totalDone} confirmed` },
+          ]}
+        />
 
         {/* Tabs Bar */}
         <div style={{ display: 'flex', gap: 12, borderBottom: '1px solid var(--border)', marginBottom: 20 }}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { condonationApi } from '../../api/endpoints';
+import Button from '../../components/ui/Button.jsx';
 import {
   HeartHandshake,
   Clock,
@@ -334,31 +335,12 @@ export default function DeanCondonationQueue() {
                       <StatusBadge status={req.status} />
                       {req.status === 'recommended' && (
                         <>
-                          <button
-                            onClick={() => handleOpen(req, 'approved')}
-                            style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 6,
-                              padding: '7px 14px', borderRadius: 'var(--radius-pill)',
-                              background: 'var(--accent)', color: 'var(--on-dark)',
-                              border: 'none', fontSize: 13, fontWeight: 600,
-                              cursor: 'pointer', fontFamily: 'var(--font-sans)',
-                            }}
-                          >
-                            <Check size={14} /> Approve
-                          </button>
-                          <button
-                            onClick={() => handleOpen(req, 'rejected')}
-                            style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 6,
-                              padding: '7px 14px', borderRadius: 'var(--radius-pill)',
-                              background: 'var(--crit-bg)', color: 'var(--crit-fg)',
-                              border: '1px solid var(--crit-fg)',
-                              fontSize: 13, fontWeight: 600,
-                              cursor: 'pointer', fontFamily: 'var(--font-sans)',
-                            }}
-                          >
-                            <X size={14} /> Reject
-                          </button>
+                          <Button variant="primary" size="sm" icon={<Check size={14} />} onClick={() => handleOpen(req, 'approved')}>
+                            Approve
+                          </Button>
+                          <Button variant="danger" size="sm" icon={<X size={14} />} onClick={() => handleOpen(req, 'rejected')}>
+                            Reject
+                          </Button>
                         </>
                       )}
                     </div>

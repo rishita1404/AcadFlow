@@ -1,51 +1,52 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Calendar, CheckCircle2, Clock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { timetableApi } from '../../api/endpoints.js';
-import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const PERIOD_DEFS = [
-  { key: 'P1', time: '09:00 - 10:00', label: 'P1 (09:00 - 10:00)' },
-  { key: 'P2', time: '10:00 - 11:00', label: 'P2 (10:00 - 11:00)' },
-  { key: 'P3', time: '11:15 - 12:15', label: 'P3 (11:15 - 12:15)' },
-  { key: 'P4', time: '12:15 - 13:15', label: 'P4 (12:15 - 13:15)' },
-  { key: 'P5', time: '14:00 - 15:00', label: 'P5 (14:00 - 15:00)' },
-  { key: 'P6', time: '15:00 - 16:00', label: 'P6 (15:00 - 16:00)' },
+  { key: 'P1', label: 'P1 (09:00 – 10:00)' },
+  { key: 'P2', label: 'P2 (10:00 – 11:00)' },
+  { key: 'P3', label: 'P3 (11:15 – 12:15)' },
+  { key: 'P4', label: 'P4 (12:15 – 13:15)' },
+  { key: 'P5', label: 'P5 (14:00 – 15:00)' },
+  { key: 'P6', label: 'P6 (15:00 – 16:00)' },
 ];
 
 const KIND_COLORS = {
-  lecture: { bg: 'var(--bg)', border: 'var(--border)', text: 'var(--accent)' },
-  lab: { bg: 'var(--watch-bg)', border: 'var(--sand)', text: 'var(--watch-fg)' },
-  tutorial: { bg: 'var(--risk-bg)', border: 'var(--sand)', text: 'var(--risk-fg)' },
+  lecture: { bg: 'var(--bg)', text: 'var(--accent)' },
+  lab: { bg: 'var(--watch-bg)', text: 'var(--watch-fg)' },
+  tutorial: { bg: 'var(--risk-bg)', text: 'var(--risk-fg)' },
 };
 
 export default function StudentTimetable() {
   const navigate = useNavigate();
 
-  const { data: slots = [], isLoading } = useQuery({
+  const { data: slots = [], isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['student-timetable'],
     queryFn: () => timetableApi.getMyTimetable().then(r => r.data || []),
   });
 
-  const todayIndex = new Date().getDay(); // 0=Sun, 1=Mon ... 6=Sat
+  const todayIndex = new Date().getDay();
   const currentWeekday = todayIndex > 0 && todayIndex <= 6 ? DAYS[todayIndex - 1] : null;
+  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
   if (isLoading) {
     return (
       <div style={{ maxWidth: 1440, margin: '0 auto' }}>
-        <Skeleton height={80} style={{ marginBottom: 20 }} />
-        <Skeleton height={400} />
+        <Skeleton lines={8} />
       </div>
     );
   }
 
-  // Group slots by Day and Period into arrays (supporting stacked view on clashes)
-  const slotGrid = {};
-  DAYS.forEach(d => {
-    slotGrid[d] = {};
-  });
+  if (error) {
+    return <ErrorState message={error?.response?.data?.detail || error.message} retry={() => window.location.reload()} />;
+  }
 
+  const slotGrid = {};
+  DAYS.forEach(d => { slotGrid[d] = {}; });
   slots.forEach(s => {
     const day = s.day_name || DAYS[s.day] || 'Monday';
     if (!slotGrid[day]) slotGrid[day] = {};
@@ -56,60 +57,50 @@ export default function StudentTimetable() {
   const hasAnyClash = slots.some(s => s.is_clash);
 
   return (
-    <div style={{ maxWidth: 1440, margin: '0 auto', color: 'var(--text)' }}>
-      {/* Header */}
-      <div style={{
-        background: 'var(--surface)', borderRadius: 'var(--radius-card)', padding: '20px 24px', border: '1px solid var(--border)',
-        marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12,
-        boxShadow: 'var(--shadow-card)',
-      }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 24, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
-              Weekly Academic Timetable
-            </h1>
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: 4,
-              background: 'var(--ok-bg)', color: 'var(--ok-fg)',
-              padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontWeight: 600, fontSize: 12,
-            }}>
-              <CheckCircle2 size={12} /> Published Active Schedule
+    <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)', color: 'var(--text)' }}>
+      <PageHeader
+        title="Weekly Academic Timetable"
+        badge={(
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 4,
+            background: 'var(--ok-bg)', color: 'var(--ok-fg)',
+            padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 600, fontSize: 11,
+          }}>
+            <CheckCircle2 size={12} /> Published Active Schedule
+          </span>
+        )}
+        description="Mon–Sat class schedule with assigned lecture halls, laboratories, and instructors."
+        lastUpdated={lastUpdated}
+        actions={(
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ width: 10, height: 10, background: KIND_COLORS.lecture.bg, border: '1px solid var(--border)', borderRadius: 2 }} /> Lecture
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ width: 10, height: 10, background: KIND_COLORS.lab.bg, border: '1px solid var(--border)', borderRadius: 2 }} /> Lab
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ width: 10, height: 10, background: KIND_COLORS.tutorial.bg, border: '1px solid var(--border)', borderRadius: 2 }} /> Tutorial
             </span>
           </div>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
-            Mon–Sat class schedule with assigned lecture halls, laboratories, and instructors.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 12 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 12, height: 12, background: KIND_COLORS.lecture.bg, border: `1px solid ${KIND_COLORS.lecture.border}`, borderRadius: 'var(--radius-pill)' }} /> Lecture
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 12, height: 12, background: KIND_COLORS.lab.bg, border: `1px solid ${KIND_COLORS.lab.border}`, borderRadius: 'var(--radius-pill)' }} /> Laboratory
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 12, height: 12, background: KIND_COLORS.tutorial.bg, border: `1px solid ${KIND_COLORS.tutorial.border}`, borderRadius: 'var(--radius-pill)' }} /> Tutorial
-          </span>
-        </div>
-      </div>
+        )}
+      />
 
-      {/* Clash Advisory if any clashes exist */}
       {hasAnyClash && (
         <div style={{
           background: 'var(--crit-bg)', border: '1px solid var(--crit-fg)', color: 'var(--crit-fg)',
-          padding: '12px 18px', borderRadius: 'var(--radius-card)', marginBottom: 20, fontSize: 13,
-          display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600
+          padding: '10px 16px', borderRadius: 'var(--radius-input)', marginBottom: 'var(--space-4)', fontSize: 13,
+          display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600,
         }}>
           <AlertTriangle size={16} /> Overlapping class sessions scheduled in your timetable. Please review stacked slots below.
         </div>
       )}
 
-      {/* Full Week Grid */}
-      <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-card)', border: '1px solid var(--border)', overflow: 'hidden', boxShadow: 'var(--shadow-card)' }}>
+      <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-input)', background: 'var(--surface)', overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
           <thead>
             <tr style={{ background: 'var(--ink-900)', borderBottom: '1px solid var(--border)' }}>
-              <th style={{ width: 120, padding: '12px 14px', fontSize: 12, fontWeight: 600, color: 'var(--on-dark)', textAlign: 'left' }}>
+              <th style={{ width: 130, padding: '12px 14px', fontSize: 12, fontWeight: 600, color: 'var(--on-dark)', textAlign: 'left' }}>
                 Time Slot
               </th>
               {DAYS.map(day => {
@@ -151,62 +142,52 @@ export default function StudentTimetable() {
                       style={{
                         padding: 6,
                         borderLeft: isToday ? '3px solid var(--accent)' : '1px solid var(--border)',
-                        background: hasCellClash ? 'rgba(239,68,68,0.05)' : isToday ? 'var(--bg)' : 'var(--surface)',
+                        background: hasCellClash ? 'var(--crit-bg)' : isToday ? 'var(--bg)' : 'var(--surface)',
                         verticalAlign: 'top',
-                        minHeight: 80,
+                        minHeight: 72,
                       }}
                     >
                       {cellSlots.length > 0 ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {cellSlots.map(slot => {
                             const kindStyle = KIND_COLORS[slot.kind] || KIND_COLORS.lecture;
                             return (
-                              <div
+                              <button
                                 key={slot.id}
+                                type="button"
                                 onClick={() => navigate(`/student/courses/${slot.course_id}`)}
                                 style={{
+                                  textAlign: 'left',
+                                  width: '100%',
                                   background: kindStyle.bg,
-                                  border: slot.is_clash ? '1px solid var(--crit-fg)' : `1px solid ${kindStyle.border}`,
-                                  borderLeft: slot.is_clash ? '3px solid var(--crit-fg)' : `1px solid ${kindStyle.border}`,
-                                  borderRadius: 'var(--radius-input)',
-                                  padding: 8,
+                                  border: 'none',
+                                  borderLeft: `3px solid ${slot.is_clash ? 'var(--crit-fg)' : kindStyle.text}`,
+                                  borderRadius: 4,
+                                  padding: '6px 8px',
                                   cursor: 'pointer',
-                                  transition: 'all 0.15s',
+                                  fontFamily: 'var(--font-sans)',
                                 }}
-                                onMouseEnter={(e) => e.currentTarget.style.boxShadow = 'var(--shadow-card)'}
-                                onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}
                               >
-                                {slot.is_clash && (
-                                  <div style={{
-                                    display: 'flex', alignItems: 'center', gap: 4,
-                                    color: 'var(--crit-fg)', fontWeight: 700, fontSize: 10, marginBottom: 4,
-                                  }}>
-                                    <AlertTriangle size={11} /> Overlap
-                                  </div>
-                                )}
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ fontSize: 13, fontWeight: 800, color: kindStyle.text }}>
+                                  <span style={{ fontSize: 12, fontWeight: 800, color: kindStyle.text }}>
                                     {slot.course_short_name || slot.short_name || slot.course_code}
                                   </span>
-                                  <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: kindStyle.text }}>
+                                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: kindStyle.text }}>
                                     {slot.kind}
                                   </span>
                                 </div>
-                                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-900)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${slot.course_name} (${slot.course_code})`}>
+                                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-900)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${slot.course_name} (${slot.course_code})`}>
                                   {slot.course_name}
                                 </div>
-                                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
-                                  📍 {slot.room_name || 'Room 101'}
+                                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
+                                  {slot.room_name || 'Room 101'} · {slot.teacher_name}
                                 </div>
-                                <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                                  👨‍🏫 {slot.teacher_name}
-                                </div>
-                              </div>
+                              </button>
                             );
                           })}
                         </div>
                       ) : (
-                        <div style={{ minHeight: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 11 }}>
+                        <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 11 }}>
                           —
                         </div>
                       )}

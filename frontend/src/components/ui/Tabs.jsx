@@ -11,7 +11,7 @@ export default function Tabs({ tabs, defaultTab, value, onChange, style }) {
   return (
     <div style={style}>
       {/* Tab bar */}
-      <div style={{
+      <div role="tablist" style={{
         display: 'flex',
         gap: 2,
         background: 'var(--bg)',
@@ -30,8 +30,7 @@ export default function Tabs({ tabs, defaultTab, value, onChange, style }) {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActive(key)}
-              role="tablist"
-        style={{
+              style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,

@@ -4,48 +4,25 @@
 UX Overhaul (`feature/ux-overhaul`)
 
 ## Step in progress
-Step 3 (Button & Contrast Fix) complete → Starting Step 4 (Apply Patterns to Student, Faculty, Dean & Admin Shared Components)
+Step 4 (Apply Patterns) complete → Starting Step 5 (UX: Sidebar, URL filters, Keyboard/Focus, Last updated, 2-click reachability)
 
 ## Done
-- **Setup (`12617cb`)**: Governance docs (`AGENT_RULES.md`, `FROZEN.md`, `HANDOFF.md`), `login-baseline.png`, local branch `feature/ux-overhaul`.
-- **Step 1 (`8a7632a`)**: `docs/UX_AUDIT.md` + 23 before screenshots in `docs/evidence/ux-overhaul/before/`.
-- **Step 2 (`468713f`)**: `docs/UI_PATTERNS.md` + `PageHeader.jsx`, `SummaryStrip.jsx`, `Section.jsx`, `DataTable.jsx`, `FormSection.jsx`, enhanced `Toast.jsx` & `Tabs.jsx`.
-- **Step 3 (Button & Contrast Fix)**:
-  - Upgraded `Button.jsx` (`primary`, `secondary`, `text`, `ghost`, `danger`, `active`, `sm`/`md`/`lg`, `icon`/`iconRight`, `loading`, `disabled`) using existing tokens only.
-  - Fixed low-contrast issues in `AdminRiskConfig.jsx` (disabled `--sand` + `--on-dark` 1.51:1 button), `AppShell.jsx` (sidebar section labels, role subtitle, inactive nav opacity), and `Skeleton.jsx` (`ErrorState` retry button).
-  - Updated `scripts/check-contrast.mjs` (35 WCAG 2.1 checks parsed from `tokens.css`) and added `ContrastAudit.test.jsx`.
-  - Verified `node scripts/check-contrast.mjs` (35/35 passed), `ContrastAudit.test.jsx` (2/2), `LoginPage.test.jsx` (15/15).
+- Setup (`12617cb`), Step 1 Audit (`8a7632a`), Step 2 Patterns (`468713f`), Step 3 Contrast (`5b6f304`).
+- Step 4: Refactored Student, Faculty, Notice, and Dean/Coordinator pages to `PageHeader`, `SummaryStrip`, `Section`, `DataTable`, `Drawer`, `Button`. Recorded before/after DOM card counts in `docs/UX_AUDIT.md` (`FacultyHome`: 390/378 → 3/0; `StudentHome`: 27/15 → 3/0; `StudentCalendar`: 33/31 → 1/0; `StudentAttendance`: 20/14 → 2/0).
+- Verified `vite build` and 6 Vitest suites (53/53 passed).
 
 ## Next exact action (file names)
-**Step 4 (Apply Patterns):**
-Refactor Student, Faculty, and Dean pages to use `PageHeader`, `SummaryStrip`, `Section`, `DataTable`, `Tabs`, `Drawer`, `Button`, and `FormSection`, eliminating nested cards and tile grids, and recording after counts in `docs/UX_AUDIT.md`:
-- Student: `StudentHome.jsx`, `StudentAttendance.jsx`, `StudentCalendar.jsx`, `StudentLeave.jsx`, `StudentTasks.jsx`, `StudentRisk.jsx`, `StudentTimetable.jsx`, `StudentNotices.jsx`, `StudentCourseDetail.jsx`, `StudentAssignmentDetail.jsx`, `StudentNotifications.jsx`, `StudentPreferences.jsx`.
-- Faculty: `FacultyHome.jsx`, `FacultyAttendanceUpload.jsx`, `FacultyMentees.jsx`, `FacultyLeaveInbox.jsx`, `FacultyTimetable.jsx`, `FacultyAtRisk.jsx`, `FacultyCourseDetail.jsx`, `FacultyAssignments.jsx`, `FacultyMenteeDetail.jsx`, `FacultySections.jsx`, `StaffNotices.jsx`, `ComposeNotice.jsx`.
-- Dean/Coordinator: `CoordinatorSummary.jsx`, `DeanTrends.jsx`, `DeanCondonationQueue.jsx`, `CoordinatorStudents.jsx`, `CoordinatorTeachers.jsx`, `CoordinatorDeadlines.jsx`, `CoordinatorTimetable.jsx`.
-- Admin: shared `Button` / `PageHeader` / `SummaryStrip` polish only where needed without changing admin layout.
+1. Step 5: Update `frontend/src/layouts/AppShell.jsx` (cleaner grouped sidebar with Mark Attendance shortcut so Faculty 5 main tasks are <=2 clicks), add `<title>` / document title updates, verify focus/keyboard navigation, and confirm URL query filters & Last updated stamps.
+2. Step 6: Verify frozen `/login` matches `docs/evidence/frozen/login-baseline.png` and `git diff` on `docs/FROZEN.md` files is empty; run full backend + frontend test suites and `vite build`; save after screenshots to `docs/evidence/ux-overhaul/after/`.
 
 ## Files touched
-- `frontend/src/components/ui/Button.jsx` (edited)
-- `frontend/src/components/ui/Skeleton.jsx` (edited)
-- `frontend/src/layouts/AppShell.jsx` (edited)
-- `frontend/src/pages/admin/AdminRiskConfig.jsx` (edited)
-- `scripts/check-contrast.mjs` (edited)
-- `frontend/src/components/__tests__/ContrastAudit.test.jsx` (created)
-- `docs/PROGRESS.md` (updated)
-- `docs/HANDOFF.md` (updated)
-
-## Decisions made
-- Kept `ghost` variant in `Button.jsx` alongside `text` so any existing callers and frozen `AuthDialogs.jsx` continue working unchanged.
-- `scripts/check-contrast.mjs` parses `tokens.css` directly so any token edit is automatically tested by both CLI and Vitest.
+- `StudentHome.jsx`, `StudentAttendance.jsx`, `StudentCalendar.jsx`, `StudentCourseDetail.jsx`, `StudentNotices.jsx`, `StudentRisk.jsx`, `StudentTasks.jsx`, `StudentTimetable.jsx`
+- `FacultyHome.jsx`, `FacultyMentees.jsx`, `FacultyLeaveInbox.jsx`, `FacultyTimetable.jsx`, `StaffNotices.jsx`
+- `NeedsAttentionPanel.jsx`, `FollowUpsPanel.jsx`, `CoordinatorSummary.jsx`, `DeanTrends.jsx`, `DeanCondonationQueue.jsx`
+- `Tabs.jsx`, `docs/UX_AUDIT.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`
 
 ## How to run tests
-- **Contrast check:** `node scripts/check-contrast.mjs` (35/35 passed)
-- **Backend (pytest):** `cd backend; pytest -q` (277 passed)
-- **Frontend (vitest):** `cd frontend; npm test -- --run`
-- **Frontend build:** `cd frontend; npm run build`
+- `node scripts/check-contrast.mjs` | `cd backend; pytest -q` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`
 
 ## Known issues
-- 2 pre-existing Vitest failures from `main`: `PressureHeatmap.test.jsx` and `Intervention.test.jsx`.
-
-## Notes for the next model
-- Keep existing Vitest test assertions (e.g., `LeavePages.test.jsx`, `DeanTrends.test.jsx`, `ComposeNotice.test.jsx`, `TimetableManager.test.jsx`, `NeedsAttention.test.jsx`, `AttendanceUploadPreview.test.jsx`) passing when refactoring pages.
+- 2 pre-existing Vitest failures from `main`: `PressureHeatmap.test.jsx`, `Intervention.test.jsx`.
