@@ -1,7 +1,43 @@
 import axios from 'axios';
 
+export function resolveApiBaseUrl() {
+  const envUrl = (import.meta.env.VITE_API_URL || '').trim();
+  const isCapacitorNative =
+    typeof window !== 'undefined' &&
+    Boolean(window.Capacitor?.isNativePlatform?.());
+
+  // Debug-only Wi-Fi override (e.g. localStorage.setItem('acadflow_debug_api_url', 'http://192.168.1.50:8000/api/v1'))
+  if (import.meta.env.DEV) {
+    try {
+      const debugUrl = localStorage.getItem('acadflow_debug_api_url');
+      if (debugUrl && debugUrl.trim()) return debugUrl.trim();
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  if (envUrl) {
+    // Require HTTPS in production release builds (unless targeting localhost for dev)
+    if (
+      import.meta.env.PROD &&
+      envUrl.startsWith('http://') &&
+      !envUrl.startsWith('http://localhost') &&
+      !envUrl.startsWith('http://127.0.0.1')
+    ) {
+      throw new Error('Release builds require an HTTPS VITE_API_URL.');
+    }
+    return envUrl;
+  }
+
+  if (isCapacitorNative && import.meta.env.PROD) {
+    console.warn('VITE_API_URL is not configured for Capacitor release build.');
+  }
+
+  return '/api/v1';
+}
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
+  baseURL: resolveApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },

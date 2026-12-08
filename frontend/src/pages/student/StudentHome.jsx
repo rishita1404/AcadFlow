@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { dashboardApi, tasksApi, timetableApi, noticeApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatPct } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -15,6 +16,7 @@ import { Calendar, AlertTriangle, BookOpen, CalendarCheck2 } from 'lucide-react'
 export default function StudentHome() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   const { data: dash, isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['student-dashboard'],
@@ -135,6 +137,165 @@ export default function StudentHome() {
       ),
     },
   ];
+
+  if (isMobile) {
+    return (
+      <div className="mob-card-stack" style={{ gap: 16 }}>
+        {/* Greeting + Status */}
+        <div className="mob-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div>
+            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
+              Hi, {dash?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'Student'}
+            </h1>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+              {dash?.roll_no || '—'} · {todayDayName}
+            </div>
+          </div>
+          <StatusBadge band={worstBand} size="sm" />
+        </div>
+
+        {/* 3 Key Figures */}
+        <div className="mob-stat-grid">
+          <div className="mob-stat-tile" onClick={() => navigate('/student/attendance')}>
+            <div className="mob-stat-val" style={{ color: dash?.overall_attendance_pct != null && dash.overall_attendance_pct < 75 ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
+              {formatPct(dash?.overall_attendance_pct)}
+            </div>
+            <div className="mob-stat-lbl">Attendance</div>
+          </div>
+          <div className="mob-stat-tile" onClick={() => navigate('/student/tasks')}>
+            <div className="mob-stat-val" style={{ color: pendingTasks.length > 0 ? 'var(--risk-fg)' : 'var(--ink-900)' }}>
+              {pendingTasks.length}
+            </div>
+            <div className="mob-stat-lbl">Due Tasks</div>
+          </div>
+          <div className="mob-stat-tile" onClick={() => navigate('/student/notices')}>
+            <div className="mob-stat-val">{unreadNoticesCount}</div>
+            <div className="mob-stat-lbl">Unread Notices</div>
+          </div>
+        </div>
+
+        {/* Alerts */}
+        {warnings.length > 0 && (
+          <div>
+            <h2 className="mob-section-title">Needs Attention</h2>
+            <div className="mob-card-stack">
+              {warnings.slice(0, 2).map((w, idx) => (
+                <div
+                  key={idx}
+                  className="mob-card"
+                  style={{ borderLeft: `4px solid ${w.severity === 'critical' || w.severity === 'high' ? 'var(--crit-fg)' : 'var(--risk-fg)'}` }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{w.title}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{w.message}</div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <Button variant="secondary" size="sm" onClick={() => navigate('/student/risk')}>View Risk</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Today's Classes First */}
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <h2 className="mob-section-title" style={{ margin: 0 }}>Today&apos;s Classes</h2>
+            <Link to="/student/timetable" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
+          </div>
+          {todayClasses.length === 0 ? (
+            <div className="mob-card" style={{ fontSize: 13, color: 'var(--text-muted)' }}>No classes scheduled today.</div>
+          ) : (
+            <div className="mob-card-stack">
+              {todayClasses.map((s) => (
+                <div key={s.id} className="mob-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>
+                      {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {s.room_name || 'Room 101'} · {s.teacher_name}
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{s.period_label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Upcoming Deadlines */}
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <h2 className="mob-section-title" style={{ margin: 0 }}>Upcoming Deadlines</h2>
+            <Link to="/student/tasks" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>All Tasks →</Link>
+          </div>
+          {pendingTasks.length === 0 ? (
+            <div className="mob-card" style={{ fontSize: 13, color: 'var(--text-muted)' }}>No pending deadlines this week.</div>
+          ) : (
+            <div className="mob-card-stack">
+              {pendingTasks.slice(0, 3).map((t) => (
+                <div
+                  key={`${t.type}-${t.id}`}
+                  className="mob-card"
+                  onClick={() => navigate(t.type === 'notice' ? '/student/notices' : `/student/assignments/${t.id}`)}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{t.title}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {t.course_code} · Due {t.due_at?.slice(0, 10) || '—'}
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: t.days_remaining <= 2 ? 'var(--crit-fg)' : 'var(--accent)', whiteSpace: 'nowrap' }}>
+                    {t.days_remaining != null ? `${t.days_remaining}d left` : 'Open →'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Course Attendance Cards (replaces wide table) */}
+        <div>
+          <h2 className="mob-section-title">My Courses</h2>
+          <div className="mob-card-stack">
+            {courses.map((c) => (
+              <div
+                key={c.course_id}
+                className="mob-card"
+                onClick={() => navigate(`/student/courses/${c.course_id}`)}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+                      Attended {c.attended ?? 0} of {c.held ?? 0} classes
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, color: c.attendance_pct != null && c.attendance_pct < 75 ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
+                      {formatPct(c.attendance_pct)}
+                    </div>
+                    <StatusBadge band={c.risk_band} size="sm" />
+                  </div>
+                </div>
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: 12, fontWeight: 600, color: c.buffer === 0 ? 'var(--risk-fg)' : c.buffer < 0 ? 'var(--crit-fg)' : 'var(--ok-fg)' }}>
+                  {c.insufficient_data
+                    ? 'Not enough data yet'
+                    : c.still_need > 0 && (c.buffer == null || c.buffer < 0)
+                      ? `Need ${c.still_need} classes`
+                      : c.buffer === 0
+                        ? '0 cushion · Must attend next'
+                        : `Cushion: ${c.buffer} classes`}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)' }}>

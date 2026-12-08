@@ -100,12 +100,17 @@ function RoleGuard({ allowedRoles, children }) {
 
 function LandingOrDashboard() {
   const { activeRole, isLoggedIn } = useAuth();
-  if (!isLoggedIn) return <LandingPage />;
+  const isMobileViewport =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(max-width: 767px)').matches || window.Capacitor?.isNativePlatform?.());
+  if (!isLoggedIn) {
+    return isMobileViewport ? <Navigate to="/login" replace /> : <LandingPage />;
+  }
   if (activeRole === 'student') return <Navigate to="/student/home" replace />;
   if (activeRole === 'faculty' || activeRole === 'trainer' || activeRole === 'mentor') return <Navigate to="/faculty/home" replace />;
   if (activeRole === 'coordinator') return <Navigate to="/coordinator/summary" replace />;
   if (activeRole === 'admin') return <Navigate to="/admin" replace />;
-  return <LandingPage />;
+  return isMobileViewport ? <Navigate to="/login" replace /> : <LandingPage />;
 }
 
 export default function AppRouter() {

@@ -8,7 +8,7 @@ import {
   Home, CalendarDays, CalendarCheck2, ClipboardList, LayoutGrid, AlertTriangle,
   Megaphone, Bell, Settings, Users, BarChart2, BookOpen,
   HeartHandshake, ChevronsLeft, ChevronsRight, Menu, X, LogOut, TrendingUp,
-  ShieldCheck, CheckSquare, User, ChevronDown, Check,
+  ShieldCheck, CheckSquare, User, ChevronDown, Check, MoreHorizontal,
 } from 'lucide-react';
 
 const SIDEBAR_STORAGE_KEY = 'acadflow_sidebar_collapsed';
@@ -74,6 +74,28 @@ function getNavItems(role, duties = []) {
     case 'admin': return ADMIN_NAV;
     default: return STUDENT_NAV;
   }
+}
+
+function getMobilePrimaryNav(role, duties = []) {
+  const all = getNavItems(role, duties);
+  const preferredPaths = {
+    student: ['/student/home', '/student/attendance', '/student/tasks', '/student/leave'],
+    faculty: ['/faculty/home', '/faculty/attendance', '/faculty/leave-inbox', '/notices'],
+    trainer: ['/faculty/home', '/faculty/attendance', '/faculty/leave-inbox', '/notices'],
+    mentor: ['/faculty/home', '/faculty/attendance', '/faculty/leave-inbox', '/notices'],
+    coordinator: ['/coordinator/summary', '/dean/trends', '/coordinator/students', '/coordinator/condonation'],
+    admin: ['/admin', '/admin/users', '/admin/audit', '/notices'],
+  }[role] || [];
+  const primary = [];
+  for (const p of preferredPaths) {
+    const found = all.find((item) => item.to === p);
+    if (found) primary.push(found);
+  }
+  for (const item of all) {
+    if (primary.length >= 4) break;
+    if (!primary.some((p) => p.to === item.to)) primary.push(item);
+  }
+  return primary.slice(0, 4);
 }
 
 function groupNavItems(items) {
@@ -227,6 +249,168 @@ export default function AppShell() {
 
   const isCollapsed = isMobile ? false : collapsed;
   const sidebarW = isCollapsed ? 'var(--sidebar-collapsed-w)' : 'var(--sidebar-w)';
+  const mobilePrimaryTabs = getMobilePrimaryNav(activeRole || user?.role || 'student', duties);
+  const mobileOverflowItems = navItems.filter((item) => !mobilePrimaryTabs.some((p) => p.to === item.to));
+  const initials = displayName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'U';
+
+  if (isMobile) {
+    return (
+      <div className="mob-shell">
+        <header className="mob-topbar">
+          <Link to={homeRoute} className="mob-topbar-brand" style={{ textDecoration: 'none' }}>
+            <span className="mob-topbar-logo" aria-hidden="true">
+              <BookOpen size={18} strokeWidth={2.2} />
+            </span>
+            <div>
+              <div className="mob-topbar-title">AcadFlow</div>
+              <div className="mob-topbar-role">{ROLE_LABEL[activeRole] || activeRole || 'Workspace'}</div>
+            </div>
+          </Link>
+
+          <div className="mob-topbar-actions">
+            <NavLink
+              to={activeRole === 'student' ? '/student/notifications' : '/notifications'}
+              className="mob-icon-btn"
+              aria-label="Notifications"
+            >
+              <Bell size={18} />
+              {unread > 0 && <span className="mob-badge-dot">{unread > 99 ? '99+' : unread}</span>}
+            </NavLink>
+            <Link to="/profile" className="mob-icon-btn" aria-label="Open profile">
+              {initials}
+            </Link>
+          </div>
+        </header>
+
+        <main className="mob-main">
+          <PageBackButton />
+          <Outlet />
+        </main>
+
+        <nav className="mob-bottom-nav" aria-label="Mobile bottom navigation">
+          {mobilePrimaryTabs.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.exact}
+                className={({ isActive }) => `mob-nav-tab ${isActive ? 'is-active' : ''}`}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>{item.label.replace('Mark ', '').replace(' Inbox', '')}</span>
+              </NavLink>
+            );
+          })}
+          <button
+            type="button"
+            className={`mob-nav-tab ${mobileOpen ? 'is-active' : ''}`}
+            onClick={() => setMobileOpen(true)}
+            aria-label="More navigation"
+          >
+            <MoreHorizontal size={20} aria-hidden="true" />
+            <span>More</span>
+          </button>
+        </nav>
+
+        {mobileOpen && (
+          <div className="mob-sheet-backdrop" onClick={() => setMobileOpen(false)}>
+            <div
+              className="mob-sheet"
+              role="dialog"
+              aria-label="More navigation"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <div>
+                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    {displayName}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {ROLE_LABEL[activeRole] || activeRole}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  className="mob-icon-btn"
+                  aria-label="Close menu"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {hasMultiRoles && (
+                <div style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+                    Switch Role
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {allowedRoles.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          switchRole(r);
+                          setMobileOpen(false);
+                          navigate(getHomeRoute(r));
+                        }}
+                        style={{
+                          minHeight: 44,
+                          padding: '8px 14px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1px solid var(--border)',
+                          background: r === activeRole ? 'var(--ink-900)' : 'var(--bg)',
+                          color: r === activeRole ? 'var(--on-dark)' : 'var(--ink-900)',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {ROLE_LABEL[r] || r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {mobileOverflowItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.exact}
+                      onClick={() => setMobileOpen(false)}
+                      className={({ isActive }) => `mob-sheet-item ${isActive ? 'is-active' : ''}`}
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+                <Link to="/profile" onClick={() => setMobileOpen(false)} className="mob-sheet-item">
+                  <User size={18} aria-hidden="true" />
+                  <span>Profile &amp; Account</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { setMobileOpen(false); handleLogout(); }}
+                  className="mob-sheet-item"
+                  style={{ color: 'var(--crit-fg)' }}
+                >
+                  <LogOut size={18} aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg)' }}>

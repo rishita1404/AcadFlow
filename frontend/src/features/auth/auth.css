@@ -769,10 +769,10 @@
   }
 }
 
-/* Mobile (<640px / 390px) */
-@media (max-width: 639px) {
+/* Mobile (<640px / 360px-767px) — native app-style login without altering desktop */
+@media (max-width: 767px) {
   .auth-header {
-    padding: 0 var(--space-4);
+    padding: env(safe-area-inset-top) var(--space-4) 0;
   }
 
   .auth-header-tagline {
@@ -781,6 +781,8 @@
 
   .auth-main {
     padding: var(--space-4) var(--space-3);
+    min-height: calc(100dvh - 110px);
+    align-items: center;
   }
 
   .auth-container {
@@ -789,7 +791,7 @@
   }
 
   .auth-signin-card {
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-5) var(--space-4);
     border-radius: var(--radius-card);
   }
 
@@ -798,7 +800,7 @@
   }
 
   .auth-headline {
-    font-size: 1.375rem; /* 22px */
+    font-size: 1.45rem;
     margin: 0;
   }
 
@@ -806,8 +808,19 @@
     font-size: 0.875rem;
   }
 
+  .auth-input,
+  .auth-submit-btn {
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .auth-demo-chip {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
   .auth-page-footer {
-    padding: var(--space-4);
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
     flex-direction: column;
     gap: 4px;
     text-align: center;
