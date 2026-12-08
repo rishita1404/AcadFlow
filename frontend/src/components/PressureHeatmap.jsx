@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Pin } from 'lucide-react';
+import { getLocalDateStr } from '../utils/format.js';
 
 export const LEVEL_META = {
   0: {
@@ -472,7 +473,7 @@ export default function PressureHeatmap({
   onSelectDay,
 }) {
   const cellRefs = useRef({});
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDateStr();
 
   if (!days || days.length === 0) {
     return null;

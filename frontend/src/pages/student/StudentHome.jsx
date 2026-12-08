@@ -11,7 +11,43 @@ import Section, { ShowMore } from '../../components/ui/Section.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { Calendar, AlertTriangle, BookOpen, CalendarCheck2 } from 'lucide-react';
+import { Calendar, AlertTriangle, AlertCircle, BookOpen, CalendarCheck2 } from 'lucide-react';
+
+function combineWarningsByCourse(warnings = []) {
+  const byKey = new Map();
+  const sevRank = { critical: 3, high: 2, medium: 1, low: 0 };
+  const cleanText = (str = '') =>
+    String(str)
+      .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '')
+      .replace(/\(buffer\s*=\s*-?\d+\)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  for (const w of warnings) {
+    const key = w.course_code || w.course_id || w.title || 'general';
+    const existing = byKey.get(key);
+    const title = cleanText(w.title);
+    const msg = cleanText(w.message);
+    if (!existing) {
+      byKey.set(key, {
+        key,
+        courseCode: w.course_code,
+        severity: w.severity || 'medium',
+        title,
+        messages: msg ? [msg] : [],
+      });
+    } else {
+      if ((sevRank[w.severity] || 0) > (sevRank[existing.severity] || 0)) {
+        existing.severity = w.severity;
+        existing.title = title;
+      }
+      if (msg && !existing.messages.includes(msg)) {
+        existing.messages.push(msg);
+      }
+    }
+  }
+  return Array.from(byKey.values());
+}
 
 export default function StudentHome() {
   const { user } = useAuth();
@@ -68,6 +104,7 @@ export default function StudentHome() {
   const activeNotices = notices.filter(n => n.status !== 'archived' && n.status !== 'withdrawn');
   const unreadNoticesCount = activeNotices.filter(n => !n.seen).length;
   const pendingTasks = tasks.filter(t => !t.submitted);
+  const groupedWarnings = combineWarningsByCourse(warnings);
   const todayDayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()];
   const todayClasses = timetable.filter(s => s.day_name === todayDayName || s.day === (new Date().getDay() - 1));
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
@@ -175,23 +212,31 @@ export default function StudentHome() {
         </div>
 
         {/* Alerts */}
-        {warnings.length > 0 && (
+        {groupedWarnings.length > 0 && (
           <div>
             <h2 className="mob-section-title">Needs Attention</h2>
             <div className="mob-card-stack">
-              {warnings.slice(0, 2).map((w, idx) => (
-                <div
-                  key={idx}
-                  className="mob-card"
-                  style={{ borderLeft: `4px solid ${w.severity === 'critical' || w.severity === 'high' ? 'var(--crit-fg)' : 'var(--risk-fg)'}` }}
-                >
-                  <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{w.title}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{w.message}</div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                    <Button variant="secondary" size="sm" onClick={() => navigate('/student/risk')}>View Risk</Button>
+              {groupedWarnings.slice(0, 3).map((w) => {
+                const isDanger = w.severity === 'critical' || w.severity === 'high';
+                return (
+                  <div
+                    key={w.key}
+                    className="mob-card"
+                    style={{ borderLeft: `4px solid ${isDanger ? 'var(--crit-fg)' : 'var(--risk-fg)'}` }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: isDanger ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
+                      {isDanger ? <AlertCircle size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}
+                      <span>{w.title}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      {w.messages.map((m, i) => <span key={i}>{m}</span>)}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                      <Button variant="secondary" size="sm" onClick={() => navigate('/student/risk')}>View Risk</Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -320,14 +365,14 @@ export default function StudentHome() {
       />
 
       {/* 1. Needs your attention */}
-      {warnings.length > 0 && (
+      {groupedWarnings.length > 0 && (
         <Section title="Needs Your Attention" style={{ marginBottom: 'var(--space-6)' }}>
           <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-input)', background: 'var(--surface)', overflow: 'hidden' }}>
-            {warnings.slice(0, 3).map((w, idx) => {
+            {groupedWarnings.slice(0, 4).map((w, idx) => {
               const isDanger = w.severity === 'critical' || w.severity === 'high';
               return (
                 <div
-                  key={idx}
+                  key={w.key}
                   style={{
                     padding: '12px 16px',
                     borderTop: idx > 0 ? '1px solid var(--border)' : 'none',
@@ -340,11 +385,12 @@ export default function StudentHome() {
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: isDanger ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
-                      {w.title}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color: isDanger ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
+                      {isDanger ? <AlertCircle size={15} aria-hidden="true" /> : <AlertTriangle size={15} aria-hidden="true" />}
+                      <span>{w.title}</span>
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {w.message}
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      {w.messages.map((m, i) => <span key={i}>{m}</span>)}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>

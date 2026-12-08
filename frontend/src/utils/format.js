@@ -1,4 +1,14 @@
 /**
+ * Return YYYY-MM-DD in the user's local timezone (avoids UTC off-by-one from toISOString()).
+ */
+export function getLocalDateStr(d = new Date()) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Format an attendance percentage for display across AcadFlow.
  *
  * Rules:

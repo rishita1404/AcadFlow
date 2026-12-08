@@ -7,6 +7,7 @@ import {
   Copy, Eye, ChevronRight, CornerDownRight, Check
 } from 'lucide-react';
 import { timetableApi, coordinatorApi, courseApi } from '../../api/endpoints.js';
+import { getLocalDateStr } from '../../utils/format.js';
 import Button from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
@@ -40,7 +41,7 @@ export default function CoordinatorTimetableEditor() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [publishWithConflicts, setPublishWithConflicts] = useState(false);
-  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [effectiveDate, setEffectiveDate] = useState(() => getLocalDateStr());
   const [notification, setNotification] = useState(null);
   const [highlightedCell, setHighlightedCell] = useState(null); // { day, period_label }
 

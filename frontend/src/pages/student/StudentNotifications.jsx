@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { notificationApi } from '../../api/endpoints.js';
+import { getLocalDateStr } from '../../utils/format.js';
 import { Skeleton, EmptyState } from '../../components/ui/Skeleton.jsx';
 
 export default function StudentNotifications() {
@@ -47,7 +48,7 @@ export default function StudentNotifications() {
     : notifications.filter(n => n.type === filterType);
 
   // Group into Today and Earlier
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDateStr();
   const todayList = filtered.filter(n => (n.created_at || '').slice(0, 10) === todayStr);
   const earlierList = filtered.filter(n => (n.created_at || '').slice(0, 10) !== todayStr);
 

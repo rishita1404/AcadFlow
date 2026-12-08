@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { interventionApi } from '../api/endpoints.js';
+import { getLocalDateStr } from '../utils/format.js';
 
 const ACTION_KINDS = [
   { value: 'talk', label: 'In-person Discussion', icon: '🗣️' },
@@ -214,7 +215,7 @@ export default function InterventionModal({
               type="date"
               value={followUpOn}
               onChange={(e) => setFollowUpOn(e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
+              min={getLocalDateStr()}
               style={{
                 width: '100%',
                 padding: '8px 12px',

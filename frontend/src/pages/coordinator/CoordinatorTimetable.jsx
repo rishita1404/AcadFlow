@@ -7,6 +7,7 @@ import {
   Calendar, Check, AlertCircle, X, Eye
 } from 'lucide-react';
 import { timetableApi, coordinatorApi, courseApi } from '../../api/endpoints.js';
+import { getLocalDateStr } from '../../utils/format.js';
 import Skeleton from '../../components/Skeleton.jsx';
 
 export default function CoordinatorTimetable() {
@@ -19,7 +20,7 @@ export default function CoordinatorTimetable() {
   // Modals state
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [selectedVersionId, setSelectedVersionId] = useState(null);
-  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [effectiveDate, setEffectiveDate] = useState(() => getLocalDateStr());
   const [publishWithConflicts, setPublishWithConflicts] = useState(false);
   const [publishSuccessMsg, setPublishSuccessMsg] = useState(null);
   const [publishErrorMsg, setPublishErrorMsg] = useState(null);

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate, matchPath } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../app/AuthContext.jsx';
+import useIsMobile from '../hooks/useIsMobile.js';
 
 export function getHomeRoute(role) {
   if (role === 'admin') return '/admin';
@@ -79,6 +80,7 @@ export default function PageBackButton() {
   const location = useLocation();
   const navigate = useNavigate();
   const { activeRole } = useAuth();
+  const isMobile = useIsMobile();
   const historyStackRef = useRef([]);
 
   const currentFull = `${location.pathname}${location.search || ''}`;
@@ -113,6 +115,10 @@ export default function PageBackButton() {
     const fallback = resolveParentRoute(location.pathname, activeRole);
     navigate(fallback);
   };
+
+  if (hidden && isMobile) {
+    return null;
+  }
 
   return (
     <div

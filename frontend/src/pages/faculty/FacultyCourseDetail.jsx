@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { courseApi, studentApi, attendanceApi, assignmentApi } from '../../api/endpoints.js';
-import { formatPct, invalidateAttendanceQueries } from '../../utils/format.js';
+import { formatPct, invalidateAttendanceQueries, getLocalDateStr } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
@@ -13,7 +13,7 @@ export default function FacultyCourseDetail() {
   const [tab, setTab] = useState('roster');
   const [search, setSearch] = useState('');
   const [showAddSession, setShowAddSession] = useState(false);
-  const [newSessionDate, setNewSessionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [newSessionDate, setNewSessionDate] = useState(() => getLocalDateStr());
 
   const { data: course, isLoading: loadingCourse } = useQuery({
     queryKey: ['faculty-course', courseId],

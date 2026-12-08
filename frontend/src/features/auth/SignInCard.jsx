@@ -11,9 +11,8 @@ const DEMO_ACCOUNTS = [
   { email: 'admin@acadflow.edu',       label: 'Admin',              password: 'AcadFlow@123' },
 ];
 
-const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
-// Show chips in explicit demo mode OR in local dev (never in production without the flag)
-const SHOW_DEMO = IS_DEMO || import.meta.env.DEV;
+// Visible only in local dev or test mode — never in production/release builds
+const SHOW_DEMO = import.meta.env.DEV || import.meta.env.MODE === 'test';
 
 export default function SignInCard({
   onLogin,

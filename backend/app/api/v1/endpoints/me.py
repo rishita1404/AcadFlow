@@ -652,10 +652,10 @@ def get_my_warnings(
                     warnings.append(WarningSignal(
                         kind="buffer_critical",
                         severity="critical",
-                        title=f"⛔ Attendance Unrecoverable — {course.code}",
+                        title=f"Attendance Unrecoverable — {course.code}",
                         message=(
-                            f"Attendance in {course.code} is {att_pct:.1f}% "
-                            f"(buffer={buf}). Attendance target cannot be met."
+                            f"Attendance in {course.code} is {att_pct:.1f}%. "
+                            "Attendance target cannot be met by classes alone — please contact your mentor."
                         ),
                         course_id=cid,
                         course_code=course.code,
@@ -665,8 +665,8 @@ def get_my_warnings(
                     warnings.append(WarningSignal(
                         kind="buffer_critical",
                         severity="high",
-                        title=f"🚨 Zero Buffer — {course.code}",
-                        message=f"You cannot miss any more classes in {course.code}!",
+                        title=f"Zero Reserve Classes — {course.code}",
+                        message=f"No classes in reserve for {course.code}. You must attend the next class.",
                         course_id=cid,
                         course_code=course.code,
                         value=0.0,
@@ -675,8 +675,8 @@ def get_my_warnings(
                     warnings.append(WarningSignal(
                         kind="buffer_warning",
                         severity="medium",
-                        title=f"⚠️ Low Buffer — {course.code}",
-                        message=f"Only {buf} class(es) buffer remaining in {course.code} ({att_pct:.1f}%).",
+                        title=f"Low Reserve — {course.code}",
+                        message=f"Only {buf} class(es) in reserve for {course.code} ({att_pct:.1f}%).",
                         course_id=cid,
                         course_code=course.code,
                         value=float(buf),
@@ -688,7 +688,7 @@ def get_my_warnings(
                 warnings.append(WarningSignal(
                     kind="risk_band",
                     severity=severity,
-                    title=f"{'🆘' if band == 'Critical' else '⚠️'} Risk Band: {band} — {course.code}",
+                    title=f"Risk Band: {band} — {course.code}",
                     message=f"Risk score {score:.1f}/100 in {course.code}. {', '.join(risk_data.get('factors', [])[:2])}",
                     course_id=cid,
                     course_code=course.code,

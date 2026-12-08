@@ -9,6 +9,7 @@ import {
   dashboardApi,
 } from '../../api/endpoints.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
+import { getLocalDateStr } from '../../utils/format.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import PressureHeatmap, {
   PressureLegend,
@@ -726,7 +727,7 @@ export default function StudentCalendar() {
 
                 const dateStr = getCellDateStr(d);
                 const dayData = dayMap[dateStr];
-                const isToday = new Date().toISOString().slice(0, 10) === dateStr;
+                const isToday = getLocalDateStr() === dateStr;
                 const isPast = new Date(dateStr) < new Date(new Date().setHours(0, 0, 0, 0));
                 const isNewlyPlanned = plannedDates.includes(dateStr);
                 const isSelected = selectedDay?.date === dateStr;

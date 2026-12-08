@@ -5,6 +5,7 @@ import { interventionApi } from '../api/endpoints.js';
 import Section from './ui/Section.jsx';
 import Button from './ui/Button.jsx';
 import { toast } from './ui/Toast.jsx';
+import { getLocalDateStr } from '../utils/format.js';
 
 export default function FollowUpsPanel({ daysAhead = 7 }) {
   const queryClient = useQueryClient();
@@ -42,7 +43,7 @@ export default function FollowUpsPanel({ daysAhead = 7 }) {
     return null;
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
 
   return (
     <Section

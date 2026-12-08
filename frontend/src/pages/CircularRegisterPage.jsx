@@ -11,6 +11,7 @@ import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import { FormSection } from '../components/ui/FormSection.jsx';
 import { toast } from '../components/ui/Toast.jsx';
+import { getLocalDateStr } from '../utils/format.js';
 
 const CATEGORIES = ['academic', 'examination', 'event', 'administrative', 'holiday'];
 
@@ -50,7 +51,7 @@ export default function CircularRegisterPage() {
   const [programme, setProgramme] = useState('');
   const [batch, setBatch] = useState('');
   const [semesterId, setSemesterId] = useState('');
-  const [effectiveDate, setEffectiveDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [effectiveDate, setEffectiveDate] = useState(() => getLocalDateStr());
   const [expiresAt, setExpiresAt] = useState('');
   const [editNote, setEditNote] = useState('');
   const [showPreview, setShowPreview] = useState(false);
@@ -128,7 +129,7 @@ export default function CircularRegisterPage() {
     setProgramme('');
     setBatch('');
     setSemesterId('');
-    setEffectiveDate(new Date().toISOString().slice(0, 10));
+    setEffectiveDate(getLocalDateStr());
     setExpiresAt('');
     setEditNote('');
     setShowPreview(false);
@@ -148,7 +149,7 @@ export default function CircularRegisterPage() {
     setProgramme(circ.programme || '');
     setBatch(circ.batch || '');
     setSemesterId(circ.semester_id ? String(circ.semester_id) : '');
-    setEffectiveDate(circ.effective_date || new Date().toISOString().slice(0, 10));
+    setEffectiveDate(circ.effective_date || getLocalDateStr());
     setExpiresAt(circ.expires_at || '');
     setEditNote('');
     setShowPreview(false);

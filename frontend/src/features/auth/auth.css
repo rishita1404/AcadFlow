@@ -819,6 +819,15 @@
     padding: 8px 12px;
   }
 
+  .auth-divider {
+    display: none;
+  }
+
+  .auth-quiet-line {
+    border-top: none;
+    padding-top: 8px;
+  }
+
   .auth-page-footer {
     padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
     flex-direction: column;
