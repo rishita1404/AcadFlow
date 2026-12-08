@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FEATURE_CARDS } from '../features/landing/LandingCards.jsx';
 import '../features/landing/landing.css';
-
-const ProductScene = lazy(() => import('../features/auth/ProductScene.jsx'));
 
 const FEATURES = [
   {
@@ -112,7 +110,17 @@ function getCardPos(cardIdx, activeIndex) {
 export default function LandingPage() {
   // -1 = hero, 0..5 = feature 01..06, 6 = final roles screen
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [heroTilt, setHeroTilt] = useState({ rx: 3, ry: -5 });
   const triggerRefs = useRef([]);
+
+  const handleHeroMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setHeroTilt({ rx: Number((-ny * 8).toFixed(2)), ry: Number((nx * 10).toFixed(2)) });
+  };
+
+  const handleHeroLeave = () => setHeroTilt({ rx: 3, ry: -5 });
 
   useEffect(() => {
     document.title = 'AcadFlow: Unified Academic Platform';
@@ -223,10 +231,73 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="landing-hero-scene-wrap" aria-hidden="true">
-              <Suspense fallback={<div className="landing-scene-placeholder" />}>
-                <ProductScene />
-              </Suspense>
+            <div
+              className="landing-hero-scene-wrap"
+              aria-hidden="true"
+              onMouseMove={handleHeroMove}
+              onMouseLeave={handleHeroLeave}
+            >
+              <div
+                className="hero-3d-stage"
+                style={{
+                  transform: `perspective(1200px) rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg)`,
+                }}
+              >
+                {/* Back layered card: Timetable strip */}
+                <div className="hero-3d-back">
+                  <div className="hero-3d-kicker">TIMETABLE · PUBLISHED V3</div>
+                  <div className="hero-3d-slots">
+                    <span>Mon · CS501</span>
+                    <span>Tue · CS502</span>
+                    <span>Wed · Lab 201</span>
+                    <span className="is-warn">Thu · 1 advisory</span>
+                  </div>
+                </div>
+
+                {/* Main front 3D card: Live Academic Pulse */}
+                <div className="hero-3d-front">
+                  <div className="hero-3d-front-head">
+                    <div>
+                      <div className="hero-3d-kicker">AUTUMN 2026 · WORKSPACE</div>
+                      <div className="hero-3d-title">Department Operations</div>
+                    </div>
+                    <span className="hero-3d-pill">CSE · ECE · ME</span>
+                  </div>
+
+                  <div className="hero-3d-meter">
+                    <div className="hero-3d-meter-top">
+                      <span>Effective Attendance Cushion</span>
+                      <strong>78.0% · 2 reserve</strong>
+                    </div>
+                    <div className="hero-3d-bar">
+                      <div className="hero-3d-bar-fill" style={{ width: '78%' }} />
+                    </div>
+                  </div>
+
+                  <div className="hero-3d-feed">
+                    <div className="hero-3d-feed-item">
+                      <span className="hero-3d-tag is-ok">Notice</span>
+                      <div>
+                        <strong>OS Lab Record Submission</strong>
+                        <p>24 recipients · 18 read · 12 marked done</p>
+                      </div>
+                    </div>
+                    <div className="hero-3d-feed-item">
+                      <span className="hero-3d-tag is-watch">Circular</span>
+                      <div>
+                        <strong>CSE/2026/014 · Mid-Term Schedule</strong>
+                        <p>Issued by Dean · Verified across 3 sections</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Floating front-bottom badge card */}
+                <div className="hero-3d-badge">
+                  <div className="hero-3d-kicker">LEAVE &amp; DL/ML</div>
+                  <div className="hero-3d-badge-val">Approved DL applies only on absent slots</div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
