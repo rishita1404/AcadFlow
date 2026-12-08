@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { dashboardApi, tasksApi, timetableApi, noticeApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
 import useIsMobile from '../../hooks/useIsMobile.js';
-import { formatPct } from '../../utils/format.js';
+import { formatPct, formatAttendanceAdvice, formatShortDate } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
@@ -106,6 +106,11 @@ export default function StudentHome() {
   const activeNotices = notices.filter(n => n.status !== 'archived' && n.status !== 'withdrawn');
   const unreadNoticesCount = activeNotices.filter(n => !n.seen).length;
   const pendingTasks = tasks.filter(t => !t.submitted);
+  const overdueTasks = pendingTasks.filter(t => t.days_remaining != null && t.days_remaining < 0);
+  const dueSoonTasks = pendingTasks.filter(t => t.days_remaining == null || t.days_remaining >= 0);
+  const targetPct = dash?.attendance_threshold ?? 75;
+  const unrecoverableCourses = courses.filter(c => !c.insufficient_data && c.buffer != null && c.buffer < 0);
+  const recoverableBelowCourses = courses.filter(c => !c.insufficient_data && c.buffer != null && c.buffer >= 0 && c.attendance_pct != null && c.attendance_pct < targetPct);
   const groupedWarnings = combineWarningsByCourse(warnings);
   const todayDayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()];
   const todayClasses = timetable.filter(s => s.day_name === todayDayName || s.day === (new Date().getDay() - 1));
@@ -144,15 +149,18 @@ export default function StudentHome() {
     },
     {
       key: 'buffer',
-      label: 'Buffer / Needed',
+      label: 'Guidance',
       sortValue: (c) => c.buffer ?? -999,
       render: (_, c) => {
-        if (c.insufficient_data) return <span style={{ color: 'var(--text-muted)' }}>Not enough data yet</span>;
-        if (c.still_need > 0 && (c.buffer == null || c.buffer < 0)) {
-          return <span style={{ color: 'var(--crit-fg)', fontWeight: 600 }}>Need {c.still_need} · Not recoverable alone</span>;
+        const advice = formatAttendanceAdvice(c, targetPct);
+        if (c.insufficient_data) return <span style={{ color: 'var(--text-muted)' }}>{advice}</span>;
+        if (c.buffer != null && c.buffer < 0) {
+          return <span style={{ color: 'var(--crit-fg)', fontWeight: 600 }}>{advice}</span>;
         }
-        if (c.buffer === 0) return <span style={{ color: 'var(--risk-fg)', fontWeight: 600 }}>0 cushion · Must attend next</span>;
-        return <span style={{ color: 'var(--ok-fg)', fontWeight: 600 }}>Cushion: {c.buffer} classes</span>;
+        if (c.buffer === 0 || (c.attendance_pct != null && c.attendance_pct < targetPct)) {
+          return <span style={{ color: 'var(--risk-fg)', fontWeight: 600 }}>{advice}</span>;
+        }
+        return <span style={{ color: 'var(--ok-fg)', fontWeight: 600 }}>{advice}</span>;
       },
     },
     {
@@ -178,7 +186,6 @@ export default function StudentHome() {
   ];
 
   if (isMobile) {
-    const targetPct = dash?.attendance_threshold ?? 75;
     const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
 
     const parseSlotRange = (label = '') => {
@@ -207,15 +214,14 @@ export default function StudentHome() {
       highlightTag = 'Next';
     }
 
-    const lowCoursesCount = courses.filter((c) => !c.insufficient_data && (c.buffer == null || c.buffer < 0 || (c.attendance_pct ?? 100) < targetPct)).length;
-
-    const getPlainAdvice = (c) => {
-      if (c.insufficient_data) return 'Building record';
-      if (c.buffer != null && c.buffer > 0) return `Can miss ${c.buffer}`;
-      if (c.buffer === 0) return 'Attend next class';
-      if (c.still_need > 0) return `Attend next ${c.still_need}`;
-      return 'Talk to mentor';
-    };
+    const summaryParts = [];
+    if (unrecoverableCourses.length > 0) {
+      summaryParts.push(`${unrecoverableCourses.length} ${unrecoverableCourses.length === 1 ? "course can't" : "courses can't"} reach ${targetPct}%`);
+    }
+    if (recoverableBelowCourses.length > 0) {
+      summaryParts.push(`${recoverableBelowCourses.length} below ${targetPct}% (recoverable)`);
+    }
+    const warningCourses = courses.filter((c) => !c.insufficient_data && ((c.buffer != null && c.buffer <= 0) || (c.attendance_pct != null && c.attendance_pct < targetPct)));
 
     return (
       <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>
@@ -225,12 +231,12 @@ export default function StudentHome() {
             {dash?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'Student'}
           </h1>
           <div className="mob-reg-sub">
-            {dash?.roll_no || '—'} · Overall {formatPct(dash?.overall_attendance_pct)} · {pendingTasks.length} due
+            {dash?.roll_no || '—'} · Overall {formatPct(dash?.overall_attendance_pct)} · {dueSoonTasks.length} due
           </div>
         </div>
 
         {/* Grouped Action Card (only when warnings exist) */}
-        {groupedWarnings.length > 0 && (
+        {(summaryParts.length > 0 || groupedWarnings.length > 0) && (
           <div
             className="mob-card"
             style={{ marginTop: 12, padding: '12px 14px', boxShadow: 'none' }}
@@ -250,33 +256,43 @@ export default function StudentHome() {
                 gap: 10,
                 textAlign: 'left',
                 cursor: 'pointer',
-                color: 'var(--crit-fg)',
+                color: unrecoverableCourses.length > 0 ? 'var(--crit-fg)' : 'var(--risk-fg)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700 }}>
                 <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span>
-                  {lowCoursesCount > 0
-                    ? `${lowCoursesCount} ${lowCoursesCount === 1 ? 'course needs' : 'courses need'} attention to reach ${targetPct}%. Talk to your mentor.`
-                    : `${groupedWarnings.length} academic ${groupedWarnings.length === 1 ? 'alert' : 'alerts'} to review.`}
+                  {summaryParts.length > 0
+                    ? summaryParts.join(' · ')
+                    : `${groupedWarnings.length} academic ${groupedWarnings.length === 1 ? 'alert' : 'alerts'}`}
                 </span>
               </div>
               {alertsExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </button>
 
             {alertsExpanded && (
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {groupedWarnings.map((w) => (
-                  <div key={w.key} style={{ fontSize: 14, color: 'var(--ink-900)' }}>
-                    <strong>{w.title}</strong>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {w.messages[0]}
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {(warningCourses.length > 0 ? warningCourses : groupedWarnings).map((item) => {
+                  const code = item.code || item.courseCode || item.title;
+                  const pctText = item.attendance_pct != null ? formatPct(item.attendance_pct) : null;
+                  const isUnrec = item.buffer != null ? item.buffer < 0 : item.severity === 'critical';
+                  return (
+                    <div key={code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, color: 'var(--ink-900)' }}>
+                      <span>
+                        <strong>{code}</strong>{pctText ? ` · ${pctText}` : ''}
+                      </span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: isUnrec ? 'var(--crit-fg)' : 'var(--risk-fg)' }}>
+                        {isUnrec ? "Can't reach 75%" : 'Recoverable'}
+                      </span>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  Talk to your mentor for support.
+                </div>
                 <Link
                   to="/student/risk"
-                  style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none', marginTop: 4 }}
+                  style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none', marginTop: 2 }}
                 >
                   Open Risk Details →
                 </Link>
@@ -341,7 +357,8 @@ export default function StudentHome() {
           {courses.map((c) => {
             const pct = c.attendance_pct != null ? Math.max(0, Math.min(100, Number(c.attendance_pct))) : 0;
             const belowTarget = c.attendance_pct != null && c.attendance_pct < targetPct;
-            const advice = getPlainAdvice(c);
+            const advice = formatAttendanceAdvice(c, targetPct);
+            const isUnrec = c.buffer != null && c.buffer < 0;
             return (
               <div
                 key={c.course_id}
@@ -374,7 +391,7 @@ export default function StudentHome() {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
                   <span style={{ color: 'var(--text-muted)' }}>{c.attended ?? 0}/{c.held ?? 0} attended</span>
-                  <span style={{ fontWeight: 700, color: belowTarget ? 'var(--crit-fg)' : c.buffer === 0 ? 'var(--risk-fg)' : 'var(--ink-900)' }}>
+                  <span style={{ fontWeight: 700, color: isUnrec ? 'var(--crit-fg)' : (belowTarget || c.buffer === 0) ? 'var(--risk-fg)' : 'var(--ink-900)' }}>
                     {advice}
                   </span>
                 </div>
@@ -383,15 +400,15 @@ export default function StudentHome() {
           })}
         </div>
 
-        {/* Upcoming Deadlines (compact register) */}
-        {pendingTasks.length > 0 && (
+        {/* Due Soon (upcoming) & Overdue (past due), excluding submitted */}
+        {dueSoonTasks.length > 0 && (
           <>
             <div className="mob-reg-section-head">
-              <h2 className="mob-reg-section-title">Due Soon</h2>
+              <h2 className="mob-reg-section-title">Due soon</h2>
               <Link to="/student/tasks" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>All Tasks →</Link>
             </div>
             <div className="mob-reg-list">
-              {pendingTasks.slice(0, 3).map((t) => (
+              {dueSoonTasks.slice(0, 3).map((t) => (
                 <div
                   key={`${t.type}-${t.id}`}
                   role="button"
@@ -403,10 +420,40 @@ export default function StudentHome() {
                 >
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{t.title}</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.course_code} · {t.due_at?.slice(0, 10) || '—'}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.course_code} · Due {formatShortDate(t.due_at)}</div>
                   </div>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: t.days_remaining <= 2 ? 'var(--crit-fg)' : 'var(--accent)', whiteSpace: 'nowrap' }}>
-                    {t.days_remaining != null ? (t.days_remaining < 0 ? `${Math.abs(t.days_remaining)}d late` : `${t.days_remaining}d left`) : 'Open →'}
+                  <span style={{ fontSize: 13, fontWeight: 700, color: t.days_remaining <= 2 ? 'var(--risk-fg)' : 'var(--accent)', whiteSpace: 'nowrap' }}>
+                    {t.days_remaining != null ? `${t.days_remaining}d left` : 'Open →'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {overdueTasks.length > 0 && (
+          <>
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title" style={{ color: 'var(--crit-fg)' }}>Overdue ({overdueTasks.length})</h2>
+              <Link to="/student/tasks?tab=missed" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>View all →</Link>
+            </div>
+            <div className="mob-reg-list">
+              {overdueTasks.slice(0, 3).map((t) => (
+                <div
+                  key={`overdue-${t.type}-${t.id}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(t.type === 'notice' ? '/student/notices' : `/student/assignments/${t.id}`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(t.type === 'notice' ? '/student/notices' : `/student/assignments/${t.id}`); }}
+                  className="mob-reg-row"
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{t.title}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.course_code} · Due {formatShortDate(t.due_at)}</div>
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--crit-fg)', whiteSpace: 'nowrap' }}>
+                    {Math.abs(t.days_remaining)}d late
                   </span>
                 </div>
               ))}
@@ -589,45 +636,43 @@ export default function StudentHome() {
 
         <div>
           <Section
-            title="Due This Week"
+            title={dueSoonTasks.length > 0 ? 'Due soon' : 'Overdue'}
             divider={false}
             actions={<Link to="/student/tasks" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>View All →</Link>}
           >
-            {tasks.length === 0 ? (
+            {pendingTasks.length === 0 ? (
               <p style={{ fontSize: 13, color: 'var(--ok-fg)', fontWeight: 600, margin: 0 }}>
-                All caught up! No assignments due this week.
+                All caught up! No pending assignments.
               </p>
             ) : (
               <div style={{ borderTop: '1px solid var(--border)' }}>
-                {tasks.slice(0, 5).map((t) => (
-                  <div
-                    key={t.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '10px 0',
-                      borderBottom: '1px solid var(--border)',
-                      gap: 'var(--space-3)',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>{t.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {t.course_code} · Due {t.due_at?.slice(0, 10)}
+                {(dueSoonTasks.length > 0 ? dueSoonTasks : overdueTasks).slice(0, 5).map((t) => {
+                  const isLate = t.days_remaining != null && t.days_remaining < 0;
+                  return (
+                    <div
+                      key={t.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '10px 0',
+                        borderBottom: '1px solid var(--border)',
+                        gap: 'var(--space-3)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>{t.title}</div>
+                        <div style={{ fontSize: 12, color: isLate ? 'var(--crit-fg)' : 'var(--text-muted)' }}>
+                          {t.course_code} · Due {formatShortDate(t.due_at)}
+                          {isLate ? ` (${Math.abs(t.days_remaining)}d late)` : ''}
+                        </div>
                       </div>
-                    </div>
-                    {t.submitted ? (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ok-fg)', background: 'var(--ok-bg)', padding: '3px 10px', borderRadius: 'var(--radius-pill)' }}>
-                        Submitted
-                      </span>
-                    ) : (
                       <Button variant="primary" size="sm" onClick={() => navigate(`/student/assignments/${t.id}`)}>
-                        Submit
+                        {isLate ? 'View' : 'Submit'}
                       </Button>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Section>

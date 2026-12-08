@@ -346,14 +346,15 @@ export default function FacultyAttendanceUpload() {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 6 }}>
             <select
               aria-label="Select course"
               value={activeCourseId || ''}
               onChange={(e) => setSelectedCourseId(e.target.value)}
               className="mob-tap"
               style={{
-                width: '100%', padding: '8px 10px', borderRadius: 8,
+                width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                padding: '8px 10px', borderRadius: 8,
                 border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 14, fontWeight: 600,
               }}
             >
@@ -376,39 +377,39 @@ export default function FacultyAttendanceUpload() {
 
           {activeTab === 'direct' && (
             <>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search roll no or name…"
-                  className="mob-tap"
-                  style={{
-                    flex: 1, padding: '8px 10px', borderRadius: 8,
-                    border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 14, boxSizing: 'border-box',
-                  }}
-                />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search roll no or name…"
+                className="mob-tap"
+                style={{
+                  width: '100%', padding: '8px 10px', borderRadius: 8,
+                  border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 14, boxSizing: 'border-box',
+                }}
+              />
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={handleMarkAllPresent}
                   className="mob-tap"
                   style={{
-                    padding: '0 12px', borderRadius: 8, border: '1px solid var(--border)',
+                    flex: 1, whiteSpace: 'nowrap', padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)',
                     background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  All P
+                  All present
                 </button>
                 <button
                   type="button"
                   onClick={handleMarkAllAbsent}
                   className="mob-tap"
                   style={{
-                    padding: '0 12px', borderRadius: 8, border: '1px solid var(--crit-fg)',
+                    flex: 1, whiteSpace: 'nowrap', padding: '0 10px', borderRadius: 8, border: '1px solid var(--crit-fg)',
                     background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  All A
+                  All absent
                 </button>
                 {bulkUndoStatuses && (
                   <button
@@ -417,7 +418,7 @@ export default function FacultyAttendanceUpload() {
                     className="mob-tap"
                     aria-label="Undo bulk change"
                     style={{
-                      padding: '0 10px', borderRadius: 8, border: '1px solid var(--ink-900)',
+                      padding: '0 12px', whiteSpace: 'nowrap', borderRadius: 8, border: '1px solid var(--ink-900)',
                       background: 'var(--ink-900)', color: 'var(--on-dark)', fontSize: 13, fontWeight: 700,
                       display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
                     }}

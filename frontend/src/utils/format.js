@@ -1,4 +1,52 @@
 /**
+ * Format an ISO date string like "2026-09-01" as "1 Sep".
+ */
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatShortDate(iso) {
+  if (!iso) return '—';
+  const raw = String(iso).slice(0, 10);
+  const parts = raw.split('-');
+  if (parts.length !== 3) return raw;
+  const monthIdx = Number(parts[1]) - 1;
+  const day = Number(parts[2]);
+  if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(day) || day < 1) return raw;
+  return `${day} ${SHORT_MONTHS[monthIdx]}`;
+}
+
+/**
+ * Shared attendance advice formatter used across Student, Faculty, Risk, and Buffer views.
+ * Expects semester-planned backend fields: held, attendance_pct, remaining, still_need, buffer, insufficient_data.
+ * Only buffer < 0 is treated as unrecoverable.
+ */
+export function formatAttendanceAdvice(course, targetPct = 75) {
+  if (!course || course.insufficient_data || !course.held) {
+    return 'Not enough classes yet';
+  }
+  const remaining = course.remaining ?? 0;
+  const buffer = course.buffer;
+  const stillNeed = course.still_need ?? 0;
+  const pct = course.attendance_pct;
+
+  if (buffer != null && buffer < 0) {
+    return `Can't reach ${targetPct}% this semester`;
+  }
+  if (remaining === 0) {
+    return `Target met · 0 classes left`;
+  }
+  if (buffer === 0) {
+    return remaining === 1 ? 'Attend the 1 class left' : `Attend all ${remaining} classes left`;
+  }
+  if (pct != null && pct < targetPct) {
+    return `Attend ${stillNeed} of the ${remaining} classes left`;
+  }
+  if (buffer != null && buffer > 0) {
+    return `Can miss ${buffer} of the ${remaining} classes left`;
+  }
+  return 'Not enough classes yet';
+}
+
+/**
  * Return YYYY-MM-DD in the user's local timezone (avoids UTC off-by-one from toISOString()).
  */
 export function getLocalDateStr(d = new Date()) {

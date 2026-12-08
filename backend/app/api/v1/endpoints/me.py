@@ -645,17 +645,19 @@ def get_my_warnings(
             att_pct = risk_data.get("attendance_pct")
             band = risk_data.get("band", "Safe")
             score = risk_data.get("score")
+            rem = risk_data.get("remaining")
+            need = risk_data.get("still_need")
 
-            # Buffer warnings
+            # Buffer & target warnings — ONLY buffer < 0 is unrecoverable
             if buf is not None:
-                if buf < 0 or (att_pct is not None and att_pct < 75.0):
+                if buf < 0:
                     warnings.append(WarningSignal(
                         kind="buffer_critical",
                         severity="critical",
-                        title=f"Attendance Unrecoverable — {course.code}",
+                        title=f"Can't reach 75% — {course.code}",
                         message=(
-                            f"Attendance in {course.code} is {att_pct:.1f}%. "
-                            "Attendance target cannot be met by classes alone — please contact your mentor."
+                            f"Attendance in {course.code} is {att_pct:.1f}% "
+                            f"with {rem} classes left. Can't reach 75% this semester."
                         ),
                         course_id=cid,
                         course_code=course.code,
@@ -665,18 +667,28 @@ def get_my_warnings(
                     warnings.append(WarningSignal(
                         kind="buffer_critical",
                         severity="high",
-                        title=f"Zero Reserve Classes — {course.code}",
-                        message=f"No classes in reserve for {course.code}. You must attend the next class.",
+                        title=f"No classes to miss — {course.code}",
+                        message=f"Attend all {rem} classes left in {course.code} ({att_pct:.1f}%).",
                         course_id=cid,
                         course_code=course.code,
                         value=0.0,
+                    ))
+                elif att_pct is not None and att_pct < 75.0:
+                    warnings.append(WarningSignal(
+                        kind="below_target",
+                        severity="medium",
+                        title=f"Below 75% (recoverable) — {course.code}",
+                        message=f"Attendance in {course.code} is {att_pct:.1f}%. Attend {need} of the {rem} classes left.",
+                        course_id=cid,
+                        course_code=course.code,
+                        value=att_pct,
                     ))
                 elif buf <= 2:
                     warnings.append(WarningSignal(
                         kind="buffer_warning",
                         severity="medium",
-                        title=f"Low Reserve — {course.code}",
-                        message=f"Only {buf} class(es) in reserve for {course.code} ({att_pct:.1f}%).",
+                        title=f"Low reserve — {course.code}",
+                        message=f"Can miss {buf} of the {rem} classes left in {course.code} ({att_pct:.1f}%).",
                         course_id=cid,
                         course_code=course.code,
                         value=float(buf),

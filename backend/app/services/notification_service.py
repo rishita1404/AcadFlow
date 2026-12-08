@@ -119,29 +119,28 @@ def notify_attendance_buffer(
     from app.services.buffer import DEFAULT_THRESHOLD
     threshold_pct = DEFAULT_THRESHOLD * 100
 
-    if buffer <= 0 or (attendance_pct is not None and attendance_pct < threshold_pct):
+    if buffer is not None and buffer < 0:
         kind = "critical"
-        if buffer is not None and buffer < 0:
-            title = f"⛔ Attendance Unrecoverable — {course_code}"
-            msg = (
-                f"Your attendance in {course_code} has dropped below the recovery point. "
-                f"Current: {attendance_pct:.1f}% | Buffer: {buffer} (negative). "
-                "Contact your faculty immediately."
-            )
-        else:
-            title = f"🚨 Attendance Critical — {course_code}"
-            msg = (
-                f"Your attendance in {course_code} is {attendance_pct:.1f}% "
-                f"with buffer = {buffer}. You cannot miss any more classes."
-            )
+        title = f"Can't reach {threshold_pct:.0f}% — {course_code}"
+        msg = (
+            f"Attendance in {course_code} is {attendance_pct:.1f}%. "
+            f"Can't reach {threshold_pct:.0f}% this semester. Talk to your mentor."
+        )
         dedup_key = f"att_critical:{student_id}:{course_id}:{today_str}"
+    elif buffer == 0:
+        kind = "critical"
+        title = f"No classes to miss — {course_code}"
+        msg = f"Attendance in {course_code} is {attendance_pct:.1f}%. Attend all remaining classes."
+        dedup_key = f"att_critical:{student_id}:{course_id}:{today_str}"
+    elif attendance_pct is not None and attendance_pct < threshold_pct:
+        kind = "warning"
+        title = f"Below {threshold_pct:.0f}% (recoverable) — {course_code}"
+        msg = f"Attendance in {course_code} is {attendance_pct:.1f}%, with {buffer} classes of reserve left."
+        dedup_key = f"att_warning:{student_id}:{course_id}:{today_str}"
     elif buffer <= 2:
         kind = "warning"
-        title = f"⚠️ Attendance Buffer Low — {course_code}"
-        msg = (
-            f"You can only miss {buffer} more class(es) in {course_code} "
-            f"before falling below {threshold_pct:.0f}%. Current: {attendance_pct:.1f}%."
-        )
+        title = f"Low reserve — {course_code}"
+        msg = f"Can miss {buffer} more class(es) in {course_code}. Current: {attendance_pct:.1f}%."
         dedup_key = f"att_warning:{student_id}:{course_id}:{today_str}"
     else:
         return  # Buffer is healthy; no notification needed
