@@ -501,3 +501,17 @@ Screenshots require `npx playwright install` to be run once to download Chromium
 - `npm run build`: **built in 5.78s**
 - `python scripts/demo_check.py`: **10/10 checks passed**
 - `docs/evidence/leave-lectures/`: created; screenshots pending `npx playwright install` (Chromium binaries not installed locally).
+
+---
+
+## UX Overhaul (`feature/ux-overhaul`)
+
+### Setup
+- [x] **Done**: Created `docs/AGENT_RULES.md`, `docs/FROZEN.md`, `docs/evidence/frozen/login-baseline.png`, `docs/HANDOFF.md`, and local branch `feature/ux-overhaul` (`12617cb`).
+
+### Step 1: Audit
+- [x] **Done**:
+  - Audited all routes across Student, Faculty/Mentor, Coordinator/Dean, and Admin (excluding frozen `/login`).
+  - Captured 23 desktop `1440×900` baseline screenshots in `docs/evidence/ux-overhaul/before/`.
+  - Recorded DOM card/nested-card counts and 5-task click depths per role in `docs/UX_AUDIT.md`.
+  - Baseline verification: backend `pytest -q` (277 passed), frontend `npm run build` (succeeded), `vitest` (76 passed, 2 pre-existing failures in `PressureHeatmap.test.jsx` and `Intervention.test.jsx`).

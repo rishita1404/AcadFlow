@@ -1,52 +1,44 @@
 # AcadFlow — Session Handoff
 
 ## Current phase
-Setup (`feature/ux-overhaul` branch initialization & governance docs)
+UX Overhaul (`feature/ux-overhaul`)
 
 ## Step in progress
-Setup task complete (awaiting next UX overhaul instruction)
+Step 1 (Audit) complete → Starting Step 2 (Patterns & Shared Components)
 
 ## Done
-- Created `docs/AGENT_RULES.md` with local-only, push-gate, frozen-login, theme, quality, handoff, and low-quota rules.
-- Created `docs/FROZEN.md` listing every login page file, style, test, asset/font, shared component, and CSS token used by login.
-- Captured baseline login screenshot at `docs/evidence/frozen/login-baseline.png` (1440x900 desktop).
-- Created `docs/HANDOFF.md`.
-- Created local branch `feature/ux-overhaul` from `main` and committed setup deliverables locally.
+- **Setup (`12617cb`)**: Created `docs/AGENT_RULES.md`, `docs/FROZEN.md`, `docs/evidence/frozen/login-baseline.png`, `docs/HANDOFF.md`, and branched `feature/ux-overhaul` from `main`.
+- **Step 1 (Audit)**:
+  - Audited all routes and roles in `docs/UX_AUDIT.md` (card counts, nested card counts, 5-task click counts per role, contrast/button issues).
+  - Captured 23 baseline screenshots in `docs/evidence/ux-overhaul/before/*.png` at 1440×900.
+  - Verified baseline tests: backend `pytest -q` 277/277 passed; frontend `vite build` succeeded; `vitest` 76/78 passed (2 pre-existing failures in `PressureHeatmap.test.jsx` and `Intervention.test.jsx`).
 
 ## Next exact action (file names)
-Wait for the user's next numbered UX overhaul step. Before editing any UI file, check `docs/FROZEN.md` to ensure no frozen login files or tokens are altered without scoping.
+**Step 2 (Patterns):**
+1. Write `docs/UI_PATTERNS.md` documenting the 4-figure summary strip, flat list/table vs card rules, section dividers, page anatomy, dashboard priority, table features, form layout, and toast/confirm feedback.
+2. Implement shared UI components under `frontend/src/components/ui/`:
+   - `PageHeader.jsx`, `SummaryStrip.jsx`, `Section.jsx`, `DataTable.jsx`, `Tabs.jsx`, `Drawer.jsx`, `Toast.jsx`, `ConfirmDialog.jsx`, `FormField.jsx` (and check existing `Skeleton.jsx`, `Button.jsx`, `Dialog.jsx` — keeping `Dialog.jsx` and `Button.jsx` backward-compatible for frozen `AuthDialogs.jsx`!).
 
 ## Files touched
-- `docs/AGENT_RULES.md` (created)
-- `docs/FROZEN.md` (created)
-- `docs/evidence/frozen/login-baseline.png` (created)
-- `docs/HANDOFF.md` (created)
+- `docs/UX_AUDIT.md` (created)
+- `docs/evidence/ux-overhaul/before/*.png` (23 screenshots created)
+- `docs/PROGRESS.md` (updated)
+- `docs/HANDOFF.md` (updated)
 
 ## Decisions made
-- Branched `feature/ux-overhaul` locally from `main` (`1ca53a7`).
-- No application code, tests, migrations, or `.env` files were modified during setup.
-- All `docs/FROZEN.md` token dependencies were extracted directly from `frontend/src/features/auth/auth.css`, `ProductScene.css`, `Dialog.jsx`, and `Button.jsx`.
+- Recreated local `backend/acadflow.db` via `scripts/seed_data.py --reset` after encountering a malformed SQLite schema (`orphan index` on `notices`) from the pulled DB; kept `backend/acadflow.db` unstaged (gitignored/excluded from feature commits).
+- Kept existing `Dialog.jsx` and `Button.jsx` props backward-compatible so `docs/FROZEN.md` login files render pixel-identically.
 
 ## How to run tests
-- **Backend (pytest):**
-  ```powershell
-  cd backend
-  pytest -q
-  ```
-- **Frontend (vitest):**
-  ```powershell
-  cd frontend
-  npm test -- --run
-  ```
-- **Demo smoke check:**
-  ```powershell
-  python scripts/demo_check.py
-  ```
+- **Backend (pytest):** `cd backend; pytest -q` (currently 277 passed)
+- **Frontend (vitest):** `cd frontend; npm test -- --run` (currently 76 passed, 2 pre-existing failures)
+- **Frontend build:** `cd frontend; npm run build`
 
 ## Known issues
-- None introduced in this setup task.
+- 2 pre-existing Vitest failures from `main` before UX overhaul:
+  1. `src/components/__tests__/PressureHeatmap.test.jsx`: expects `'SRS Review due in 2 days'`, DOM renders `'SRS Review due in 2 days (2 x 0.5)'`.
+  2. `src/components/__tests__/Intervention.test.jsx`: `InterventionModal` submit spy assertion fails.
 
 ## Notes for the next model
-- Read `docs/AGENT_RULES.md` and `docs/FROZEN.md` before making any changes.
-- Stay on local branch `feature/ux-overhaul`. Never run `git push`, `git pull`, or `git fetch` unless explicitly commanded (`PUSH TO GITHUB` or `PUSH TO MAIN`).
-- Update `docs/PROGRESS.md` and `docs/HANDOFF.md` and commit locally after every numbered step.
+- Never edit files in `docs/FROZEN.md` or alter login CSS tokens without scoping.
+- Commit locally after each numbered step (`Step 2`, `Step 3`, etc.).
