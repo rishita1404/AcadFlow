@@ -127,7 +127,7 @@ export default function LandingPage() {
           }
         }
       },
-      { threshold: 0, rootMargin: '-30% 0px -30% 0px' }
+      { threshold: 0.05, rootMargin: '-18% 0px -18% 0px' }
     );
 
     triggerRefs.current.forEach((el) => {
@@ -168,7 +168,10 @@ export default function LandingPage() {
 
       <main id="main-content">
         {/* Left Vertical Progress Rail */}
-        <nav className={`landing-rail ${activeIndex === -1 ? 'is-light' : ''}`} aria-label="Feature progress">
+        <nav
+          className={`landing-rail ${activeIndex === -1 ? 'is-light' : ''} ${activeIndex >= FEATURES.length ? 'is-hidden' : ''}`}
+          aria-label="Feature progress"
+        >
           {FEATURES.map((f, idx) => (
             <button
               key={f.num}
@@ -187,59 +190,61 @@ export default function LandingPage() {
           {/* Sticky 100vh Stage: light on hero (-1), dark navy on features (0..5) */}
           <div className={`landing-sticky-stage ${activeIndex === -1 ? 'is-hero-light' : ''}`}>
             <div className="landing-stage-inner">
-              {/* Hero Left Copy */}
-              <div className={`landing-hero-copy ${activeIndex === -1 ? 'is-active' : 'is-hidden'}`}>
-                <div className="landing-eyebrow">Unified academic platform</div>
-                <h1 className="landing-h1">
-                  Reach the right people.
-                  <br />
-                  Publish without clashes.
-                  <br />
-                  Support students early.
-                </h1>
-                <p className="landing-subline">
-                  One workspace for attendance cushions, versioned timetables, targeted notices, leave approvals, and department circulars.
-                </p>
-                <div className="landing-hero-actions">
-                  <Link to="/login" className="landing-signin-btn">
-                    Sign in
-                  </Link>
-                  <span className="landing-scroll-cue">Scroll to explore</span>
+              <div className={`landing-hero-grid ${activeIndex === -1 ? 'is-active' : 'is-hidden'}`}>
+                {/* Hero Left Copy */}
+                <div className="landing-hero-copy">
+                  <div className="landing-eyebrow">Unified academic platform</div>
+                  <h1 className="landing-h1">
+                    Reach the right people.
+                    <br />
+                    Publish without clashes.
+                    <br />
+                    Support students early.
+                  </h1>
+                  <p className="landing-subline">
+                    One workspace for attendance cushions, versioned timetables, targeted notices, leave approvals, and department circulars.
+                  </p>
+                  <div className="landing-hero-actions">
+                    <Link to="/login" className="landing-signin-btn">
+                      Sign in
+                    </Link>
+                    <span className="landing-scroll-cue">Scroll to explore</span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Fresh Light Hero Workspace Panel (replaces coverflow deck on screen 1) */}
-              <div className={`landing-hero-panel ${activeIndex === -1 ? 'is-active' : 'is-hidden'}`} aria-hidden="true">
-                <div className="hero-panel-head">
-                  <span className="hero-panel-kicker">Term Overview · Autumn 2026</span>
-                  <span className="hero-panel-pill">3 Departments</span>
-                </div>
-                <div className="hero-panel-metrics">
-                  <div>
-                    <div className="hero-metric-label">Departments</div>
-                    <div className="hero-metric-val">CSE · ECE · ME</div>
+                {/* Fresh Light Hero Workspace Panel (replaces coverflow deck on screen 1) */}
+                <div className="landing-hero-panel" aria-hidden="true">
+                  <div className="hero-panel-head">
+                    <span className="hero-panel-kicker">Term Overview · Autumn 2026</span>
+                    <span className="hero-panel-pill">3 Departments</span>
                   </div>
-                  <div>
-                    <div className="hero-metric-label">Timetable</div>
-                    <div className="hero-metric-val">Published v3</div>
+                  <div className="hero-panel-metrics">
+                    <div className="hero-metric-box">
+                      <div className="hero-metric-label">Departments</div>
+                      <div className="hero-metric-val">CSE · ECE · ME</div>
+                    </div>
+                    <div className="hero-metric-box">
+                      <div className="hero-metric-label">Timetable</div>
+                      <div className="hero-metric-val">Published v3</div>
+                    </div>
+                    <div className="hero-metric-box">
+                      <div className="hero-metric-label">Threshold</div>
+                      <div className="hero-metric-val">75% + DL/ML</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="hero-metric-label">Threshold</div>
-                    <div className="hero-metric-val">75% + DL/ML</div>
-                  </div>
-                </div>
-                <div className="hero-panel-rows">
-                  <div className="hero-panel-row">
-                    <strong>Attendance Cushion Engine</strong>
-                    <span>Calculates reserve classes and approved DL/ML adjustments</span>
-                  </div>
-                  <div className="hero-panel-row">
-                    <strong>Department Circular Register</strong>
-                    <span>Sequential CSE/2026/NNN numbering with read counts</span>
-                  </div>
-                  <div className="hero-panel-row">
-                    <strong>Role-Scoped Workspaces</strong>
-                    <span>Dedicated views for Students, Faculty, Deans, and Admins</span>
+                  <div className="hero-panel-rows">
+                    <div className="hero-panel-row">
+                      <strong>Attendance Cushion Engine</strong>
+                      <span>Calculates reserve classes and approved DL/ML adjustments</span>
+                    </div>
+                    <div className="hero-panel-row">
+                      <strong>Department Circular Register</strong>
+                      <span>Sequential CSE/2026/NNN numbering with read counts</span>
+                    </div>
+                    <div className="hero-panel-row">
+                      <strong>Role-Scoped Workspaces</strong>
+                      <span>Dedicated views for Students, Faculty, Deans, and Admins</span>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from './AuthContext.jsx';
+import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { ToastContainer } from '../components/ui/Toast.jsx';
 import { ConfirmDialogHost } from '../components/ui/ConfirmDialog.jsx';
 
@@ -19,10 +20,26 @@ const queryClient = new QueryClient({
 
 export { queryClient };
 
+function QueryCacheSync() {
+  const { user } = useAuth();
+  const prevIdRef = useRef(user?.id ?? null);
+
+  useEffect(() => {
+    const nextId = user?.id ?? null;
+    if (prevIdRef.current !== nextId) {
+      prevIdRef.current = nextId;
+      queryClient.clear();
+    }
+  }, [user?.id]);
+
+  return null;
+}
+
 export function AppProviders({ children }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <QueryCacheSync />
         {children}
         <ToastContainer />
         <ConfirmDialogHost />
