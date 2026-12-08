@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { FEATURE_CARDS } from '../features/landing/LandingCards.jsx';
 import '../features/landing/landing.css';
+
+const ProductScene = lazy(() => import('../features/auth/ProductScene.jsx'));
 
 const FEATURES = [
   {
@@ -127,7 +129,7 @@ export default function LandingPage() {
           }
         }
       },
-      { threshold: 0.05, rootMargin: '-18% 0px -18% 0px' }
+      { threshold: 0, rootMargin: '-40% 0px -40% 0px' }
     );
 
     triggerRefs.current.forEach((el) => {
@@ -200,7 +202,7 @@ export default function LandingPage() {
                 <br />
                 Publish without clashes.
                 <br />
-                Support students early.
+                <em>Support students early.</em>
               </h1>
               <p className="landing-subline">
                 One workspace for attendance cushions, versioned timetables, targeted notices, leave approvals, and department circulars.
@@ -213,41 +215,18 @@ export default function LandingPage() {
                   Scroll to explore
                 </a>
               </div>
+              <div className="landing-hero-meta">
+                <span className="landing-meta-pill">Notices</span>
+                <span className="landing-meta-pill">Timetable</span>
+                <span className="landing-meta-pill">Attendance buffer</span>
+                <span className="landing-meta-pill">Early warnings</span>
+              </div>
             </div>
 
-            <div className="landing-hero-panel" aria-hidden="true">
-              <div className="hero-panel-head">
-                <span className="hero-panel-kicker">Term Overview · Autumn 2026</span>
-                <span className="hero-panel-pill">3 Departments</span>
-              </div>
-              <div className="hero-panel-metrics">
-                <div className="hero-metric-box">
-                  <div className="hero-metric-label">Departments</div>
-                  <div className="hero-metric-val">CSE · ECE · ME</div>
-                </div>
-                <div className="hero-metric-box">
-                  <div className="hero-metric-label">Timetable</div>
-                  <div className="hero-metric-val">Published v3</div>
-                </div>
-                <div className="hero-metric-box">
-                  <div className="hero-metric-label">Threshold</div>
-                  <div className="hero-metric-val">75% + DL/ML</div>
-                </div>
-              </div>
-              <div className="hero-panel-rows">
-                <div className="hero-panel-row">
-                  <strong>Attendance Cushion Engine</strong>
-                  <span>Calculates reserve classes and approved DL/ML adjustments</span>
-                </div>
-                <div className="hero-panel-row">
-                  <strong>Department Circular Register</strong>
-                  <span>Sequential CSE/2026/NNN numbering with read counts</span>
-                </div>
-                <div className="hero-panel-row">
-                  <strong>Role-Scoped Workspaces</strong>
-                  <span>Dedicated views for Students, Faculty, Deans, and Admins</span>
-                </div>
-              </div>
+            <div className="landing-hero-scene-wrap" aria-hidden="true">
+              <Suspense fallback={<div className="landing-scene-placeholder" />}>
+                <ProductScene />
+              </Suspense>
             </div>
           </div>
         </section>
