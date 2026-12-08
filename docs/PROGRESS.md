@@ -540,3 +540,10 @@ Screenshots require `npx playwright install` to be run once to download Chromium
   - Refactored Faculty & Notice pages (`FacultyHome`, `NeedsAttentionPanel`, `FollowUpsPanel`, `FacultyMentees`, `FacultyLeaveInbox`, `FacultyTimetable`, `StaffNotices`), reducing `FacultyHome` from 390 cards (378 nested) to 3 cards (0 nested).
   - Refactored Dean/Coordinator pages (`CoordinatorSummary`, `DeanTrends`, `DeanCondonationQueue`) and recorded before/after DOM counts in `docs/UX_AUDIT.md`.
   - Verified `npm run build` (5.57s) and 6 related Vitest suites (53/53 passed).
+
+### Step 5: UX Polish & Navigation
+- [x] **Done**:
+  - Grouped sidebar with `Mark Attendance` 1-click shortcut in `FACULTY_NAV` (`AppShell.jsx`), ensuring all 5 main tasks per role are reachable in <= 2 clicks.
+  - Added dynamic route-based `document.title` updates in `AppShell.jsx`.
+  - Added Escape-key dismissal to `Drawer.jsx` and verified global `:focus-visible` ring across controls.
+  - Wired `lastUpdated` stamps on `FacultyHome` and Student/Coordinator data pages, plus URL query param persistence for filters.

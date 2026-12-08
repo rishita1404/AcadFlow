@@ -5,11 +5,17 @@ export default function Drawer({ open, onClose, title, children, width = 480 }) 
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden';
+      const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+      window.addEventListener('keydown', onKey);
+      return () => {
+        document.body.style.overflow = '';
+        window.removeEventListener('keydown', onKey);
+      };
     } else {
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
-  }, [open]);
+  }, [open, onClose]);
 
   if (!open) return null;
 

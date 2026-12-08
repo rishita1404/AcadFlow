@@ -90,7 +90,7 @@ export default function FacultyHome({ defaultTab }) {
   };
 
   // Queries
-  const { data: dash, isLoading, error } = useQuery({
+  const { data: dash, isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['faculty-teaching-dashboard'],
     queryFn: () => dashboardApi.getDashboard().then(r => r.data),
   });
@@ -243,6 +243,7 @@ export default function FacultyHome({ defaultTab }) {
           </span>
         )}
         description="Teaching & Mentorship Hub — manage courses, track assigned students, and upload attendance."
+        lastUpdated={dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined}
         actions={(
           <>
             <Button variant="secondary" size="sm" icon={<Megaphone size={14} />} onClick={() => navigate('/notices/new')}>

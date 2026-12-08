@@ -28,6 +28,7 @@ const STUDENT_NAV = [
 
 const FACULTY_NAV = [
   { to: '/faculty/home', icon: Home, label: 'Home', exact: true, section: 'Teaching' },
+  { to: '/faculty/attendance', icon: CheckSquare, label: 'Mark Attendance', section: 'Teaching' },
   { to: '/faculty/students', icon: Users, label: 'Assigned Students', section: 'Teaching' },
   { to: '/faculty/mentees', icon: HeartHandshake, label: 'Mentees', dutyGate: 'mentor', section: 'Teaching' },
   { to: '/faculty/sections', icon: Users, label: 'Sections', dutyGate: 'course_coordinator', section: 'Teaching' },
@@ -149,6 +150,9 @@ export default function AppShell() {
 
   useEffect(() => {
     setMobileOpen(false);
+    const matched = [...STUDENT_NAV, ...FACULTY_NAV, ...COORDINATOR_NAV, ...ADMIN_NAV]
+      .find(item => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to + '/')));
+    document.title = matched ? `${matched.label} · AcadFlow` : 'AcadFlow: Unified Academic Platform';
   }, [location.pathname]);
 
   useEffect(() => {
