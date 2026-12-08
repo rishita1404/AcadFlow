@@ -1,65 +1,75 @@
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import AppShell from '../layouts/AppShell.jsx';
 import LandingPage from '../pages/LandingPage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import ForbiddenPage from '../pages/ForbiddenPage.jsx';
-import ProfilePage from '../pages/ProfilePage.jsx';
-import CircularsFeedPage from '../pages/CircularsFeedPage.jsx';
-import CircularRegisterPage from '../pages/CircularRegisterPage.jsx';
-import AdminConsolePage from '../pages/admin/AdminConsolePage.jsx';
+
+const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'));
+const CircularsFeedPage = lazy(() => import('../pages/CircularsFeedPage.jsx'));
+const CircularRegisterPage = lazy(() => import('../pages/CircularRegisterPage.jsx'));
+const AdminConsolePage = lazy(() => import('../pages/admin/AdminConsolePage.jsx'));
 
 // Student Pages
-import StudentHome from '../pages/student/StudentHome.jsx';
-import StudentCourseDetail from '../pages/student/StudentCourseDetail.jsx';
-import StudentCalendar from '../pages/student/StudentCalendar.jsx';
-import StudentTimetable from '../pages/student/StudentTimetable.jsx';
-import StudentTasks from '../pages/student/StudentTasks.jsx';
-import StudentAssignmentDetail from '../pages/student/StudentAssignmentDetail.jsx';
-import StudentRisk from '../pages/student/StudentRisk.jsx';
-import StudentNotifications from '../pages/student/StudentNotifications.jsx';
-import StudentPreferences from '../pages/student/StudentPreferences.jsx';
-import StudentNotices from '../pages/student/StudentNotices.jsx';
-import StudentAttendance from '../pages/student/StudentAttendance.jsx';
-import StudentLeave from '../pages/student/StudentLeave.jsx';
+const StudentHome = lazy(() => import('../pages/student/StudentHome.jsx'));
+const StudentCourseDetail = lazy(() => import('../pages/student/StudentCourseDetail.jsx'));
+const StudentCalendar = lazy(() => import('../pages/student/StudentCalendar.jsx'));
+const StudentTimetable = lazy(() => import('../pages/student/StudentTimetable.jsx'));
+const StudentTasks = lazy(() => import('../pages/student/StudentTasks.jsx'));
+const StudentAssignmentDetail = lazy(() => import('../pages/student/StudentAssignmentDetail.jsx'));
+const StudentRisk = lazy(() => import('../pages/student/StudentRisk.jsx'));
+const StudentNotifications = lazy(() => import('../pages/student/StudentNotifications.jsx'));
+const StudentPreferences = lazy(() => import('../pages/student/StudentPreferences.jsx'));
+const StudentNotices = lazy(() => import('../pages/student/StudentNotices.jsx'));
+const StudentAttendance = lazy(() => import('../pages/student/StudentAttendance.jsx'));
+const StudentLeave = lazy(() => import('../pages/student/StudentLeave.jsx'));
 
 // Legacy / Shared Pages
-import AttendancePage from '../pages/AttendancePage.jsx';
-import PressurePage from '../pages/PressurePage.jsx';
+const AttendancePage = lazy(() => import('../pages/AttendancePage.jsx'));
+const PressurePage = lazy(() => import('../pages/PressurePage.jsx'));
 
 // Faculty Pages
-import FacultyHome from '../pages/faculty/FacultyHome.jsx';
-import FacultyCourseDetail from '../pages/faculty/FacultyCourseDetail.jsx';
-import FacultyAttendanceUpload from '../pages/faculty/FacultyAttendanceUpload.jsx';
-import FacultyAtRisk from '../pages/faculty/FacultyAtRisk.jsx';
-import FacultyAssignments from '../pages/faculty/FacultyAssignments.jsx';
-import FacultyMentees from '../pages/faculty/FacultyMentees.jsx';
-import FacultyMenteeDetail from '../pages/faculty/FacultyMenteeDetail.jsx';
-import FacultySections from '../pages/faculty/FacultySections.jsx';
-import FacultyTimetable from '../pages/faculty/FacultyTimetable.jsx';
-import FacultyLeaveInbox from '../pages/faculty/FacultyLeaveInbox.jsx';
+const FacultyHome = lazy(() => import('../pages/faculty/FacultyHome.jsx'));
+const FacultyCourseDetail = lazy(() => import('../pages/faculty/FacultyCourseDetail.jsx'));
+const FacultyAttendanceUpload = lazy(() => import('../pages/faculty/FacultyAttendanceUpload.jsx'));
+const FacultyAtRisk = lazy(() => import('../pages/faculty/FacultyAtRisk.jsx'));
+const FacultyAssignments = lazy(() => import('../pages/faculty/FacultyAssignments.jsx'));
+const FacultyMentees = lazy(() => import('../pages/faculty/FacultyMentees.jsx'));
+const FacultyMenteeDetail = lazy(() => import('../pages/faculty/FacultyMenteeDetail.jsx'));
+const FacultySections = lazy(() => import('../pages/faculty/FacultySections.jsx'));
+const FacultyTimetable = lazy(() => import('../pages/faculty/FacultyTimetable.jsx'));
+const FacultyLeaveInbox = lazy(() => import('../pages/faculty/FacultyLeaveInbox.jsx'));
 
 // Coordinator Pages
-import CoordinatorSummary from '../pages/coordinator/CoordinatorSummary.jsx';
-import CoordinatorDeadlines from '../pages/coordinator/CoordinatorDeadlines.jsx';
-import CoordinatorStudents from '../pages/coordinator/CoordinatorStudents.jsx';
-import CoordinatorTeachers from '../pages/coordinator/CoordinatorTeachers.jsx';
-import CoordinatorTimetable from '../pages/coordinator/CoordinatorTimetable.jsx';
-import CoordinatorTimetableEditor from '../pages/coordinator/CoordinatorTimetableEditor.jsx';
-import DeanCondonationQueue from '../pages/dean/DeanCondonationQueue.jsx';
-import DeanTrends from '../pages/dean/DeanTrends.jsx';
+const CoordinatorSummary = lazy(() => import('../pages/coordinator/CoordinatorSummary.jsx'));
+const CoordinatorDeadlines = lazy(() => import('../pages/coordinator/CoordinatorDeadlines.jsx'));
+const CoordinatorStudents = lazy(() => import('../pages/coordinator/CoordinatorStudents.jsx'));
+const CoordinatorTeachers = lazy(() => import('../pages/coordinator/CoordinatorTeachers.jsx'));
+const CoordinatorTimetable = lazy(() => import('../pages/coordinator/CoordinatorTimetable.jsx'));
+const CoordinatorTimetableEditor = lazy(() => import('../pages/coordinator/CoordinatorTimetableEditor.jsx'));
+const DeanCondonationQueue = lazy(() => import('../pages/dean/DeanCondonationQueue.jsx'));
+const DeanTrends = lazy(() => import('../pages/dean/DeanTrends.jsx'));
 
 // Admin Pages
-import AdminDashboard from '../pages/admin/AdminDashboard.jsx';
-import AdminRiskConfig from '../pages/admin/AdminRiskConfig.jsx';
-import AdminUsers from '../pages/admin/AdminUsers.jsx';
-import AdminAuditLog from '../pages/admin/AdminAuditLog.jsx';
-import AdminML from '../pages/admin/AdminML.jsx';
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard.jsx'));
+const AdminRiskConfig = lazy(() => import('../pages/admin/AdminRiskConfig.jsx'));
+const AdminUsers = lazy(() => import('../pages/admin/AdminUsers.jsx'));
+const AdminAuditLog = lazy(() => import('../pages/admin/AdminAuditLog.jsx'));
+const AdminML = lazy(() => import('../pages/admin/AdminML.jsx'));
 
 // Notices Pages
-import ComposeNotice from '../pages/notices/ComposeNotice.jsx';
-import StaffNotices from '../pages/notices/StaffNotices.jsx';
+const ComposeNotice = lazy(() => import('../pages/notices/ComposeNotice.jsx'));
+const StaffNotices = lazy(() => import('../pages/notices/StaffNotices.jsx'));
+
+function RouteFallback() {
+  return (
+    <div style={{ padding: '32px', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', fontSize: 14 }}>
+      Loading workspace…
+    </div>
+  );
+}
 
 function NoticesDispatcher() {
   const { activeRole } = useAuth();
@@ -101,7 +111,8 @@ function LandingOrDashboard() {
 export default function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
         <Route path="/" element={<LandingOrDashboard />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
@@ -496,6 +507,7 @@ export default function AppRouter() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

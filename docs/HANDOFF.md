@@ -3,9 +3,9 @@
 ## Branch & Status
 - Branch: `feature/ux-overhaul` (local only, never push/pull/fetch)
 - Latest changes:
-  - Original 3D Hero Workspace Stack (`LandingPage.jsx`, `landing.css`): replaced `ProductScene` import with a custom mouse-reactive 3-layer CSS 3D card stack (Timetable v3 back card, Department Operations live pulse front card, Leave & DL/ML dark-navy badge) in the Holst palette.
-  - Feature 01 full-screen visibility (`LandingPage.jsx`, `landing.css`): `90vh` first trigger + `rootMargin: '-40% 0px -40% 0px'`.
+  - Route-level code splitting (`frontend/src/app/router.jsx`) and vendor chunking (`frontend/vite.config.js`): converted 45 role/feature pages to `React.lazy` with `<Suspense fallback={<RouteFallback />}>` while keeping `LandingPage`, `LoginPage`, `ForbiddenPage`, and `AppShell` eager. Split `react-vendor`, `query-vendor`, and `icons` into cacheable chunks.
+  - Main entry bundle reduced from `1,349.42 kB` (`335.90 kB` gzip) to `92.32 kB` (`24.10 kB` gzip); heavy routes like `DeanTrends` (`391.95 kB`) now load only on demand.
 
 ## Verification
-- `npx vitest run src/pages/__tests__/LandingPage.test.jsx src/pages/__tests__/ProfilePage.test.jsx src/pages/__tests__/LoginPage.test.jsx`: 3 files, 23 tests passed.
+- `npx vitest run src/pages/__tests__/LandingPage.test.jsx src/pages/__tests__/ProfilePage.test.jsx src/pages/__tests__/LoginPage.test.jsx src/pages/__tests__/AdminConsolePage.test.jsx`: 4 files, 26 tests passed.
 - `npm run build`: succeeded.
