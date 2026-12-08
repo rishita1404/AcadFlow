@@ -1,165 +1,152 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, ArrowRight } from 'lucide-react';
-import {
-  HeroIsometricScene,
-  SceneTargetedNotices,
-  SceneTimetableVersions,
-  SceneAttendanceSupport,
-  SceneLeaveCalendar,
-  SceneDeanViews,
-  SceneAdminConsole,
-} from '../features/landing/LandingScenes.jsx';
+import { FEATURE_CARDS } from '../features/landing/LandingCards.jsx';
 import '../features/landing/landing.css';
 
 const FEATURES = [
   {
     num: '01 / 06',
-    title: 'Targeted notices with read receipts',
-    what: 'Compose notices with audience filters by department, semester, course, or mentoring group, and track who has read or completed them.',
-    who: 'Faculty, coordinators, and deans send scoped updates without broadcasting to unrelated cohorts.',
-    Scene: SceneTargetedNotices,
-    alt: false,
-    compact: false,
+    title: 'Targeted notices',
+    desc: 'Compose notices with audience filters by department, semester, course, or mentoring group. Track who has read or completed each announcement.',
+    does: [
+      'Filter recipients by department, batch, or course',
+      'Track delivery and read receipts per recipient',
+      'Extract assignment dates into reminders on opt-in',
+    ],
+    usedBy: 'Faculty, Coordinators, Deans',
   },
   {
     num: '02 / 06',
-    title: 'Timetable that warns, never blocks',
-    what: 'Maintain versioned schedules with room and instructor clash checks that surface advisory warnings while still letting coordinators publish.',
-    who: 'Coordinators manage drafts and diffs, while students and faculty view their live weekly schedule.',
-    Scene: SceneTimetableVersions,
-    alt: true,
-    compact: true,
+    title: 'Timetable that warns and never blocks',
+    desc: 'Maintain versioned schedules with room and instructor clash checks. Surface advisory warnings clearly while still letting coordinators publish.',
+    does: [
+      'Compare draft and published schedule versions',
+      'Flag room and faculty clashes as advisory warnings',
+      'Notify affected students and faculty on publish',
+    ],
+    usedBy: 'Coordinators, Students, Faculty',
   },
   {
     num: '03 / 06',
-    title: 'Attendance support and cushion tracking',
-    what: 'Compute how many classes remain in reserve before falling below 75%, where DL and ML count as present only when marked absent.',
-    who: 'Students preview absence impact ahead of time and mentors spot early drops in one table.',
-    Scene: SceneAttendanceSupport,
-    alt: false,
-    compact: false,
+    title: 'Attendance support',
+    desc: 'Compute how many classes remain in reserve before falling below 75%. Approved DL and ML count as present only when marked absent.',
+    does: [
+      'Show attended, held, and remaining reserve cushion',
+      'Simulate planned absences before submitting leave',
+      'Flag early attendance drops in mentor dashboards',
+    ],
+    usedBy: 'Students, Mentors, Faculty',
   },
   {
     num: '04 / 06',
-    title: 'Leave requests with calendar marks',
-    what: 'Submit full-day or lecture-specific duty and medical leaves that appear directly on the attendance calendar once decided.',
-    who: 'Students attach supporting notes or event details, and assigned mentors approve or reject from their inbox.',
-    Scene: SceneLeaveCalendar,
-    alt: true,
-    compact: true,
+    title: 'Leave and duty leave',
+    desc: 'Submit full-day or lecture-specific duty and medical leaves with event details. Approved leaves appear directly on the attendance calendar.',
+    does: [
+      'Apply for full-day or specific lecture numbers',
+      'Attach event, club, duty role, or medical notes',
+      'Route decisions through assigned mentor inboxes',
+    ],
+    usedBy: 'Students, Mentors, Deans',
   },
   {
     num: '05 / 06',
     title: 'Department circulars and dean views',
-    what: 'Review 8-week risk band trends, course hotspots, mentor workload, and exam condonation eligibility in one audited view.',
-    who: 'Deans and department coordinators export term reports and record official condonation decisions.',
-    Scene: SceneDeanViews,
-    alt: false,
-    compact: false,
+    desc: 'Publish sequentially numbered official circulars scoped by department. Review 8-week risk band trends and condonation queues in one register.',
+    does: [
+      'Auto-number circulars sequentially per department',
+      'Maintain revision history and read counts',
+      'Review 8-week department risk trends and exports',
+    ],
+    usedBy: 'Deans, Coordinators, Admin',
   },
   {
     num: '06 / 06',
-    title: 'Admin console and policy calibration',
-    what: 'Manage users, course assignments, risk engine weights, and inspect the immutable audit trail of institutional actions.',
-    who: 'System administrators configure thresholds and verify platform health.',
-    Scene: SceneAdminConsole,
-    alt: true,
-    compact: true,
+    title: 'Admin console',
+    desc: 'Manage users, department assignments, risk engine weights, and institutional policies. Inspect every change in the immutable audit log.',
+    does: [
+      'Create accounts with one-time temporary passwords',
+      'Preview policy and threshold impact before saving',
+      'Verify database, Redis, and worker health status',
+    ],
+    usedBy: 'System Administrators',
   },
 ];
 
-const ROLES = [
+const ROLES_TABLE = [
   {
-    key: 'student',
-    label: 'Student',
-    capabilities: [
-      ['Subject Cushion', 'View attendance percentages, reserve cushion, and impact previews per course.'],
-      ['Calendar & Leave', 'Inspect daily lecture status, DL/ML badges, and submit medical or duty leave requests.'],
-      ['Tasks & Notices', 'Track assignment deadlines alongside targeted department notices and reminders.'],
-    ],
+    role: 'Student',
+    does: 'Track attendance cushion · Apply for DL/ML · Read department circulars',
+    starts: '/student/home',
   },
   {
-    key: 'faculty',
-    label: 'Faculty',
-    capabilities: [
-      ['Attendance Marking', 'Mark session checklists or upload spreadsheets with preview warnings and upload undo.'],
-      ['Needs Attention', 'Identify students with consecutive absences or band drops and log follow-up actions.'],
-      ['Mentee Leave Inbox', 'Review medical and duty leave submissions for assigned mentees and record decisions.'],
-    ],
+    role: 'Faculty',
+    does: 'Mark session attendance · Review mentee leave inbox · Send scoped notices',
+    starts: '/faculty/home',
   },
   {
-    key: 'dean',
-    label: 'Dean',
-    capabilities: [
-      ['Trends & Hotspots', 'Monitor multi-week department risk distributions, mentor load, and export Excel reports.'],
-      ['Condonation Queue', 'Review mentor-recommended condonation requests above the configured floor percentage.'],
-      ['Timetable Manager', 'Edit weekly department grids, inspect clash advisories, and publish schedule versions.'],
-    ],
+    role: 'Dean',
+    does: 'Monitor 8-week trends · Decide condonations · Issue department circulars',
+    starts: '/coordinator/summary',
   },
   {
-    key: 'admin',
-    label: 'Admin',
-    capabilities: [
-      ['Risk Configuration', 'Calibrate scoring weights, condonation floor, and leave-counting policy flags.'],
-      ['Users & Enrolments', 'Manage student, faculty, mentor, and coordinator accounts across departments.'],
-      ['Audit & Telemetry', 'Inspect audited institutional actions and monitor backend health and worker status.'],
-    ],
+    role: 'Admin',
+    does: 'Manage users and CSV imports · Calibrate risk policies · Inspect audit log',
+    starts: '/admin',
   },
 ];
+
+function getCardPos(cardIdx, activeIndex) {
+  if (activeIndex === -1) return `hero-${cardIdx}`;
+  if (activeIndex >= FEATURES.length) return 'hidden';
+  const diff = cardIdx - activeIndex;
+  if (diff === 0) return '0';
+  if (diff === -1) return '-1';
+  if (diff === 1) return '1';
+  if (diff === -2) return '-2';
+  if (diff === 2) return '2';
+  return 'hidden';
+}
 
 export default function LandingPage() {
-  const [activeRole, setActiveRole] = useState('student');
-  const [heroFocus, setHeroFocus] = useState('timetable');
-  const currentRole = ROLES.find((r) => r.key === activeRole) || ROLES[0];
-
-  const handleHeroMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * -12;
-    e.currentTarget.style.setProperty('--mx', `${nx.toFixed(2)}deg`);
-    e.currentTarget.style.setProperty('--my', `${ny.toFixed(2)}deg`);
-  };
-
-  const handleHeroMouseLeave = (e) => {
-    e.currentTarget.style.setProperty('--mx', '0deg');
-    e.currentTarget.style.setProperty('--my', '0deg');
-  };
+  // -1 = hero, 0..5 = feature 01..06, 6 = final roles screen
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const triggerRefs = useRef([]);
 
   useEffect(() => {
     document.title = 'AcadFlow: Unified Academic Platform';
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if (reduced) {
-      document.querySelectorAll('.reveal-section').forEach((el) => el.classList.add('is-visible'));
-      return undefined;
-    }
+    if (typeof window.IntersectionObserver !== 'function') return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
+        for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
+            const idx = Number(entry.target.getAttribute('data-trigger-idx'));
+            if (!Number.isNaN(idx)) {
+              setActiveIndex(idx);
+            }
           }
-        });
+        }
       },
-      { threshold: 0.12 }
+      { threshold: 0.45 }
     );
-    document.querySelectorAll('.reveal-section').forEach((el) => observer.observe(el));
 
-    const onScroll = () => {
-      const ratio = Math.min(1, window.scrollY / 600);
-      document.documentElement.style.setProperty('--parallax', ratio.toFixed(3));
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
-    };
+    triggerRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
   }, []);
 
+  const scrollToTrigger = (idx) => {
+    const el = triggerRefs.current[idx + 1]; // offset by 1 since hero is index 0
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setActiveIndex(idx);
+  };
+
   return (
-    <div className="landing-page">
+    <div className="landing-root">
       <a href="#main-content" className="landing-skip">
         Skip to main content
       </a>
@@ -167,142 +154,183 @@ export default function LandingPage() {
       <header className="landing-header">
         <div className="landing-header-inner">
           <Link to="/" className="landing-logo">
-            <BookOpen size={20} strokeWidth={2.1} aria-hidden="true" style={{ color: 'var(--accent)' }} />
-            <span>AcadFlow</span>
+            AcadFlow
           </Link>
-
           <nav className="landing-nav" aria-label="Landing navigation">
             <a href="#features" className="landing-nav-link">Features</a>
             <a href="#roles" className="landing-nav-link">Roles</a>
             <Link to="/login" className="landing-signin-btn">
-              Sign in <ArrowRight size={15} aria-hidden="true" />
+              Sign in
             </Link>
           </nav>
         </div>
       </header>
 
       <main id="main-content">
-        {/* Hero */}
-        <section
-          className="landing-hero"
-          onMouseMove={handleHeroMouseMove}
-          onMouseLeave={handleHeroMouseLeave}
-        >
-          <div className="landing-container landing-hero-grid">
-            <div>
-              <div className="landing-eyebrow">Unified Academic Platform</div>
-              <h1 className="landing-h1">
-                Catch attendance shortfalls and schedule clashes before the term closes.
-              </h1>
-              <p className="landing-subline">
-                One clear workspace for attendance cushions, department circulars, leave approvals, and versioned timetables.
-              </p>
-              <div className="landing-hero-pills" role="group" aria-label="Interactive workspace preview">
-                {[
-                  { key: 'timetable', label: '3D Timetable & Clashes' },
-                  { key: 'cushion', label: 'Attendance Cushion' },
-                  { key: 'circulars', label: 'Department Circulars' },
-                ].map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    className={`landing-hero-pill ${heroFocus === item.key ? 'is-active' : ''}`}
-                    onClick={() => setHeroFocus(item.key)}
+        {/* Left Vertical Progress Rail */}
+        <nav className="landing-rail" aria-label="Feature progress">
+          {FEATURES.map((f, idx) => (
+            <button
+              key={f.num}
+              type="button"
+              className={`landing-rail-tick ${activeIndex === idx ? 'is-active' : ''}`}
+              aria-current={activeIndex === idx ? 'step' : undefined}
+              aria-label={`Jump to feature 0${idx + 1}: ${f.title}`}
+              onClick={() => scrollToTrigger(idx)}
+            >
+              {`0${idx + 1}`}
+            </button>
+          ))}
+        </nav>
+
+        <div id="features" className="landing-scroll-wrap">
+          {/* Sticky 100vh Stage */}
+          <div className="landing-sticky-stage">
+            <div className="landing-stage-inner">
+              {/* Hero Left Copy */}
+              <div className={`landing-hero-copy ${activeIndex === -1 ? 'is-active' : 'is-hidden'}`}>
+                <div className="landing-eyebrow">Unified academic platform</div>
+                <h1 className="landing-h1">
+                  Reach the right people.
+                  <br />
+                  Publish without clashes.
+                  <br />
+                  Support students early.
+                </h1>
+                <p className="landing-subline">
+                  One workspace for attendance cushions, versioned timetables, targeted notices, leave approvals, and department circulars.
+                </p>
+                <div className="landing-hero-actions">
+                  <Link to="/login" className="landing-signin-btn">
+                    Sign in
+                  </Link>
+                  <span className="landing-scroll-cue">Scroll</span>
+                </div>
+              </div>
+
+              {/* All 6 Feature Texts in DOM in Reading Order */}
+              <div className="landing-feat-texts">
+                {FEATURES.map((feat, idx) => {
+                  const isActive = activeIndex === idx;
+                  return (
+                    <section
+                      key={feat.num}
+                      aria-label={feat.title}
+                      className={`landing-feat-pair ${isActive ? 'is-active' : ''}`}
+                    >
+                      <div className="landing-feat-left">
+                        <div className="landing-feat-num">{feat.num}</div>
+                        <h2 className="landing-feat-title">{feat.title}</h2>
+                        <p className="landing-feat-desc">{feat.desc}</p>
+                      </div>
+                      <div className="landing-feat-right">
+                        <div className="landing-right-label">What it does</div>
+                        <ul className="landing-cap-list">
+                          {feat.does.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                        <div className="landing-used-by">Used by: {feat.usedBy}</div>
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+
+              {/* 3D Coverflow Deck */}
+              <div className="cf-stage" aria-hidden="true">
+                {FEATURE_CARDS.map((CardComp, idx) => (
+                  <div
+                    key={idx}
+                    className="cf-card"
+                    data-card-index={idx}
+                    data-pos={getCardPos(idx, activeIndex)}
                   >
-                    {item.label}
-                  </button>
+                    <CardComp />
+                  </div>
                 ))}
               </div>
-              <Link to="/login" className="landing-signin-btn">
-                Sign in <ArrowRight size={16} aria-hidden="true" />
-              </Link>
             </div>
-            {heroFocus === 'timetable' && <HeroIsometricScene />}
-            {heroFocus === 'cushion' && <SceneAttendanceSupport />}
-            {heroFocus === 'circulars' && <SceneTargetedNotices />}
           </div>
-        </section>
 
-        {/* Six numbered feature sections */}
-        <section id="features" className="landing-features" aria-label="Platform features">
-          <div className="landing-container">
-            {FEATURES.map(({ num, title, what, who, Scene, alt, compact }) => (
-              <article
-                key={num}
-                className={`feature-row reveal-section${alt ? ' feature-row--alt' : ''}${compact ? ' feature-row--compact' : ''}`}
-              >
-                <div className="feature-copy">
-                  <div className="feature-num">{num}</div>
-                  <h2 className="feature-title">{title}</h2>
-                  <p className="feature-desc">{what}</p>
-                  <p className="feature-who">{who}</p>
-                </div>
-                <div className="feature-visual">
-                  <Scene />
-                </div>
-              </article>
+          {/* 100vh Scroll Triggers: Hero (-1) + Features (0..5) */}
+          <div className="landing-triggers">
+            <div
+              ref={(el) => { triggerRefs.current[0] = el; }}
+              data-trigger-idx="-1"
+              className="landing-trigger"
+            />
+            {FEATURES.map((f, idx) => (
+              <div
+                key={f.num}
+                id={`feature-0${idx + 1}`}
+                ref={(el) => { triggerRefs.current[idx + 1] = el; }}
+                data-trigger-idx={idx}
+                className="landing-trigger"
+              />
             ))}
           </div>
-        </section>
+        </div>
 
-        {/* By role */}
-        <section id="roles" className="landing-roles reveal-section" aria-label="Capabilities by role">
-          <div className="landing-container">
-            <div className="landing-eyebrow">By Role</div>
-            <h2 className="feature-title" style={{ marginBottom: 'var(--space-4)' }}>
-              Focused workspaces for each institutional duty
-            </h2>
+        {/* Reduced-motion fallback: normal stacked sections with inline cards */}
+        <div className="landing-reduced-stack">
+          {FEATURES.map((feat, idx) => {
+            const CardComp = FEATURE_CARDS[idx];
+            return (
+              <section key={feat.num} className="landing-reduced-row">
+                <div>
+                  <div className="landing-feat-num">{feat.num}</div>
+                  <h2 className="landing-feat-title">{feat.title}</h2>
+                  <p className="landing-feat-desc">{feat.desc}</p>
+                  <div className="landing-used-by" style={{ marginTop: 12 }}>
+                    Used by: {feat.usedBy}
+                  </div>
+                </div>
+                <div className="cf-card landing-reduced-card" aria-hidden="true">
+                  <CardComp />
+                </div>
+              </section>
+            );
+          })}
+        </div>
 
-            <div className="role-tabs" role="tablist" aria-label="User roles">
-              {ROLES.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeRole === r.key}
-                  className="role-tab"
-                  onClick={() => setActiveRole(r.key)}
-                >
-                  {r.label}
-                </button>
+        {/* Final Screen: Roles Table */}
+        <section
+          id="roles"
+          ref={(el) => { triggerRefs.current[FEATURES.length + 1] = el; }}
+          data-trigger-idx={FEATURES.length}
+          className="landing-roles-screen"
+        >
+          <h2 className="landing-roles-title">Roles</h2>
+          <table className="landing-roles-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>What they do</th>
+                <th>Where they start</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROLES_TABLE.map((r) => (
+                <tr key={r.role}>
+                  <td><strong>{r.role}</strong></td>
+                  <td>{r.does}</td>
+                  <td><code>{r.starts}</code></td>
+                </tr>
               ))}
-            </div>
+            </tbody>
+          </table>
 
-            <div role="tabpanel" aria-label={`${currentRole.label} capabilities`}>
-              <ul className="role-list">
-                {currentRole.capabilities.map(([name, detail]) => (
-                  <li key={name}>
-                    <strong style={{ color: 'var(--ink-900)' }}>{name}</strong>
-                    <span style={{ color: 'var(--text-muted)' }}>{detail}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* Closing */}
-        <section className="landing-closing reveal-section">
-          <div className="landing-container">
-            <h2 className="feature-title" style={{ marginBottom: 'var(--space-3)' }}>
-              Explore the department workspace
-            </h2>
-            <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 var(--space-6)' }}>
+          <footer className="landing-footer-bar">
+            <Link to="/login" className="landing-signin-btn">
+              Sign in
+            </Link>
+            <p className="landing-disclaimer">
               Course project, Full Stack AI Engineering. Demo data only. No real student records.
             </p>
-            <Link to="/login" className="landing-signin-btn">
-              Sign in <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
+          </footer>
         </section>
       </main>
-
-      <footer className="landing-footer">
-        <div className="landing-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>AcadFlow · Unified Academic Platform</span>
-          <span>Course project, Full Stack AI Engineering</span>
-        </div>
-      </footer>
     </div>
   );
 }

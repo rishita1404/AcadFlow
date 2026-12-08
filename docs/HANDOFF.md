@@ -1,25 +1,22 @@
 # AcadFlow — Session Handoff
 
 ## Current phase
-UX Polish, Landing 3D Motion, DL Details, Faculty Sections & Bottom-Left Profile (`feature/ux-overhaul`)
+Scroll-Driven Coverflow Landing Page (`feature/ux-overhaul`)
 
 ## Step in progress
-Complete (All requested refinements implemented, DB re-seeded cleanly, and tests verified)
+Complete (Dark navy scroll-driven 3D coverflow landing page at `/` verified)
 
 ## Done
-- Landing Page: Added interactive 3D floating + mouse-tilt hero scene, workspace preview switcher pills, larger 3D visuals, and larger/clearer typography (`LandingPage.jsx`, `landing.css`); `/login` untouched.
-- Navigation & Profile: Removed desktop top-bar profile icon and made the bottom-left sidebar avatar/name a clickable link to `/profile` (`AppShell.jsx`).
-- Home Layouts & Theme Polish: Balanced 2-column home layouts (`StudentHome.jsx`, `FacultyHome.jsx`) and framed `ProfilePage.jsx` and `AdminConsolePage.jsx` in warm `var(--surface)` cards matching the Holst theme.
-- DL & Faculty Sections: Fixed `_build_leave_reason` (`leave.py`) and `StudentLeave.jsx` to always preserve/show event name, club/org, duty role, and reason; fixed `FacultySections.jsx` when opened via `/faculty/sections` without `:id`; re-seeded `acadflow.db` cleanly.
-- Verified: `pytest -q` (286 passed), 5 targeted Vitest files (27/27 passed), `vite build` (7.71s).
+- Replaced landing page with full-screen, scroll-driven 3D coverflow (`LandingPage.jsx`, `LandingCards.jsx`, `landing.css`), deleting old `LandingScenes.jsx`.
+- Dark navy (`var(--ink-900)`), cream (`var(--on-dark)`), muted cream (`var(--sand)`), light cards (`var(--surface)`), `IntersectionObserver` + `scroll-snap-type: y proximity`, fixed `data-pos` 3D transforms (`-2|-1|0|1|2|hidden` + `hero-0..5`), left progress rail `01..06`, final Roles table, and `prefers-reduced-motion` stacked fallback.
+- Verified: `LandingPage.test.jsx` (4/4), `LoginPage.test.jsx` (15/15), `vite build` (`6.24s`, JS `1,343.97 kB` / `334.70 kB` gzip, CSS `33.25 kB` / `6.76 kB` gzip); `/login`, `router.jsx`, and API untouched.
 
 ## Next exact action (file names)
 Await user review or `PUSH TO GITHUB` / `PUSH TO MAIN` command.
 
 ## Files touched
-- `backend/app/api/v1/endpoints/leave.py`
-- `frontend/src/pages/LandingPage.jsx`, `frontend/src/features/landing/landing.css`, `frontend/src/layouts/AppShell.jsx`, `frontend/src/pages/student/StudentHome.jsx`, `frontend/src/pages/faculty/FacultyHome.jsx`, `frontend/src/pages/faculty/FacultySections.jsx`, `frontend/src/pages/student/StudentLeave.jsx`, `frontend/src/pages/ProfilePage.jsx`, `frontend/src/pages/admin/AdminConsolePage.jsx`, `frontend/src/pages/__tests__/ProfilePage.test.jsx`
-- `docs/HANDOFF.md`
+- `frontend/src/features/landing/LandingCards.jsx`, `frontend/src/features/landing/landing.css`, `frontend/src/pages/LandingPage.jsx`, `frontend/src/pages/__tests__/LandingPage.test.jsx`, `docs/HANDOFF.md`
+- Deleted: `frontend/src/features/landing/LandingScenes.jsx`
 
 ## How to run tests
 - `cd backend; python -m pytest -q` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`
