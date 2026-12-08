@@ -102,6 +102,7 @@ def _build_claims(user: UserModel) -> dict:
         "email": user.email,
         "role": user.role,
         "department_id": user.department_id,
+        "tv": getattr(user, "token_version", 0) or 0,
     }
 
 
@@ -278,6 +279,10 @@ def refresh_token(
     if not user:
         _clear_refresh_cookie(response)
         raise UnauthorizedError("User no longer exists.")
+
+    if int(payload.get("tv", 0)) != int(getattr(user, "token_version", 0) or 0):
+        _clear_refresh_cookie(response)
+        raise UnauthorizedError("Session has been revoked.")
 
     # Revoke old refresh token, issue new pair
     revoke_token(token)

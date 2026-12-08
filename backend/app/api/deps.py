@@ -9,8 +9,11 @@ from typing import Optional
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.orm import Session
 
+from app.core.deps import get_db
 from app.core.tokens import token_service
+from app.models.user import UserModel
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 oauth2_scheme_optional = OAuth2PasswordBearer(
@@ -18,7 +21,10 @@ oauth2_scheme_optional = OAuth2PasswordBearer(
 )
 
 
-async def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+async def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> dict:
     """Validate Bearer access token and return its decoded claims dict.
 
     Claims contain: sub (user_id str), email, role.
@@ -31,6 +37,18 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    sub = payload.get("sub")
+    if sub is not None and str(sub).isdigit():
+        user = db.get(UserModel, int(sub))
+        if user is not None:
+            current_tv = int(getattr(user, "token_version", 0) or 0)
+            token_tv = int(payload.get("tv", 0) or 0)
+            if token_tv != current_tv:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Session has been revoked",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
     return payload
 
 

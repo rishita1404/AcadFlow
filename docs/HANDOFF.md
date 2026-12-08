@@ -1,27 +1,27 @@
 # AcadFlow — Session Handoff
 
 ## Current phase
-UX Overhaul + Static Landing Page (`feature/ux-overhaul`)
+Profile Page & Top-Bar User Menu (`feature/ux-overhaul`)
 
 ## Step in progress
-Complete (Static landing page at `/`, UX overhaul Steps 1–6 verified)
+Complete (Profile page `/profile`, User Menu, backend endpoints & tests verified)
 
 ## Done
-- UX Overhaul Steps 1–6 (`12617cb`..`2fc8902`).
-- Static Landing Page (`/`):
-  - Created `LandingPage.jsx`, `LandingScenes.jsx`, `landing.css`, and `LandingPage.test.jsx`.
-  - Wired `/` in `router.jsx` to show `LandingPage` when logged out and redirect to role dashboard when signed in; `/login` untouched.
-  - Captured screenshots in `docs/evidence/landing/` (`landing_hero.png`, `landing_features.png`, `landing_roles.png`, `landing_full.png`).
-  - Verified `LandingPage.test.jsx` (3/3), `LoginPage.test.jsx` (15/15), `ContrastAudit.test.jsx` (2/2), `vite build` (9.67s), CLS `0.0015`, and frozen `/login` header/footer 0px diff.
+- Backend: Added `phone` & `token_version` to `UserModel` (`011_user_phone_token_version.py`), JWT `tv` revocation in `auth.py`/`deps.py`, and `GET /me/profile`, `PATCH /me/profile`, `POST /me/change-password`, `POST /me/sign-out-all` in `me.py` with `PERM_403` scope checks, rate limiting, and audit entries.
+- Frontend: Added `profileApi` (`endpoints.js`), `PreferencesPanel.jsx`, `ProfilePage.jsx` (`/profile` with `Overview` & `Account` tabs for student, faculty, dean, admin), and top-bar User Menu (`AppShell.jsx`, role switcher, Profile, Preferences, Sign out).
+- Evidence: Captured screenshots in `docs/evidence/profile/`.
+- Verified: `pytest -q` (280 passed), `ProfilePage.test.jsx` (4/4), `vitest run` (85 passed, 2 pre-existing failures from `main`), `vite build` (5.22s).
 
 ## Next exact action (file names)
 Await user review or `PUSH TO GITHUB` / `PUSH TO MAIN` command.
 
 ## Files touched
-- `frontend/src/pages/LandingPage.jsx`, `frontend/src/features/landing/LandingScenes.jsx`, `frontend/src/features/landing/landing.css`, `frontend/src/app/router.jsx`, `frontend/src/pages/__tests__/LandingPage.test.jsx`, `docs/evidence/landing/*.png`, `docs/HANDOFF.md`
+- `backend/app/models/user.py`, `backend/alembic/versions/011_user_phone_token_version.py`, `backend/app/api/deps.py`, `backend/app/api/v1/endpoints/auth.py`, `backend/app/api/v1/endpoints/me.py`, `backend/tests/integration/test_profile.py`
+- `frontend/src/api/endpoints.js`, `frontend/src/components/PreferencesPanel.jsx`, `frontend/src/pages/student/StudentPreferences.jsx`, `frontend/src/pages/ProfilePage.jsx`, `frontend/src/components/ui/Input.jsx`, `frontend/src/layouts/AppShell.jsx`, `frontend/src/app/router.jsx`, `frontend/src/pages/__tests__/ProfilePage.test.jsx`
+- `docs/evidence/profile/*.png`, `docs/HANDOFF.md`
 
 ## How to run tests
-- `node scripts/check-contrast.mjs` | `cd backend; pytest -q` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`
+- `cd backend; python -m pytest -q` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`
 
 ## Known issues
-- 2 pre-existing Vitest failures from `main` (`PressureHeatmap.test.jsx`, `InterventionModal` spy in `Intervention.test.jsx`).
+- 2 pre-existing Vitest failures from `main` (`PressureHeatmap.test.jsx`, `Intervention.test.jsx`).

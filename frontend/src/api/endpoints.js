@@ -134,10 +134,17 @@ export const healthApi = {
   ready: () => apiClient.get('/health/ready'),
 };
 
-// ── Preferences ───────────────────────────────────────────────────────────────
+// ── Preferences & Profile ─────────────────────────────────────────────────────
 export const preferencesApi = {
   get: () => apiClient.get('/me/preferences'),
   update: (payload) => apiClient.put('/me/preferences', payload),
+};
+
+export const profileApi = {
+  getProfile: () => apiClient.get('/me/profile'),
+  updatePhone: (phone) => apiClient.patch('/me/profile', { phone }),
+  changePassword: (payload) => apiClient.post('/me/change-password', payload),
+  signOutAll: () => apiClient.post('/me/sign-out-all'),
 };
 
 // Leave Planner & Tasks

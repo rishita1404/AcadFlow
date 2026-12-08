@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext.jsx';
 import { useQuery } from '@tanstack/react-query';
-import { notificationApi } from '../api/endpoints.js';
+import { notificationApi, profileApi } from '../api/endpoints.js';
 import PageBackButton, { getHomeRoute } from '../components/PageBackButton.jsx';
 import {
   Home, CalendarDays, CalendarCheck2, ClipboardList, LayoutGrid, AlertTriangle,
   Megaphone, Bell, Settings, Users, BarChart2, BookOpen,
   HeartHandshake, ChevronsLeft, ChevronsRight, Menu, X, LogOut, TrendingUp,
-  ShieldCheck, CheckSquare,
+  ShieldCheck, CheckSquare, User, ChevronDown, Check,
 } from 'lucide-react';
 
 const SIDEBAR_STORAGE_KEY = 'acadflow_sidebar_collapsed';
@@ -127,6 +127,8 @@ export default function AppShell() {
   });
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -150,10 +152,33 @@ export default function AppShell() {
 
   useEffect(() => {
     setMobileOpen(false);
+    setUserMenuOpen(false);
+    if (location.pathname === '/profile') {
+      document.title = 'Profile · AcadFlow';
+      return;
+    }
     const matched = [...STUDENT_NAV, ...FACULTY_NAV, ...COORDINATOR_NAV, ...ADMIN_NAV]
       .find(item => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to + '/')));
     document.title = matched ? `${matched.label} · AcadFlow` : 'AcadFlow: Unified Academic Platform';
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return undefined;
+    const handlePointerDown = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [userMenuOpen]);
 
   useEffect(() => {
     if (!isMobile || !mobileOpen) return undefined;
@@ -178,6 +203,13 @@ export default function AppShell() {
     queryFn: () => notificationApi.unreadCount().then(r => r.data.unread_count).catch(() => 0),
     refetchInterval: 30_000,
   });
+
+  const { data: myProfile } = useQuery({
+    queryKey: ['my-profile'],
+    queryFn: () => profileApi.getProfile().then(r => r.data).catch(() => null),
+    staleTime: 60_000,
+  });
+  const displayName = myProfile?.name || user?.name || user?.email || 'User';
 
   const homeRoute = getHomeRoute(activeRole);
   const handleLogout = () => { logout(); navigate('/login'); };
@@ -622,18 +654,18 @@ export default function AppShell() {
       {/* ── Main area ── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
 
-        {/* Mobile-only top bar (removed on desktop to avoid wasted space) */}
-        {isMobile && (
-          <header style={{
-            height: 'var(--topbar-h)',
-            background: 'var(--bg)',
-            borderBottom: '1px solid var(--border)',
-            display: 'flex',
-            alignItems: 'center',
-            padding: '0 var(--space-4)',
-            gap: 'var(--space-4)',
-            flexShrink: 0,
-          }}>
+        {/* Top bar with mobile menu trigger and User Menu */}
+        <header style={{
+          height: 'var(--topbar-h)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex',
+          alignItems: 'center',
+          padding: isMobile ? '0 var(--space-4)' : '0 var(--space-8)',
+          gap: 'var(--space-4)',
+          flexShrink: 0,
+        }}>
+          {isMobile && (
             <button
               ref={menuBtnRef}
               type="button"
@@ -659,9 +691,11 @@ export default function AppShell() {
             >
               <Menu size={20} aria-hidden="true" />
             </button>
+          )}
 
-            <div style={{ flex: 1 }} />
+          <div style={{ flex: 1 }} />
 
+          {isMobile && (
             <NavLink
               to={activeRole === 'student' ? '/student/notifications' : '/notifications'}
               style={{
@@ -677,8 +711,160 @@ export default function AppShell() {
               <Bell size={15} aria-hidden="true" />
               {unread > 0 ? `${unread} alert${unread > 1 ? 's' : ''}` : 'Alerts'}
             </NavLink>
-          </header>
-        )}
+          )}
+
+          {/* User Menu */}
+          <div ref={userMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              aria-label="User menu"
+              aria-haspopup="menu"
+              aria-expanded={userMenuOpen}
+              onClick={() => setUserMenuOpen((prev) => !prev)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '4px 10px 4px 4px',
+                borderRadius: 'var(--radius-pill)',
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                color: 'var(--ink-900)',
+                cursor: 'pointer',
+                fontFamily: 'var(--font-sans)',
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: '50%',
+                  background: 'var(--accent)',
+                  color: 'var(--on-dark)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 11,
+                  fontWeight: 700,
+                }}
+              >
+                {getInitials(displayName)}
+              </span>
+              {!isMobile && (
+                <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {displayName}
+                </span>
+              )}
+              <ChevronDown size={14} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+            </button>
+
+            {userMenuOpen && (
+              <div
+                role="menu"
+                aria-label="User account menu"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  right: 0,
+                  minWidth: 230,
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-card)',
+                  boxShadow: 'var(--shadow-card)',
+                  padding: '6px 0',
+                  zIndex: 60,
+                }}
+              >
+                <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    {displayName}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {ROLE_LABEL[activeRole] || activeRole}
+                  </div>
+                </div>
+
+                <Link
+                  role="menuitem"
+                  to="/profile"
+                  onClick={() => setUserMenuOpen(false)}
+                  style={userMenuItemStyle}
+                >
+                  <User size={14} aria-hidden="true" />
+                  <span>Profile</span>
+                </Link>
+
+                <Link
+                  role="menuitem"
+                  to="/profile?tab=account"
+                  onClick={() => setUserMenuOpen(false)}
+                  style={userMenuItemStyle}
+                >
+                  <Settings size={14} aria-hidden="true" />
+                  <span>Preferences</span>
+                </Link>
+
+                {hasMultiRoles && (
+                  <div style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 4 }}>
+                    <div style={{ padding: '4px 14px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
+                      Switch role
+                    </div>
+                    {allowedRoles.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={activeRole === r}
+                        onClick={() => {
+                          switchRole(r);
+                          setUserMenuOpen(false);
+                        }}
+                        style={{
+                          ...userMenuItemStyle,
+                          width: '100%',
+                          background: 'transparent',
+                          border: 'none',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span>{ROLE_LABEL[r] || r}</span>
+                        {activeRole === r && <Check size={14} aria-hidden="true" style={{ color: 'var(--accent)' }} />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 4 }}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      handleLogout();
+                    }}
+                    style={{
+                      ...userMenuItemStyle,
+                      width: '100%',
+                      background: 'transparent',
+                      border: 'none',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      color: 'var(--crit-fg)',
+                    }}
+                  >
+                    <LogOut size={14} aria-hidden="true" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </header>
 
         <main style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 'var(--space-4)' : 'var(--space-6) var(--space-8)' }}>
           <PageBackButton />
@@ -688,3 +874,15 @@ export default function AppShell() {
     </div>
   );
 }
+
+const userMenuItemStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '8px 14px',
+  fontSize: 13,
+  fontWeight: 500,
+  color: 'var(--ink-900)',
+  textDecoration: 'none',
+  fontFamily: 'var(--font-sans)',
+};

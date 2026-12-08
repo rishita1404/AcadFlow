@@ -7,7 +7,7 @@ const Input = forwardRef(function Input(
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, ...containerStyle }}>
       {label && (
-        <label style={{
+        <label htmlFor={rest.id} style={{
           fontSize: 13,
           fontWeight: 600,
           color: 'var(--text)',

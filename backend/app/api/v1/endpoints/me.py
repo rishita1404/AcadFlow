@@ -2048,3 +2048,506 @@ def update_my_preferences(
     db.commit()
     return data
 
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Profile & Account Security (/me/profile, /me/change-password, /me/sign-out-all)
+# ──────────────────────────────────────────────────────────────────────────────
+
+import re as _re
+from pydantic import ConfigDict
+from app.core.rate_limit import RateLimiter
+from app.core.security import get_password_hash, verify_password
+from app.core.tokens import create_access_token
+from app.models import (
+    AuditLogModel,
+    CondonationRequestModel,
+    DeanAssignmentModel,
+    DepartmentModel,
+    LeaveRequestModel,
+    OrganizationModel,
+    SemesterModel,
+)
+
+_PHONE_RE = _re.compile(r"^\+?[0-9\s\-()]{7,20}$")
+_PW_CHANGE_LIMITER = RateLimiter(
+    requests_per_minute=5,
+    window_seconds=300,
+    key_prefix="pw_change",
+)
+
+
+def _enforce_own_profile(caller_id: int, target_user_id: Optional[int]) -> None:
+    if target_user_id is not None and target_user_id != caller_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "PERM_403",
+                "message": "Forbidden / Cannot access or modify another user's profile",
+            },
+        )
+
+
+def _derive_duties(db: Session, user: UserModel) -> List[str]:
+    duties: List[str] = []
+    if user.role == "student":
+        return ["student"]
+    if user.role in ("faculty", "trainer", "mentor"):
+        staff_roles = db.scalars(
+            select(CourseStaffModel.role).where(CourseStaffModel.user_id == user.id)
+        ).all()
+        for r in staff_roles:
+            if r and r not in duties:
+                duties.append(r)
+        mentee_count = db.scalar(
+            select(func.count())
+            .select_from(MentorAssignmentModel)
+            .where(MentorAssignmentModel.mentor_id == user.id)
+        ) or 0
+        if mentee_count > 0 and "mentor" not in duties:
+            duties.append("mentor")
+        is_dean = db.scalar(
+            select(DeanAssignmentModel.user_id).where(DeanAssignmentModel.user_id == user.id)
+        )
+        if is_dean is not None and "dean" not in duties:
+            duties.append("dean")
+        if not duties:
+            duties = [user.role if user.role != "faculty" else "instructor"]
+        return duties
+    if user.role == "coordinator":
+        duties = ["coordinator"]
+        is_dean = db.scalar(
+            select(DeanAssignmentModel.user_id).where(DeanAssignmentModel.user_id == user.id)
+        )
+        if is_dean is not None:
+            duties.append("dean")
+        return duties
+    if user.role == "admin":
+        return ["admin"]
+    return [user.role]
+
+
+class ProfileUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: Optional[str] = Field(default=None, max_length=20)
+
+
+class ChangePasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+    confirm_password: str = Field(..., min_length=8, max_length=128)
+
+
+@router.get("/profile", summary="Get full profile overview for current user")
+def get_my_full_profile(
+    user_id: Optional[int] = Query(default=None),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.services.attendance_stats import get_student_course_attendance
+
+    caller_id = int(current_user.get("sub", 0))
+    _enforce_own_profile(caller_id, user_id)
+
+    user = db.get(UserModel, caller_id)
+    if not user:
+        raise NotFoundError("User not found.")
+
+    dept = db.get(DepartmentModel, user.department_id) if user.department_id else None
+    org = db.get(OrganizationModel, user.organization_id) if user.organization_id else None
+    duties = _derive_duties(db, user)
+
+    student_profile = None
+    faculty_profile = None
+    dean_profile = None
+    admin_profile = None
+    summary: List[dict] = []
+
+    if user.role == "student":
+        student = db.get(StudentModel, user.id)
+        mentor_row = db.scalar(
+            select(MentorAssignmentModel).where(MentorAssignmentModel.student_id == user.id)
+        )
+        mentor_user = db.get(UserModel, mentor_row.mentor_id) if mentor_row else None
+
+        enrolled_courses = db.execute(
+            select(CourseModel, SemesterModel)
+            .join(EnrolmentModel, EnrolmentModel.course_id == CourseModel.id)
+            .outerjoin(SemesterModel, SemesterModel.id == CourseModel.semester_id)
+            .where(EnrolmentModel.student_id == user.id)
+            .order_by(CourseModel.code)
+        ).all()
+
+        courses_out = []
+        semester_name = None
+        pcts = []
+        for course, sem in enrolled_courses:
+            if sem and not semester_name:
+                semester_name = sem.name
+            att = get_student_course_attendance(db, user.id, course.id)
+            pct = att.get("attendance_pct")
+            if pct is not None:
+                pcts.append(float(pct))
+            buf = att.get("buffer")
+            if att.get("insufficient_data"):
+                status_label = "Insufficient data"
+            elif buf is not None and buf < 0:
+                status_label = "Below 75%"
+            elif buf == 0:
+                status_label = "On threshold"
+            else:
+                status_label = "Safe"
+            courses_out.append({
+                "course_id": course.id,
+                "code": course.code,
+                "name": course.name,
+                "present": att.get("present_count", 0),
+                "dl": att.get("dl_counted", 0),
+                "ml": att.get("ml_counted", 0),
+                "held": att.get("held", 0),
+                "attendance_pct": pct,
+                "status": status_label,
+            })
+
+        leave_rows = db.scalars(
+            select(LeaveRequestModel).where(LeaveRequestModel.student_id == user.id)
+        ).all()
+        leave_summary = {
+            "total": len(leave_rows),
+            "pending": sum(1 for r in leave_rows if r.status == "pending"),
+            "approved": sum(1 for r in leave_rows if r.status == "approved"),
+            "rejected": sum(1 for r in leave_rows if r.status == "rejected"),
+        }
+
+        avg_pct = f"{round(sum(pcts) / len(pcts), 1)}%" if pcts else "—"
+        summary = [
+            {"label": "Enrolled courses", "value": len(courses_out)},
+            {"label": "Average attendance", "value": avg_pct},
+            {"label": "Approved leaves", "value": leave_summary["approved"]},
+            {"label": "Pending leaves", "value": leave_summary["pending"]},
+        ]
+
+        student_profile = {
+            "roll_no": student.roll_no if student else None,
+            "batch": student.batch if student else None,
+            "programme": f"B.Tech {dept.code}" if dept else "B.Tech",
+            "semester": semester_name or "Current",
+            "section": student.section if student else None,
+            "department_name": dept.name if dept else None,
+            "mentor": (
+                {
+                    "id": mentor_user.id,
+                    "name": mentor_user.name,
+                    "email": mentor_user.email,
+                }
+                if mentor_user
+                else None
+            ),
+            "courses": courses_out,
+            "leave_summary": leave_summary,
+        }
+
+    elif user.role in ("faculty", "trainer", "mentor"):
+        staff_rows = db.execute(
+            select(CourseStaffModel, CourseModel)
+            .join(CourseModel, CourseModel.id == CourseStaffModel.course_id)
+            .where(CourseStaffModel.user_id == user.id)
+            .order_by(CourseModel.code)
+        ).all()
+        courses_taught = [
+            {
+                "course_id": course.id,
+                "code": course.code,
+                "name": course.name,
+                "role": cs.role,
+            }
+            for cs, course in staff_rows
+        ]
+        mentee_count = db.scalar(
+            select(func.count())
+            .select_from(MentorAssignmentModel)
+            .where(MentorAssignmentModel.mentor_id == user.id)
+        ) or 0
+        coordinated_courses = [c for c in courses_taught if c["role"] == "course_coordinator"]
+
+        duties_detail = []
+        if courses_taught:
+            duties_detail.append({
+                "duty": "Course Teaching",
+                "scope": f"{len(courses_taught)} course(s): {', '.join(c['code'] for c in courses_taught[:4])}",
+            })
+        if mentee_count > 0:
+            duties_detail.append({
+                "duty": "Academic Mentor",
+                "scope": f"{mentee_count} assigned mentee(s)",
+            })
+        if coordinated_courses:
+            duties_detail.append({
+                "duty": "Course Coordinator",
+                "scope": f"{len(coordinated_courses)} coordinated course(s)",
+            })
+        if "trainer" in duties or org is not None:
+            duties_detail.append({
+                "duty": "Industry Trainer",
+                "scope": org.name if org else "External training partner",
+            })
+
+        summary = [
+            {"label": "Courses", "value": len(courses_taught)},
+            {"label": "Mentees", "value": mentee_count},
+            {"label": "Coordinated", "value": len(coordinated_courses)},
+            {"label": "Duties", "value": len(duties)},
+        ]
+
+        faculty_profile = {
+            "department_name": dept.name if dept else None,
+            "organization_name": org.name if org else None,
+            "mentee_count": mentee_count,
+            "courses": courses_taught,
+            "duties_detail": duties_detail,
+        }
+
+    elif user.role == "coordinator":
+        dept_filter = user.department_id
+        student_q = select(func.count()).select_from(UserModel).where(UserModel.role == "student")
+        teacher_q = select(func.count()).select_from(UserModel).where(
+            UserModel.role.in_(["faculty", "trainer", "mentor"])
+        )
+        if dept_filter is not None:
+            student_q = student_q.where(UserModel.department_id == dept_filter)
+            teacher_q = teacher_q.where(UserModel.department_id == dept_filter)
+
+        student_count = db.scalar(student_q) or 0
+        teacher_count = db.scalar(teacher_q) or 0
+
+        leave_pending_q = (
+            select(func.count())
+            .select_from(LeaveRequestModel)
+            .join(UserModel, UserModel.id == LeaveRequestModel.student_id)
+            .where(LeaveRequestModel.status == "pending")
+        )
+        cond_pending_q = (
+            select(func.count())
+            .select_from(CondonationRequestModel)
+            .join(UserModel, UserModel.id == CondonationRequestModel.student_id)
+            .where(CondonationRequestModel.status == "pending")
+        )
+        if dept_filter is not None:
+            leave_pending_q = leave_pending_q.where(UserModel.department_id == dept_filter)
+            cond_pending_q = cond_pending_q.where(UserModel.department_id == dept_filter)
+
+        pending_approvals = (db.scalar(leave_pending_q) or 0) + (db.scalar(cond_pending_q) or 0)
+
+        summary = [
+            {"label": "Department", "value": dept.code if dept else "All"},
+            {"label": "Students", "value": student_count},
+            {"label": "Teachers", "value": teacher_count},
+            {"label": "Pending approvals", "value": pending_approvals},
+        ]
+
+        dean_profile = {
+            "department_name": dept.name if dept else "All departments",
+            "student_count": student_count,
+            "teacher_count": teacher_count,
+            "pending_approvals": pending_approvals,
+        }
+
+    elif user.role == "admin":
+        total_users = db.scalar(select(func.count()).select_from(UserModel)) or 0
+        summary = [
+            {"label": "Role", "value": "Admin"},
+            {"label": "Total users", "value": total_users},
+        ]
+        admin_profile = {
+            "role_label": "System Administrator",
+            "total_users": total_users,
+            "admin_console_path": "/admin",
+        }
+
+    audit_rows = db.scalars(
+        select(AuditLogModel)
+        .where(AuditLogModel.actor_id == user.id)
+        .order_by(AuditLogModel.created_at.desc(), AuditLogModel.id.desc())
+        .limit(10)
+    ).all()
+    recent_activity = [
+        {
+            "id": row.id,
+            "entity": row.entity,
+            "entity_id": row.entity_id,
+            "action": row.action,
+            "reason": row.reason,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        }
+        for row in audit_rows
+    ]
+
+    return {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email,
+        "phone": user.phone,
+        "role": user.role,
+        "department_id": user.department_id,
+        "department_name": dept.name if dept else None,
+        "organization_id": user.organization_id,
+        "organization_name": org.name if org else None,
+        "duties": duties,
+        "summary": summary[:4],
+        "student_profile": student_profile,
+        "faculty_profile": faculty_profile,
+        "dean_profile": dean_profile,
+        "admin_profile": admin_profile,
+        "recent_activity": recent_activity,
+    }
+
+
+@router.patch("/profile", summary="Update editable profile fields (phone only)")
+def update_my_profile(
+    payload: ProfileUpdateIn,
+    user_id: Optional[int] = Query(default=None),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    caller_id = int(current_user.get("sub", 0))
+    _enforce_own_profile(caller_id, user_id)
+
+    user = db.get(UserModel, caller_id)
+    if not user:
+        raise NotFoundError("User not found.")
+
+    raw_phone = payload.phone.strip() if payload.phone is not None else None
+    new_phone = raw_phone if raw_phone else None
+    if new_phone is not None and not _PHONE_RE.match(new_phone):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Phone number must be 7-20 characters using digits, spaces, +, -, or parentheses.",
+        )
+
+    old_phone = user.phone
+    user.phone = new_phone
+    import json as _json
+
+    db.add(
+        AuditLogModel(
+            entity="user",
+            entity_id=user.id,
+            action="profile_phone_updated",
+            old_value=_json.dumps({"phone": old_phone}),
+            new_value=_json.dumps({"phone": new_phone}),
+            actor_id=user.id,
+            reason="User updated own phone number",
+        )
+    )
+    db.commit()
+    return {"phone": user.phone}
+
+
+@router.post("/change-password", summary="Change password and revoke other sessions")
+async def change_my_password(
+    payload: ChangePasswordIn,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    caller_id = int(current_user.get("sub", 0))
+    allowed, retry_after = await _PW_CHANGE_LIMITER.is_allowed(f"user:{caller_id}")
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many password change attempts. Try again in {retry_after}s.",
+        )
+
+    user = db.get(UserModel, caller_id)
+    if not user:
+        raise NotFoundError("User not found.")
+
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="New password and confirmation do not match.",
+        )
+
+    pw = payload.new_password
+    if (
+        len(pw) < 8
+        or not any(c.isupper() for c in pw)
+        or not any(c.islower() for c in pw)
+        or not any(c.isdigit() for c in pw)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Password must be at least 8 characters and include uppercase, lowercase, and a digit.",
+        )
+
+    if pw == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="New password must be different from your current password.",
+        )
+
+    user.password_hash = get_password_hash(pw)
+    user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
+    import json as _json
+
+    db.add(
+        AuditLogModel(
+            entity="user",
+            entity_id=user.id,
+            action="password_changed",
+            old_value=None,
+            new_value=_json.dumps({"token_version": user.token_version}),
+            actor_id=user.id,
+            reason="User changed own password",
+        )
+    )
+    db.commit()
+
+    new_access_token, _ = create_access_token({
+        "sub": str(user.id),
+        "email": user.email,
+        "role": user.role,
+        "department_id": user.department_id,
+        "tv": user.token_version,
+    })
+    return {
+        "message": "Password updated. All other sessions have been signed out.",
+        "access_token": new_access_token,
+    }
+
+
+@router.post("/sign-out-all", summary="Sign out of all devices by revoking tokens")
+def sign_out_all_devices(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    caller_id = int(current_user.get("sub", 0))
+    user = db.get(UserModel, caller_id)
+    if not user:
+        raise NotFoundError("User not found.")
+
+    user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
+    import json as _json
+
+    db.add(
+        AuditLogModel(
+            entity="user",
+            entity_id=user.id,
+            action="sign_out_all_devices",
+            old_value=None,
+            new_value=_json.dumps({"token_version": user.token_version}),
+            actor_id=user.id,
+            reason="User signed out of all devices",
+        )
+    )
+    db.commit()
+    return {"message": "Signed out of all devices."}
+
+

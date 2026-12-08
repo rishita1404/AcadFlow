@@ -5,6 +5,7 @@ import AppShell from '../layouts/AppShell.jsx';
 import LandingPage from '../pages/LandingPage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import ForbiddenPage from '../pages/ForbiddenPage.jsx';
+import ProfilePage from '../pages/ProfilePage.jsx';
 
 // Student Pages
 import StudentHome from '../pages/student/StudentHome.jsx';
@@ -109,6 +110,8 @@ export default function AppRouter() {
             </PrivateRoute>
           }
         >
+
+          <Route path="profile" element={<ProfilePage />} />
 
           {/* Student Routes */}
           <Route
