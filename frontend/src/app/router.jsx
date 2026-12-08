@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import AppShell from '../layouts/AppShell.jsx';
+import LandingPage from '../pages/LandingPage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import ForbiddenPage from '../pages/ForbiddenPage.jsx';
 
@@ -83,32 +84,31 @@ function RoleGuard({ allowedRoles, children }) {
   return children;
 }
 
-function RoleRedirect() {
+function LandingOrDashboard() {
   const { activeRole, isLoggedIn } = useAuth();
-  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (!isLoggedIn) return <LandingPage />;
   if (activeRole === 'student') return <Navigate to="/student/home" replace />;
   if (activeRole === 'faculty' || activeRole === 'trainer' || activeRole === 'mentor') return <Navigate to="/faculty/home" replace />;
   if (activeRole === 'coordinator') return <Navigate to="/coordinator/summary" replace />;
   if (activeRole === 'admin') return <Navigate to="/admin" replace />;
-  return <Navigate to="/login" replace />;
+  return <LandingPage />;
 }
 
 export default function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<LandingOrDashboard />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
 
         <Route
-          path="/"
           element={
             <PrivateRoute>
               <AppShell />
             </PrivateRoute>
           }
         >
-          <Route index element={<RoleRedirect />} />
 
           {/* Student Routes */}
           <Route
