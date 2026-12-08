@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext.jsx';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { notificationApi, profileApi } from '../api/endpoints.js';
 import PageBackButton, { getHomeRoute } from '../components/PageBackButton.jsx';
 import {
@@ -202,16 +202,26 @@ export default function AppShell() {
   const navItems = getNavItems(activeRole || user?.role || 'student', duties);
   const navGroups = groupNavItems(navItems);
 
+  const qc = useQueryClient();
+  const prevUserIdRef = useRef(user?.id);
+
+  useEffect(() => {
+    if (prevUserIdRef.current !== user?.id) {
+      qc.clear();
+      prevUserIdRef.current = user?.id;
+    }
+  }, [user?.id, qc]);
+
   const { data: unread = 0 } = useQuery({
-    queryKey: ['unread-count'],
+    queryKey: ['unread-count', user?.id],
     queryFn: () => notificationApi.unreadCount().then(r => r.data.unread_count).catch(() => 0),
     refetchInterval: 30_000,
   });
 
   const { data: myProfile } = useQuery({
-    queryKey: ['my-profile'],
+    queryKey: ['my-profile', user?.id],
     queryFn: () => profileApi.getProfile().then(r => r.data).catch(() => null),
-    staleTime: 60_000,
+    staleTime: 30_000,
   });
   const displayName = myProfile?.name || user?.name || user?.email || 'User';
 
@@ -222,7 +232,11 @@ export default function AppShell() {
   }, [myProfile?.must_change_password, location.pathname, navigate]);
 
   const homeRoute = getHomeRoute(activeRole);
-  const handleLogout = () => { logout(); navigate('/login'); };
+  const handleLogout = () => {
+    qc.clear();
+    logout();
+    navigate('/login');
+  };
 
   const isCollapsed = isMobile ? false : collapsed;
   const sidebarW = isCollapsed ? 'var(--sidebar-collapsed-w)' : 'var(--sidebar-w)';

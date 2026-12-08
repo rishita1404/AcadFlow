@@ -1,25 +1,13 @@
-# AcadFlow — Session Handoff
+# AcadFlow Handoff
 
-## Current phase
-Scroll-Driven Vertical 3D Coverflow Landing Page (`feature/ux-overhaul`)
+## Branch & Status
+- Branch: `feature/ux-overhaul` (local only, never push/pull/fetch)
+- Latest changes:
+  - Fixed cross-user React Query cache leak (`AppShell.jsx`): keyed `['my-profile', user?.id]` and `['unread-count', user?.id]` on `user?.id` and called `qc.clear()` on user switch and logout so Dean/Coordinator details never persist after switching to Student.
+  - Seamless landing scroll (`LandingPage.jsx`, `landing.css`): removed `scroll-snap-type`/`scroll-snap-align`, switched `IntersectionObserver` to `threshold: 0, rootMargin: '-30% 0px -30% 0px'`, reduced trigger height to `70vh` and card transition to `650ms`.
+  - Light hero Term Overview panel (`LandingPage.jsx`, `landing.css`): replaced hero fanned coverflow cards on screen 1 with `.landing-hero-panel` while keeping features `01`–`06` in the dark-navy 3D vertical coverflow.
+  - Amazon-style footer (`LandingPage.jsx`, `landing.css`): added full-bleed `.amazon-footer` with `.amazon-back-top`, 4-column link grid, and bottom brand/disclaimer/Sign-in bar.
 
-## Step in progress
-Complete (Light starting hero, dark navy 3D features stage, multi-column footer verified)
-
-## Done
-- Updated `LandingPage.jsx` and `landing.css`:
-  - Starting hero screen (`activeIndex === -1`) now renders on the warm light `var(--bg)` background with dark navy typography (`var(--ink-900)` / `var(--text)`) and `var(--accent)` Sign in button; scrolling into features `01..06` transitions smoothly to the dark navy (`var(--ink-900)`) coverflow stage unchanged.
-  - Added a multi-column website footer (`Navigation`, `Modules`, `Environment`, disclaimer, Sign in) below the Roles table.
-- Verified: `LandingPage.test.jsx` (4/4), `LoginPage.test.jsx` (15/15), `vite build` (`5.78s`, JS `1,345.59 kB` / `334.97 kB` gzip, CSS `35.56 kB` / `7.06 kB` gzip); `/login`, `router.jsx`, and API untouched.
-
-## Next exact action (file names)
-Await user review or `PUSH TO GITHUB` / `PUSH TO MAIN` command.
-
-## Files touched
-- `frontend/src/pages/LandingPage.jsx`, `frontend/src/features/landing/landing.css`, `docs/HANDOFF.md`
-
-## How to run tests
-- `cd backend; python -m pytest -q` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`
-
-## Known issues
-- 2 pre-existing Vitest failures from `main` (`PressureHeatmap.test.jsx`, `Intervention.test.jsx`).
+## Verification
+- `npx vitest run src/pages/__tests__/LandingPage.test.jsx src/pages/__tests__/ProfilePage.test.jsx src/pages/__tests__/LoginPage.test.jsx`: 3 files, 23 tests passed.
+- `npm run build`: succeeded (`dist/index.html`, `dist/assets/index-*.js`).

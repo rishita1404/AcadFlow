@@ -127,7 +127,7 @@ export default function LandingPage() {
           }
         }
       },
-      { threshold: 0.45 }
+      { threshold: 0, rootMargin: '-30% 0px -30% 0px' }
     );
 
     triggerRefs.current.forEach((el) => {
@@ -204,7 +204,43 @@ export default function LandingPage() {
                   <Link to="/login" className="landing-signin-btn">
                     Sign in
                   </Link>
-                  <span className="landing-scroll-cue">Scroll</span>
+                  <span className="landing-scroll-cue">Scroll to explore</span>
+                </div>
+              </div>
+
+              {/* Fresh Light Hero Workspace Panel (replaces coverflow deck on screen 1) */}
+              <div className={`landing-hero-panel ${activeIndex === -1 ? 'is-active' : 'is-hidden'}`} aria-hidden="true">
+                <div className="hero-panel-head">
+                  <span className="hero-panel-kicker">Term Overview · Autumn 2026</span>
+                  <span className="hero-panel-pill">3 Departments</span>
+                </div>
+                <div className="hero-panel-metrics">
+                  <div>
+                    <div className="hero-metric-label">Departments</div>
+                    <div className="hero-metric-val">CSE · ECE · ME</div>
+                  </div>
+                  <div>
+                    <div className="hero-metric-label">Timetable</div>
+                    <div className="hero-metric-val">Published v3</div>
+                  </div>
+                  <div>
+                    <div className="hero-metric-label">Threshold</div>
+                    <div className="hero-metric-val">75% + DL/ML</div>
+                  </div>
+                </div>
+                <div className="hero-panel-rows">
+                  <div className="hero-panel-row">
+                    <strong>Attendance Cushion Engine</strong>
+                    <span>Calculates reserve classes and approved DL/ML adjustments</span>
+                  </div>
+                  <div className="hero-panel-row">
+                    <strong>Department Circular Register</strong>
+                    <span>Sequential CSE/2026/NNN numbering with read counts</span>
+                  </div>
+                  <div className="hero-panel-row">
+                    <strong>Role-Scoped Workspaces</strong>
+                    <span>Dedicated views for Students, Faculty, Deans, and Admins</span>
+                  </div>
                 </div>
               </div>
 
@@ -321,47 +357,62 @@ export default function LandingPage() {
             </tbody>
           </table>
 
-          <footer className="landing-site-footer">
-            <div className="landing-footer-grid">
-              <div>
-                <div className="landing-footer-brand">AcadFlow</div>
-                <p className="landing-footer-tagline">
-                  Unified academic operations for attendance support, versioned timetables, scoped notices, leave workflows, and department circulars.
-                </p>
-              </div>
-              <div>
-                <div className="landing-footer-heading">Navigation</div>
-                <ul className="landing-footer-links">
-                  <li><a href="#features">Features</a></li>
-                  <li><a href="#roles">Roles</a></li>
-                  <li><Link to="/login">Sign in</Link></li>
-                </ul>
-              </div>
-              <div>
-                <div className="landing-footer-heading">Modules</div>
-                <ul className="landing-footer-links">
-                  <li><a href="#feature-01">Targeted Notices</a></li>
-                  <li><a href="#feature-02">Timetable &amp; Clashes</a></li>
-                  <li><a href="#feature-03">Attendance Cushion</a></li>
-                  <li><a href="#feature-05">Department Circulars</a></li>
-                </ul>
-              </div>
-              <div>
-                <div className="landing-footer-heading">Environment</div>
-                <ul className="landing-footer-links">
-                  <li>Local synthetic demo</li>
-                  <li>3 Departments: CSE, ECE, ME</li>
-                  <li>Role-scoped RBAC</li>
-                </ul>
+          <footer className="amazon-footer">
+            <button
+              type="button"
+              className="amazon-back-top"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
+              Back to top
+            </button>
+            <div className="amazon-footer-main">
+              <div className="amazon-footer-cols">
+                <div>
+                  <div className="amazon-footer-heading">Get to Know AcadFlow</div>
+                  <ul className="amazon-footer-links">
+                    <li><a href="#features">Platform Overview</a></li>
+                    <li><a href="#roles">Role Matrix</a></li>
+                    <li><Link to="/login">Sign in to Workspace</Link></li>
+                  </ul>
+                </div>
+                <div>
+                  <div className="amazon-footer-heading">Academic Modules</div>
+                  <ul className="amazon-footer-links">
+                    <li><a href="#feature-01">Targeted Notices</a></li>
+                    <li><a href="#feature-02">Timetable &amp; Clashes</a></li>
+                    <li><a href="#feature-03">Attendance Cushion</a></li>
+                    <li><a href="#feature-04">Leave &amp; Duty Leave</a></li>
+                  </ul>
+                </div>
+                <div>
+                  <div className="amazon-footer-heading">Governance &amp; Admin</div>
+                  <ul className="amazon-footer-links">
+                    <li><a href="#feature-05">Department Circulars</a></li>
+                    <li><a href="#feature-06">Admin Console</a></li>
+                    <li><span>Role-Scoped RBAC</span></li>
+                    <li><span>Immutable Audit Log</span></li>
+                  </ul>
+                </div>
+                <div>
+                  <div className="amazon-footer-heading">Environment</div>
+                  <ul className="amazon-footer-links">
+                    <li><span>Local Synthetic Demo</span></li>
+                    <li><span>Departments: CSE, ECE, ME</span></li>
+                    <li><span>Versioned Timetables</span></li>
+                  </ul>
+                </div>
               </div>
             </div>
-            <div className="landing-footer-bottom">
-              <p className="landing-disclaimer">
-                Course project, Full Stack AI Engineering. Demo data only. No real student records.
-              </p>
-              <Link to="/login" className="landing-signin-btn">
-                Sign in
-              </Link>
+            <div className="amazon-footer-bottom">
+              <div className="amazon-footer-bottom-inner">
+                <div className="amazon-footer-brand">AcadFlow</div>
+                <p className="landing-disclaimer">
+                  Course project, Full Stack AI Engineering. Demo data only. No real student records.
+                </p>
+                <Link to="/login" className="landing-signin-btn">
+                  Sign in
+                </Link>
+              </div>
             </div>
           </footer>
         </section>
