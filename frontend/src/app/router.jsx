@@ -6,6 +6,8 @@ import LandingPage from '../pages/LandingPage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import ForbiddenPage from '../pages/ForbiddenPage.jsx';
 import ProfilePage from '../pages/ProfilePage.jsx';
+import CircularsFeedPage from '../pages/CircularsFeedPage.jsx';
+import CircularRegisterPage from '../pages/CircularRegisterPage.jsx';
 
 // Student Pages
 import StudentHome from '../pages/student/StudentHome.jsx';
@@ -112,6 +114,15 @@ export default function AppRouter() {
         >
 
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="circulars" element={<CircularsFeedPage />} />
+          <Route
+            path="circulars/register"
+            element={
+              <RoleGuard allowedRoles={['coordinator', 'admin']}>
+                <CircularRegisterPage />
+              </RoleGuard>
+            }
+          />
 
           {/* Student Routes */}
           <Route

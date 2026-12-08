@@ -8,7 +8,7 @@ import {
   Home, CalendarDays, CalendarCheck2, ClipboardList, LayoutGrid, AlertTriangle,
   Megaphone, Bell, Settings, Users, BarChart2, BookOpen,
   HeartHandshake, ChevronsLeft, ChevronsRight, Menu, X, LogOut, TrendingUp,
-  ShieldCheck, CheckSquare, User, ChevronDown, Check,
+  ShieldCheck, CheckSquare, User, ChevronDown, Check, FileText,
 } from 'lucide-react';
 
 const SIDEBAR_STORAGE_KEY = 'acadflow_sidebar_collapsed';
@@ -22,6 +22,7 @@ const STUDENT_NAV = [
   { to: '/student/risk', icon: AlertTriangle, label: 'Risk Analysis', section: 'Academics' },
   { to: '/student/leave', icon: CalendarCheck2, label: 'My Leave', section: 'Updates & Leave' },
   { to: '/student/notices', icon: Megaphone, label: 'Notices', section: 'Updates & Leave' },
+  { to: '/circulars', icon: FileText, label: 'Circulars', section: 'Updates & Leave' },
   { to: '/student/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Updates & Leave' },
   { to: '/student/preferences', icon: Settings, label: 'Preferences', section: 'Account' },
 ];
@@ -35,6 +36,7 @@ const FACULTY_NAV = [
   { to: '/faculty/timetable', icon: LayoutGrid, label: 'My Timetable', section: 'Teaching' },
   { to: '/faculty/leave-inbox', icon: CalendarCheck2, label: 'Leave Inbox', section: 'Updates & Leave' },
   { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Updates & Leave' },
+  { to: '/circulars', icon: FileText, label: 'Circulars', section: 'Updates & Leave' },
   { to: '/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Updates & Leave' },
 ];
 
@@ -47,6 +49,7 @@ const COORDINATOR_NAV = [
   { to: '/coordinator/timetable', icon: LayoutGrid, label: 'Timetable', section: 'Operations' },
   { to: '/coordinator/condonation', icon: CheckSquare, label: 'Condonations', section: 'Operations' },
   { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Updates' },
+  { to: '/circulars/register', icon: FileText, label: 'Circular Register', section: 'Updates' },
   { to: '/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Updates' },
 ];
 
@@ -59,6 +62,7 @@ const ADMIN_NAV = [
   { to: '/admin/ml', icon: BarChart2, label: 'ML & Monitoring', section: 'Monitoring' },
   { to: '/admin/audit', icon: ShieldCheck, label: 'Audit Log', section: 'Monitoring' },
   { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Monitoring' },
+  { to: '/circulars/register', icon: FileText, label: 'Circular Register', section: 'Monitoring' },
   { to: '/notifications', icon: Bell, label: 'Notifications', badge: true, section: 'Monitoring' },
 ];
 

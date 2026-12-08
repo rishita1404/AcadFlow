@@ -67,6 +67,12 @@ class Action(str, Enum):
     PUBLISH_NOTICE = "publish_notice"
     MANAGE_NOTICES = "manage_notices"
 
+    # Official Circular actions
+    PUBLISH_CIRCULAR = "publish_circular"
+    EDIT_CIRCULAR = "edit_circular"
+    WITHDRAW_CIRCULAR = "withdraw_circular"
+    VIEW_CIRCULAR_REGISTER = "view_circular_register"
+
 
 # Base role capabilities mapping (Role -> Allowed Actions)
 ROLE_CAPABILITIES: Dict[str, Set[Action]] = {
@@ -161,6 +167,10 @@ ROLE_CAPABILITIES: Dict[str, Set[Action]] = {
         Action.VIEW_NOTICES,
         Action.PUBLISH_NOTICE,
         Action.MANAGE_NOTICES,
+        Action.PUBLISH_CIRCULAR,
+        Action.EDIT_CIRCULAR,
+        Action.WITHDRAW_CIRCULAR,
+        Action.VIEW_CIRCULAR_REGISTER,
     },
     Role.ADMIN.value: set(Action),  # Admin has full capabilities across all actions
 }
@@ -270,6 +280,22 @@ def can_access(user: Any, action: Action | str, resource: Any = None) -> bool:
                 return False
         if is_viewer is True:
             return True
+
+    if action in (
+        Action.PUBLISH_CIRCULAR,
+        Action.EDIT_CIRCULAR,
+        Action.WITHDRAW_CIRCULAR,
+        Action.VIEW_CIRCULAR_REGISTER,
+    ):
+        if user_role == Role.COORDINATOR.value:
+            if _get_val(resource, "is_all_departments"):
+                return False
+            user_dept_id = _get_val(user, "department_id")
+            target_depts = _get_val(resource, "target_department_ids")
+            if target_depts is not None:
+                if not user_dept_id or not target_depts or any(int(d) != int(user_dept_id) for d in target_depts):
+                    return False
+        return True
 
     # Phase 3: Interventions Visibility Rules
     if action == Action.CREATE_INTERVENTION:

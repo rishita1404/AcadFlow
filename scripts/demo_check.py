@@ -310,6 +310,34 @@ def main() -> int:
             f"dl_id={dl_lec_id} stu_dl={cs501_card.get('dl_counted')} men_dl={men_cs501.get('dl_counted')} cal_dl={has_dl_badge}",
         )
 
+        # ── 10. Department-wise Circular Flow ──────────────────────────────────
+        circ_title = f"CSE Exam Circular {datetime.now(timezone.utc).strftime('%H%M%S')}"
+        r_circ = client.post(
+            f"{BASE_URL}/circulars",
+            headers=hdr(dean_tok),
+            json={
+                "title": circ_title,
+                "body": "Official CSE department exam schedule.",
+                "category": "examination",
+                "priority": "important",
+                "recipient_type": "students",
+                "department_ids": [dean_me.get("department_id", 1)],
+                "effective_date": date.today().isoformat(),
+            },
+        )
+        circ_id = r_circ.json().get("id") if r_circ.status_code == 201 else None
+        cse_feed = client.get(f"{BASE_URL}/circulars/feed", headers=hdr(stu_tok)).json()
+        ece_feed = client.get(f"{BASE_URL}/circulars/feed", headers=hdr(ece_stu_tok)).json()
+        cse_sees_circ = any(x["id"] == circ_id for x in cse_feed)
+        ece_hidden_circ = all(x["id"] != circ_id for x in ece_feed)
+        ece_403_circ = client.get(f"{BASE_URL}/circulars/{circ_id}", headers=hdr(ece_stu_tok)).status_code == 403 if circ_id else False
+
+        record(
+            "10. Department-wise circular -> CSE student sees, ECE student hidden/403",
+            bool(circ_id and cse_sees_circ and ece_hidden_circ and ece_403_circ),
+            f"id={circ_id} cse={cse_sees_circ} ece_hidden={ece_hidden_circ} ece_403={ece_403_circ}",
+        )
+
     passed = sum(1 for _, ok, _ in results if ok)
     total = len(results)
     print(f"\nSummary: {passed}/{total} checks passed.")

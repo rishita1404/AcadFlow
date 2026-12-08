@@ -6,6 +6,12 @@ from app.models.attendance import (
     ClassSessionModel,
 )
 from app.models.audit import AuditLogModel
+from app.models.circular import (
+    CircularDepartmentModel,
+    CircularModel,
+    CircularRecipientModel,
+    CircularRevisionModel,
+)
 from app.models.course import CourseModel, CourseStaffModel, HolidayModel, SemesterModel
 from app.models.enrollment import EnrolmentModel
 from app.models.intervention import InterventionModel
@@ -56,6 +62,10 @@ __all__ = [
     "RiskConfigModel",
     "RiskSnapshotModel",
     "AuditLogModel",
+    "CircularModel",
+    "CircularDepartmentModel",
+    "CircularRecipientModel",
+    "CircularRevisionModel",
     "NotificationModel",
     "StudentHolidayModel",
     "RoomModel",

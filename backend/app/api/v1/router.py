@@ -5,6 +5,7 @@ from app.api.v1.endpoints import (
     assignments,
     attendance,
     auth,
+    circulars,
     condonation,
     coordinator,
     courses,
@@ -52,3 +53,4 @@ api_router.include_router(
 api_router.include_router(admin.router, prefix="/admin", tags=["Admin"])
 api_router.include_router(timetable.router, prefix="/timetable", tags=["Timetable"])
 api_router.include_router(notices.router, prefix="/notices", tags=["Notices"])
+api_router.include_router(circulars.router, prefix="/circulars", tags=["Circulars"])

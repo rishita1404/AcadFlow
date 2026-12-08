@@ -159,11 +159,11 @@ def seed_all(session=None, engine=None) -> dict:
         )
         counts["organizations"] += 1
 
-        # ── Departments ──────────────────────────────────────────────────────
+        # ── Departments (3 total: CSE, ECE, ME) ─────────────────────────────
         depts_data = [
             ("CSE", "Computer Science & Engineering"),
             ("ECE", "Electronics & Communication Engineering"),
-            ("AIDS", "Artificial Intelligence & Data Science"),
+            ("ME", "Mechanical Engineering"),
         ]
         dept_map: dict[str, DepartmentModel] = {}
         for code, name in depts_data:
@@ -244,13 +244,20 @@ def seed_all(session=None, engine=None) -> dict:
         core_student.section = "A"
         counts["students"] += 1
 
-        # Classmate in Section A, Student in Section B, and Scope-Proof ECE Dept accounts
+        # Classmate in Section A, Student in Section B, and ECE / ME Dept accounts
         extra_accounts = [
-            ("Ananya Verma",   "classmate@acadflow.edu",    "student",     primary_dept.id, "24CSE002", "2024", "A"),
-            ("Kabir Malhotra", "student_secb@acadflow.edu", "student",     primary_dept.id, "24CSE099", "2024", "B"),
-            ("Prof. ECE Dean", "dean_ece@acadflow.edu",     "coordinator", dept_map["ECE"].id, None, None, None),
-            ("Dr. ECE Faculty","faculty_ece@acadflow.edu",  "faculty",     dept_map["ECE"].id, None, None, None),
-            ("Esha ECE",       "student_ece@acadflow.edu",  "student",     dept_map["ECE"].id, "24ECE001", "2024", "A"),
+            ("Ananya Verma",       "classmate@acadflow.edu",    "student",     primary_dept.id, "24CSE002", "2024", "A"),
+            ("Kabir Malhotra",     "student_secb@acadflow.edu", "student",     primary_dept.id, "24CSE099", "2024", "B"),
+            ("Prof. ECE Dean",     "dean_ece@acadflow.edu",     "coordinator", dept_map["ECE"].id, None, None, None),
+            ("Dr. ECE Faculty",    "faculty_ece@acadflow.edu",  "faculty",     dept_map["ECE"].id, None, None, None),
+            ("Prof. ECE Mentor",   "mentor_ece@acadflow.edu",   "faculty",     dept_map["ECE"].id, None, None, None),
+            ("Dr. ECE Coord",      "coord_ece@acadflow.edu",    "faculty",     dept_map["ECE"].id, None, None, None),
+            ("Esha ECE",           "student_ece@acadflow.edu",  "student",     dept_map["ECE"].id, "24ECE001", "2024", "A"),
+            ("Prof. ME Dean",      "dean_me@acadflow.edu",      "coordinator", dept_map["ME"].id,  None, None, None),
+            ("Dr. ME Faculty",     "faculty_me@acadflow.edu",   "faculty",     dept_map["ME"].id,  None, None, None),
+            ("Prof. ME Mentor",    "mentor_me@acadflow.edu",    "faculty",     dept_map["ME"].id,  None, None, None),
+            ("Dr. ME Coord",       "coord_me@acadflow.edu",     "faculty",     dept_map["ME"].id,  None, None, None),
+            ("Mohan ME",           "student_me@acadflow.edu",   "student",     dept_map["ME"].id,  "24ME001",  "2024", "A"),
         ]
         extra_users: dict[str, UserModel] = {}
         for name, email, role, dept_id, roll, batch, sec in extra_accounts:
@@ -277,7 +284,7 @@ def seed_all(session=None, engine=None) -> dict:
                 st.section = sec
                 counts["students"] += 1
 
-        # Dean assignment (CSE + ECE)
+        # Dean assignment (CSE + ECE + ME)
         _get_or_create(
             _session, DeanAssignmentModel,
             {"user_id": core_users["coordinator@acadflow.edu"].id, "department_id": primary_dept.id}
@@ -286,18 +293,25 @@ def seed_all(session=None, engine=None) -> dict:
             _session, DeanAssignmentModel,
             {"user_id": extra_users["dean_ece@acadflow.edu"].id, "department_id": dept_map["ECE"].id}
         )
-        counts["dean_assignments"] += 2
+        _get_or_create(
+            _session, DeanAssignmentModel,
+            {"user_id": extra_users["dean_me@acadflow.edu"].id, "department_id": dept_map["ME"].id}
+        )
+        counts["dean_assignments"] += 3
 
-        # ── 8 Courses (5 CSE + 2 AIDS + 1 ECE) ───────────────────────────────
+        # ── 11 Courses (5 CSE + 3 ECE + 3 ME) ────────────────────────────────
         courses_def = [
             ("CS501", "Data Structures & Algorithms", primary_dept.id, 60),
             ("CS502", "Operating Systems", primary_dept.id, 45),
-            ("AI501", "Machine Learning Systems", dept_map["AIDS"].id, 45),
-            ("EC501", "Digital Signal Processing", dept_map["ECE"].id, 45),
             ("CS503", "Database Management Systems", primary_dept.id, 50),
             ("CS504", "Computer Networks", primary_dept.id, 45),
             ("CS505", "Software Engineering", primary_dept.id, 40),
-            ("AI502", "Cloud Architecture & DevOps", dept_map["AIDS"].id, 40),
+            ("EC501", "Digital Signal Processing", dept_map["ECE"].id, 45),
+            ("EC502", "VLSI Design", dept_map["ECE"].id, 45),
+            ("EC503", "Embedded Systems", dept_map["ECE"].id, 40),
+            ("ME501", "Thermodynamics", dept_map["ME"].id, 45),
+            ("ME502", "Fluid Mechanics", dept_map["ME"].id, 45),
+            ("ME503", "Machine Design", dept_map["ME"].id, 40),
         ]
         courses_map: dict[str, CourseModel] = {}
         for code, name, dept_id, total_classes in courses_def:
@@ -342,13 +356,39 @@ def seed_all(session=None, engine=None) -> dict:
             {"course_id": courses_map["EC501"].id, "user_id": extra_users["faculty_ece@acadflow.edu"].id},
             {"role": "instructor"},
         )
-        counts["course_staff"] += 7
+        _get_or_create(
+            _session, CourseStaffModel,
+            {"course_id": courses_map["EC502"].id, "user_id": extra_users["mentor_ece@acadflow.edu"].id},
+            {"role": "instructor"},
+        )
+        _get_or_create(
+            _session, CourseStaffModel,
+            {"course_id": courses_map["EC503"].id, "user_id": extra_users["coord_ece@acadflow.edu"].id},
+            {"role": "course_coordinator"},
+        )
+        _get_or_create(
+            _session, CourseStaffModel,
+            {"course_id": courses_map["ME501"].id, "user_id": extra_users["faculty_me@acadflow.edu"].id},
+            {"role": "instructor"},
+        )
+        _get_or_create(
+            _session, CourseStaffModel,
+            {"course_id": courses_map["ME502"].id, "user_id": extra_users["mentor_me@acadflow.edu"].id},
+            {"role": "instructor"},
+        )
+        _get_or_create(
+            _session, CourseStaffModel,
+            {"course_id": courses_map["ME503"].id, "user_id": extra_users["coord_me@acadflow.edu"].id},
+            {"role": "course_coordinator"},
+        )
+        counts["course_staff"] += 12
 
-        # Enrol core student, classmate, secB student, and ECE student
+        # Enrol core student, classmate, secB student, ECE student, and ME student
         core_stu_id = core_users["student@acadflow.edu"].id
         classmate_id = extra_users["classmate@acadflow.edu"].id
         secb_id = extra_users["student_secb@acadflow.edu"].id
         ece_stu_id = extra_users["student_ece@acadflow.edu"].id
+        me_stu_id = extra_users["student_me@acadflow.edu"].id
 
         for sid in (core_stu_id, classmate_id):
             for ccode in ("CS501", "CS502", "CS503", "CS504", "CS505"):
@@ -367,10 +407,25 @@ def seed_all(session=None, engine=None) -> dict:
             {"student_id": secb_id, "course_id": cs501.id},
             {"enrolled_on": date(2026, 7, 15)},
         )
+        for ccode in ("EC501", "EC502", "EC503"):
+            _get_or_create(
+                _session, EnrolmentModel,
+                {"student_id": ece_stu_id, "course_id": courses_map[ccode].id},
+                {"enrolled_on": date(2026, 7, 15)},
+            )
         _get_or_create(
-            _session, EnrolmentModel,
-            {"student_id": ece_stu_id, "course_id": courses_map["EC501"].id},
-            {"enrolled_on": date(2026, 7, 15)},
+            _session, MentorAssignmentModel,
+            {"mentor_id": extra_users["mentor_ece@acadflow.edu"].id, "student_id": ece_stu_id},
+        )
+        for ccode in ("ME501", "ME502", "ME503"):
+            _get_or_create(
+                _session, EnrolmentModel,
+                {"student_id": me_stu_id, "course_id": courses_map[ccode].id},
+                {"enrolled_on": date(2026, 7, 15)},
+            )
+        _get_or_create(
+            _session, MentorAssignmentModel,
+            {"mentor_id": extra_users["mentor_me@acadflow.edu"].id, "student_id": me_stu_id},
         )
 
         # ── Appendix A Reference Students ────────────────────────────────────
@@ -510,9 +565,7 @@ def seed_all(session=None, engine=None) -> dict:
                 _session.add(sub)
                 counts["submissions"] += 1
 
-        # ── 20 Total Students: Seed additional synthetic students ────────
-        # Batches: 2026 (first year / 5th sem), 2025, 2024
-        # Departments: CSE, ECE, AIDS
+        # ── ~40 Students per department (CSE, ECE, ME) across Sections A & B ──
         first_names = [
             "Aarav", "Aditi", "Akash", "Ananya", "Arjun", "Bhavna", "Chirag", "Deepika",
             "Eshaan", "Gauri", "Harsh", "Ishita", "Jay", "Kavya", "Manish", "Neha",
@@ -523,52 +576,67 @@ def seed_all(session=None, engine=None) -> dict:
             "Malhotra", "Mehta", "Patel", "Rao", "Reddy", "Saxena", "Sen", "Verma"
         ]
 
-        existing_students_count = _session.scalar(select(func.count(StudentModel.user_id))) or 0
-        students_needed = max(0, 20 - existing_students_count)
+        dept_course_codes = {
+            "CSE": ["CS501", "CS502", "CS503"],
+            "ECE": ["EC501", "EC502", "EC503"],
+            "ME": ["ME501", "ME502", "ME503"],
+        }
+        dept_mentor_ids = {
+            "CSE": core_users["mentor@acadflow.edu"].id,
+            "ECE": extra_users["mentor_ece@acadflow.edu"].id,
+            "ME": extra_users["mentor_me@acadflow.edu"].id,
+        }
+        batches = ["2026", "2025", "2024"]
 
-        if students_needed > 0:
-            dept_keys = ["CSE", "ECE", "AIDS"]
-            batches = ["2026", "2025", "2024"]
-
-            new_users = []
-            new_students = []
-            new_enrolments = []
-
-            for i in range(1, students_needed + 1):
-                idx = existing_students_count + i
-                d_key = dept_keys[i % len(dept_keys)]
-                dept_obj = dept_map[d_key]
-                batch_val = batches[i % len(batches)]
-                fn = first_names[i % len(first_names)]
-                ln = last_names[(i * 3) % len(last_names)]
-                s_name = f"{fn} {ln}"
-                s_email = f"student_{idx:03d}@acadflow.edu"
-                s_roll = f"{batch_val[-2:]}{d_key}{idx:04d}"
-
-                u = UserModel(
-                    name=s_name,
-                    email=s_email,
-                    password_hash=shared_password_hash,
-                    role="student",
-                    department_id=dept_obj.id,
-                    organization_id=org.id,
+        for d_idx, d_key in enumerate(("CSE", "ECE", "ME")):
+            dept_obj = dept_map[d_key]
+            existing_in_dept = _session.scalar(
+                select(func.count(UserModel.id)).where(
+                    UserModel.department_id == dept_obj.id,
+                    UserModel.role == "student",
                 )
-                _session.add(u)
-                _session.flush()
+            ) or 0
+            needed = max(0, 40 - existing_in_dept)
+            for i in range(1, needed + 1):
+                seq = existing_in_dept + i
+                sec = "A" if seq % 2 == 1 else "B"
+                batch_val = batches[seq % len(batches)]
+                fn = first_names[(seq + d_idx * 5) % len(first_names)]
+                ln = last_names[(seq * 3 + d_idx) % len(last_names)]
+                s_email = f"{d_key.lower()}_stu_{seq:03d}@acadflow.edu"
+                s_roll = f"{batch_val[-2:]}{d_key}{seq:03d}"
 
-                st = StudentModel(
-                    user_id=u.id,
-                    roll_no=s_roll,
-                    batch=batch_val,
+                u = _get_or_create(
+                    _session,
+                    UserModel,
+                    {"email": s_email},
+                    {
+                        "name": f"{fn} {ln}",
+                        "password_hash": shared_password_hash,
+                        "role": "student",
+                        "department_id": dept_obj.id,
+                        "organization_id": org.id,
+                    },
                 )
-                _session.add(st)
-                _session.flush()
-
-                # Enrol in CS501 and another departmental course
-                _session.add(EnrolmentModel(student_id=u.id, course_id=cs501.id, enrolled_on=semester_start))
-                dept_course = courses_map["AI501"] if d_key == "AIDS" else (courses_map["EC501"] if d_key == "ECE" else courses_map["CS502"])
-                _session.add(EnrolmentModel(student_id=u.id, course_id=dept_course.id, enrolled_on=semester_start))
-
+                st = _get_or_create(
+                    _session,
+                    StudentModel,
+                    {"user_id": u.id},
+                    {"roll_no": s_roll, "batch": batch_val, "section": sec},
+                )
+                st.section = sec
+                for cc in dept_course_codes[d_key]:
+                    _get_or_create(
+                        _session,
+                        EnrolmentModel,
+                        {"student_id": u.id, "course_id": courses_map[cc].id},
+                        {"enrolled_on": semester_start},
+                    )
+                _get_or_create(
+                    _session,
+                    MentorAssignmentModel,
+                    {"mentor_id": dept_mentor_ids[d_key], "student_id": u.id},
+                )
                 counts["users"] += 1
                 counts["students"] += 1
 
@@ -767,6 +835,99 @@ def seed_all(session=None, engine=None) -> dict:
                     if not existing_slot.end_time:
                         existing_slot.end_time = e_time
 
+            # Published timetables, period configs, and rooms for ECE and ME
+            dept_tt_specs = [
+                (
+                    "ECE",
+                    extra_users["dean_ece@acadflow.edu"].id,
+                    [("ECE Room 301", 60, "classroom"), ("ECE Lab 302", 30, "lab")],
+                    [
+                        ("EC501", extra_users["faculty_ece@acadflow.edu"].id, "ECE Room 301", 0, "P1", "A", "lecture", "09:00", "10:00"),
+                        ("EC502", extra_users["mentor_ece@acadflow.edu"].id, "ECE Room 301", 1, "P2", "A", "lecture", "10:00", "11:00"),
+                        ("EC503", extra_users["coord_ece@acadflow.edu"].id, "ECE Lab 302", 2, "P3", "B", "lab", "11:15", "12:15"),
+                    ],
+                ),
+                (
+                    "ME",
+                    extra_users["dean_me@acadflow.edu"].id,
+                    [("ME Room 401", 60, "classroom"), ("ME Workshop 402", 35, "lab")],
+                    [
+                        ("ME501", extra_users["faculty_me@acadflow.edu"].id, "ME Room 401", 0, "P1", "A", "lecture", "09:00", "10:00"),
+                        ("ME502", extra_users["mentor_me@acadflow.edu"].id, "ME Room 401", 1, "P2", "A", "lecture", "10:00", "11:00"),
+                        ("ME503", extra_users["coord_me@acadflow.edu"].id, "ME Workshop 402", 2, "P3", "B", "lab", "11:15", "12:15"),
+                    ],
+                ),
+            ]
+            for d_code, dean_uid, d_rooms, d_slots in dept_tt_specs:
+                d_obj = dept_map[d_code]
+                d_room_map = {}
+                for rname, cap, rtype in d_rooms:
+                    rm = _get_or_create(
+                        _session, RoomModel,
+                        {"name": rname},
+                        {"capacity": cap, "room_type": rtype, "department_id": d_obj.id},
+                    )
+                    d_room_map[rname] = rm
+                d_tv = _session.scalar(
+                    select(TimetableVersionModel).where(
+                        TimetableVersionModel.department_id == d_obj.id,
+                        TimetableVersionModel.semester_id == sem.id,
+                        TimetableVersionModel.status == "published",
+                    )
+                )
+                if d_tv is None:
+                    d_tv = TimetableVersionModel(
+                        department_id=d_obj.id,
+                        semester_id=sem.id,
+                        name=f"{d_code} Autumn 2026 Production",
+                        status="published",
+                        effective_from=str(semester_start),
+                        created_by=dean_uid,
+                        published_at=str(datetime.now(timezone.utc)),
+                        is_published_with_conflicts=False,
+                        conflicts_json="[]",
+                    )
+                    _session.add(d_tv)
+                    _session.flush()
+                for p_day, s_time, e_time, label, is_brk in PERIODS:
+                    if not _session.scalar(
+                        select(PeriodConfigModel.id).where(
+                            PeriodConfigModel.version_id == d_tv.id,
+                            PeriodConfigModel.day == p_day,
+                            PeriodConfigModel.label == label,
+                        )
+                    ):
+                        _session.add(PeriodConfigModel(
+                            version_id=d_tv.id,
+                            day=p_day,
+                            start_time=s_time,
+                            end_time=e_time,
+                            label=label,
+                            is_break=is_brk,
+                        ))
+                for ccode, tid, rname, day, period, sec, kind, s_time, e_time in d_slots:
+                    if not _session.scalar(
+                        select(TimetableSlotModel.id).where(
+                            TimetableSlotModel.version_id == d_tv.id,
+                            TimetableSlotModel.course_id == courses_map[ccode].id,
+                            TimetableSlotModel.day == day,
+                            TimetableSlotModel.period_label == period,
+                            TimetableSlotModel.section == sec,
+                        )
+                    ):
+                        _session.add(TimetableSlotModel(
+                            version_id=d_tv.id,
+                            course_id=courses_map[ccode].id,
+                            section=sec,
+                            teacher_id=tid,
+                            room_id=d_room_map[rname].id,
+                            day=day,
+                            period_label=period,
+                            kind=kind,
+                            start_time=s_time,
+                            end_time=e_time,
+                        ))
+
             # Slots for draft version
             if draft_tv:
                 draft_slots_def = [
@@ -939,13 +1100,7 @@ def seed_all(session=None, engine=None) -> dict:
         except Exception as ph8_err:
             print(f"[WARN] Phase 8 seed skipped: {ph8_err}")
 
-        # ── Phase 9: AI-ML Department, Faculty, Subjects & Sections ──────────
-        try:
-            from scripts.seed_aiml_department import seed_aiml
-            aiml_counts = seed_aiml(session=_session, engine=engine)
-            counts.update({f"aiml_{k}": v for k, v in aiml_counts.items()})
-        except Exception as aiml_err:
-            print(f"[WARN] AIML seed notice: {aiml_err}")
+        # Phase 9 skipped to keep strictly 3 departments (CSE, ECE, ME).
 
         # ── Phase 2: Synthetic Leave Requests & Condonation Requests ─────────
         try:

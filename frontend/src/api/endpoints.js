@@ -327,4 +327,17 @@ export const departmentApi = {
     }),
 };
 
+// Official Department-wise Circulars
+export const circularsApi = {
+  getMeta: () => apiClient.get('/circulars/meta'),
+  preview: (payload) => apiClient.post('/circulars/preview', payload),
+  create: (payload) => apiClient.post('/circulars', payload),
+  getFeed: (params = {}) => apiClient.get('/circulars/feed', { params }),
+  getRegister: (params = {}) => apiClient.get('/circulars/register', { params }),
+  getDetail: (id) => apiClient.get(`/circulars/${id}`),
+  markRead: (id) => apiClient.post(`/circulars/${id}/read`),
+  update: (id, payload) => apiClient.patch(`/circulars/${id}`, payload),
+  withdraw: (id) => apiClient.post(`/circulars/${id}/withdraw`),
+};
+
 
