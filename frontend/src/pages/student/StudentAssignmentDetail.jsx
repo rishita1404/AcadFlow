@@ -75,6 +75,10 @@ export default function StudentAssignmentDetail() {
   }
 
   const isClosed = assignment?.is_active === false;
+  const hasSubmitted = submissions.some((s) => s.status && s.status !== 'missed');
+  const displaySubmissions = hasSubmitted
+    ? submissions.filter((s) => s.status !== 'missed')
+    : submissions;
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', color: 'var(--text)' }}>
@@ -93,16 +97,21 @@ export default function StudentAssignmentDetail() {
             </div>
           </div>
 
-          <div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {hasSubmitted && (
+              <span style={{ background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
+                Submitted
+              </span>
+            )}
             {isClosed ? (
               <span style={{ background: 'var(--crit-bg)', color: 'var(--crit-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
                 Submissions Closed
               </span>
-            ) : (
+            ) : !hasSubmitted ? (
               <span style={{ background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700 }}>
                 Submissions Open
               </span>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -249,7 +258,7 @@ export default function StudentAssignmentDetail() {
         <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 12 }}>
           Submission Version History
         </h3>
-        {submissions.length === 0 ? (
+        {displaySubmissions.length === 0 ? (
           <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: 12 }}>
             No submissions recorded yet.
           </div>
@@ -264,7 +273,7 @@ export default function StudentAssignmentDetail() {
               </tr>
             </thead>
             <tbody>
-              {[...submissions]
+              {[...displaySubmissions]
                 .sort((a, b) => {
                   const ta = a.submitted_at ? new Date(a.submitted_at).getTime() : 0;
                   const tb = b.submitted_at ? new Date(b.submitted_at).getTime() : 0;

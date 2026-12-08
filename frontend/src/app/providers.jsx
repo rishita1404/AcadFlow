@@ -26,10 +26,10 @@ function QueryCacheSync() {
 
   useEffect(() => {
     const nextId = user?.id ?? null;
-    if (prevIdRef.current !== nextId) {
-      prevIdRef.current = nextId;
+    if (prevIdRef.current !== null && prevIdRef.current !== nextId) {
       queryClient.clear();
     }
+    prevIdRef.current = nextId;
   }, [user?.id]);
 
   return null;

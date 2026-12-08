@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BookOpen } from 'lucide-react';
 import { FEATURE_CARDS } from '../features/landing/LandingCards.jsx';
 import '../features/landing/landing.css';
 
@@ -137,7 +138,7 @@ export default function LandingPage() {
           }
         }
       },
-      { threshold: 0, rootMargin: '-40% 0px -40% 0px' }
+      { threshold: 0, rootMargin: '-25% 0px -25% 0px' }
     );
 
     triggerRefs.current.forEach((el) => {
@@ -163,8 +164,11 @@ export default function LandingPage() {
 
       <header className="landing-header">
         <div className="landing-header-inner">
-          <Link to="/" className="landing-logo">
-            AcadFlow
+          <Link to="/" className="landing-logo" aria-label="AcadFlow Home">
+            <span className="landing-logo-icon" aria-hidden="true">
+              <BookOpen size={20} strokeWidth={2.2} />
+            </span>
+            <span>AcadFlow</span>
           </Link>
           <nav className="landing-nav" aria-label="Landing navigation">
             <a href="#features" className="landing-nav-link">Features</a>

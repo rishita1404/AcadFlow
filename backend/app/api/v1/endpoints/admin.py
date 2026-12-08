@@ -641,6 +641,24 @@ def list_audit_logs(
         query = query.where(AuditLogModel.entity == entity)
     query = query.order_by(AuditLogModel.created_at.desc()).limit(limit)
     logs = db.scalars(query).all()
+    if not logs:
+        from app.core.audit import audit_logger
+        mem_events = list(reversed(audit_logger.get_recent_events(limit=limit)))
+        if entity:
+            mem_events = [e for e in mem_events if e.get("target_type") == entity]
+        return [
+            {
+                "id": idx + 1,
+                "entity": e.get("target_type") or "system",
+                "entity_id": str(e.get("target_id") or "—"),
+                "action": e.get("action") or "event",
+                "old_value": None,
+                "new_value": str(e.get("metadata") or "") or None,
+                "actor_id": e.get("actor_id"),
+                "created_at": e.get("timestamp") or datetime.now(timezone.utc).isoformat(),
+            }
+            for idx, e in enumerate(mem_events)
+        ]
     return [AuditLogOut.model_validate(log) for log in logs]
 
 

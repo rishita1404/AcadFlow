@@ -111,6 +111,32 @@ function CategoryPill({ type }) {
   );
 }
 
+function parseDutyDetails(req) {
+  if (req?.type !== 'duty') return null;
+  const parts = String(req.reason || '').split(' — ').map((s) => s.trim()).filter(Boolean);
+  let eventName = req.event_name || '';
+  let clubOrg = req.club_org || '';
+  let dutyDetail = req.duty_detail || '';
+  const notes = [];
+  for (const part of parts) {
+    if (part.startsWith('Duty:')) {
+      if (!dutyDetail) dutyDetail = part.replace(/^Duty:\s*/i, '').trim();
+    } else if (!eventName) {
+      eventName = part;
+    } else if (!clubOrg && parts.length >= 3) {
+      clubOrg = part;
+    } else {
+      notes.push(part);
+    }
+  }
+  return {
+    eventName: eventName || 'Duty / Event Leave',
+    clubOrg: clubOrg || null,
+    dutyDetail: dutyDetail || null,
+    notes: notes.join(' · ') || null,
+  };
+}
+
 // ── Tab pill ─────────────────────────────────────────────────────────────────
 const TAB_OPTIONS = [
   { key: 'pending',  label: 'Pending',  icon: <Clock size={13} /> },
@@ -401,8 +427,22 @@ export default function FacultyLeaveInbox() {
                       </span>
                     </div>
                     <div>
-                      <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)', marginBottom: 4 }}>Reason</p>
-                      <span style={{ fontSize: 13, color: 'var(--text)' }}>{req.reason}</span>
+                      <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)', marginBottom: 4 }}>
+                        {req.type === 'duty' ? 'Duty Leave Details' : 'Reason'}
+                      </p>
+                      {req.type === 'duty' ? (() => {
+                        const dl = parseDutyDetails(req);
+                        return (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 13, color: 'var(--text)' }}>
+                            <span><strong style={{ color: 'var(--ink-900)' }}>Event:</strong> {dl.eventName}</span>
+                            {dl.clubOrg && <span><strong style={{ color: 'var(--ink-900)' }}>Organizer:</strong> {dl.clubOrg}</span>}
+                            {dl.dutyDetail && <span><strong style={{ color: 'var(--ink-900)' }}>Duty:</strong> {dl.dutyDetail}</span>}
+                            {dl.notes && <span><strong style={{ color: 'var(--ink-900)' }}>Notes:</strong> {dl.notes}</span>}
+                          </div>
+                        );
+                      })() : (
+                        <span style={{ fontSize: 13, color: 'var(--text)' }}>{req.reason}</span>
+                      )}
                     </div>
                   </div>
 

@@ -32,7 +32,6 @@ const FACULTY_NAV = [
   { to: '/faculty/attendance', icon: CheckSquare, label: 'Mark Attendance', section: 'Teaching' },
   { to: '/faculty/students', icon: Users, label: 'Assigned Students', section: 'Teaching' },
   { to: '/faculty/mentees', icon: HeartHandshake, label: 'Mentees', dutyGate: 'mentor', section: 'Teaching' },
-  { to: '/faculty/sections', icon: Users, label: 'Sections', dutyGate: 'course_coordinator', section: 'Teaching' },
   { to: '/faculty/timetable', icon: LayoutGrid, label: 'My Timetable', section: 'Teaching' },
   { to: '/faculty/leave-inbox', icon: CalendarCheck2, label: 'Leave Inbox', section: 'Updates & Leave' },
   { to: '/notices', icon: Megaphone, label: 'Notices', section: 'Updates & Leave' },
@@ -203,14 +202,6 @@ export default function AppShell() {
   const navGroups = groupNavItems(navItems);
 
   const qc = useQueryClient();
-  const prevUserIdRef = useRef(user?.id);
-
-  useEffect(() => {
-    if (prevUserIdRef.current !== user?.id) {
-      qc.clear();
-      prevUserIdRef.current = user?.id;
-    }
-  }, [user?.id, qc]);
 
   const { data: unread = 0 } = useQuery({
     queryKey: ['unread-count', user?.id],

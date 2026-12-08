@@ -6,10 +6,14 @@ debounced deadline extraction with opt-in, unread tracking, and correction notic
 """
 
 import json
+import os
+import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
@@ -532,6 +536,43 @@ def extract_notice_dates(payload: ExtractDatesRequest):
         "timezone": "Asia/Kolkata",
         "candidates": candidates,
     }
+
+
+NOTICE_UPLOAD_DIR = Path("uploads/notices")
+
+
+@router.post("/upload", summary="Optional PDF attachment upload for notices")
+async def upload_notice_pdf(
+    file: UploadFile = File(...),
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+):
+    sender_role = current_user.get("role", "faculty") if current_user else "faculty"
+    if sender_role == Role.STUDENT.value:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "PERM_403", "message": "Students cannot upload notice attachments"},
+        )
+    filename = file.filename or "attachment.pdf"
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files (.pdf) are supported.")
+    data = await file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="PDF file must be 5 MB or smaller.")
+
+    NOTICE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    safe_base = "".join(ch for ch in Path(filename).stem if ch.isalnum() or ch in ("-", "_"))[:40] or "notice"
+    stored_name = f"{uuid.uuid4().hex[:10]}_{safe_base}.pdf"
+    (NOTICE_UPLOAD_DIR / stored_name).write_bytes(data)
+    return {"url": f"/api/v1/notices/files/{stored_name}", "filename": filename}
+
+
+@router.get("/files/{filename}", summary="Serve uploaded notice PDF attachment")
+def get_notice_pdf(filename: str):
+    safe_name = Path(filename).name
+    target = NOTICE_UPLOAD_DIR / safe_name
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Attachment not found.")
+    return FileResponse(path=target, media_type="application/pdf", filename=safe_name)
 
 
 @router.post("", status_code=201, summary="Publish new notice with targeted audience")

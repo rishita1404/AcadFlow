@@ -198,6 +198,13 @@ export const noticeApi = {
   getRecentAudiences: () => apiClient.get('/notices/recent-audiences'),
   sendCorrection: (id, payload) => apiClient.post(`/notices/${id}/correction`, payload),
   getUnread: (id) => apiClient.get(`/notices/${id}/unread`),
+  uploadAttachment: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiClient.post('/notices/upload', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 };
 
 // Faculty

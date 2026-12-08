@@ -34,6 +34,9 @@ export default function ComposeNotice() {
   const [category, setCategory] = useState('circular');
   const [priority, setPriority] = useState('normal'); // 'normal' | 'important'
   const [linkUrl, setLinkUrl] = useState('');
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [pdfName, setPdfName] = useState('');
+  const [pdfError, setPdfError] = useState('');
   const [deadlines, setDeadlines] = useState([]);
   const [addToDeadlines, setAddToDeadlines] = useState(false);
   const [manualLabel, setManualLabel] = useState('');
@@ -420,24 +423,88 @@ export default function ComposeNotice() {
             </p>
           </div>
 
-          {/* Optional Link (Links only, no file uploads) */}
+          {/* Optional Link or PDF Upload (not compulsory) */}
           <div style={{ marginBottom: 24 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              <LinkIcon size={14} /> Optional Link (Google Form, External Resource)
+              <LinkIcon size={14} /> Optional Link or PDF Attachment (Not Compulsory)
             </label>
-            <input
-              type="url"
-              value={linkUrl}
-              onChange={e => setLinkUrl(e.target.value)}
-              placeholder="https://forms.google.com/... or https://..."
-              style={{
-                width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-input)',
-                border: '1px solid var(--border)', fontSize: 14, background: 'var(--surface)', color: 'var(--ink-900)',
-              }}
-            />
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Links only; file uploads are not supported.
-            </span>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={e => {
+                  setLinkUrl(e.target.value);
+                  setPdfName('');
+                  setPdfError('');
+                }}
+                placeholder="https://forms.google.com/... or upload an optional PDF"
+                style={{
+                  flex: '1 1 320px', padding: '10px 14px', borderRadius: 'var(--radius-input)',
+                  border: '1px solid var(--border)', fontSize: 14, background: 'var(--surface)', color: 'var(--ink-900)',
+                }}
+              />
+              <label
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: 'var(--radius-input)',
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg)',
+                  color: 'var(--ink-900)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: uploadingPdf ? 'wait' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <FileText size={14} />
+                {uploadingPdf ? 'Uploading PDF…' : 'Upload PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={uploadingPdf}
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setPdfError('');
+                    setUploadingPdf(true);
+                    try {
+                      const res = await noticeApi.uploadAttachment(file);
+                      setLinkUrl(res.data.url);
+                      setPdfName(res.data.filename || file.name);
+                    } catch (err) {
+                      setPdfError(err?.response?.data?.detail || 'Failed to upload PDF.');
+                    } finally {
+                      setUploadingPdf(false);
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </label>
+              {pdfName && (
+                <button
+                  type="button"
+                  onClick={() => { setLinkUrl(''); setPdfName(''); }}
+                  style={{
+                    background: 'transparent', border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius-pill)', padding: '6px 10px',
+                    fontSize: 12, color: 'var(--text-muted)', cursor: 'pointer',
+                  }}
+                >
+                  Clear ({pdfName})
+                </button>
+              )}
+            </div>
+            {pdfError ? (
+              <span style={{ fontSize: 11, color: 'var(--crit-fg)', display: 'block', marginTop: 4 }}>{pdfError}</span>
+            ) : (
+              <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
+                Optional: paste a form/resource URL or attach a PDF (max 5 MB).
+              </span>
+            )}
           </div>
 
           {/* Detected Dates & Deadlines */}

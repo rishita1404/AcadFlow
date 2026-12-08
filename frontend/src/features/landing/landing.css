@@ -43,11 +43,25 @@
   justify-content: space-between;
 }
 .landing-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 700;
   color: var(--ink-900);
   text-decoration: none;
+}
+.landing-logo-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ink-900);
+  color: var(--on-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .landing-nav {
   display: flex;
@@ -637,8 +651,8 @@
   box-sizing: border-box;
   will-change: transform, opacity;
   transition:
-    transform 380ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    opacity 380ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 300ms cubic-bezier(0.22, 0.61, 0.36, 1);
   pointer-events: none;
 }
 
@@ -819,15 +833,15 @@
 .cf-row-title { font-weight: 600; color: var(--ink-900); }
 .cf-row-meta { color: var(--text-muted); font-weight: 600; }
 
-/* Scroll Triggers (60vh each, 72vh on first feature so 01 settles full-screen cleanly) */
+/* Scroll Triggers (45vh each, 55vh on first feature for smooth, crisp scrolling) */
 .landing-triggers {
   margin-top: calc(-100vh + var(--topbar-h));
 }
 .landing-trigger {
-  height: 60vh;
+  height: 45vh;
 }
 .landing-trigger:first-child {
-  height: 90vh;
+  height: 55vh;
 }
 
 /* Final Screen: Roles Table + Footer — fits cleanly in one viewport */

@@ -1311,6 +1311,32 @@ def list_audit_logs_paged(
         }
         for a, actor_name in rows
     ]
+    if total == 0:
+        from app.core.audit import audit_logger
+        mem_events = list(reversed(audit_logger.get_recent_events(limit=page_size)))
+        if entity and entity.strip():
+            mem_events = [e for e in mem_events if e.get("target_type") == entity.strip()]
+        if action and action.strip():
+            mem_events = [e for e in mem_events if action.strip().lower() in str(e.get("action", "")).lower()]
+        if q and q.strip():
+            ql = q.strip().lower()
+            mem_events = [e for e in mem_events if ql in str(e.get("action", "")).lower() or ql in str(e.get("target_type", "")).lower()]
+        items = [
+            {
+                "id": f"ev-{idx + 1}",
+                "entity": e.get("target_type") or "system",
+                "entity_id": str(e.get("target_id") or "—"),
+                "action": e.get("action") or "event",
+                "old_value": None,
+                "new_value": str(e.get("metadata") or "") or None,
+                "actor_id": e.get("actor_id"),
+                "actor_name": f"User #{e.get('actor_id')}" if e.get("actor_id") else "System",
+                "reason": (e.get("metadata") or {}).get("reason") if isinstance(e.get("metadata"), dict) else None,
+                "created_at": e.get("timestamp"),
+            }
+            for idx, e in enumerate(mem_events)
+        ]
+        total = len(items)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
