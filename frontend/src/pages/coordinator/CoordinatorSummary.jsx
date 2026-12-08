@@ -54,7 +54,7 @@ export default function CoordinatorSummary() {
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
   const BAND_BLOCKS = [
-    { label: 'On Track', sublabel: 'Safe', count: safeCount, bg: 'var(--ok-bg)', fg: 'var(--ok-fg)' },
+    { label: 'On Track', sublabel: 'Safe', count: safeCount, bg: 'var(--ok-bg)', fg: 'var(--on-dark)' },
     { label: 'Keep an Eye', sublabel: 'Watch', count: watchCount, bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
     { label: 'Needs Attention', sublabel: 'At Risk', count: atRiskCount, bg: 'var(--risk-bg)', fg: 'var(--risk-fg)' },
     { label: 'Priority Support', sublabel: 'Needs support', count: criticalCount, bg: 'var(--crit-bg)', fg: 'var(--crit-fg)' },

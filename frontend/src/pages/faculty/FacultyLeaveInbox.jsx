@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { leaveApi } from '../../api/endpoints';
+import apiClient from '../../api/client';
 import Button from '../../components/ui/Button.jsx';
 import {
   Inbox,
@@ -13,6 +14,7 @@ import {
   User,
   Check,
   X,
+  FileText,
 } from 'lucide-react';
 
 // ── Shared micro-components ──────────────────────────────────────────────────
@@ -60,7 +62,7 @@ function Card({ children, style }) {
 
 function StatusBadge({ status }) {
   const configs = {
-    approved: { icon: <CheckCircle2 size={13} />, label: 'Approved', bg: 'var(--ok-bg)',    fg: 'var(--ok-fg)' },
+    approved: { icon: <CheckCircle2 size={13} />, label: 'Approved', bg: 'var(--ok-bg)',    fg: 'var(--on-dark)' },
     rejected: { icon: <XCircle size={13} />,      label: 'Rejected', bg: 'var(--risk-bg)',  fg: 'var(--risk-fg)' },
     pending:  { icon: <Clock size={13} />,         label: 'Pending',  bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
   };
@@ -337,6 +339,16 @@ export default function FacultyLeaveInbox() {
   const fmtDate = (iso) =>
     new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
+  const handleViewDocument = async (req) => {
+    try {
+      const res = await apiClient.get(`/leave/${req.id}/document`, { responseType: 'blob' });
+      const blobUrl = URL.createObjectURL(res.data);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    } catch {
+      alert('Medical document file is not available for this request.');
+    }
+  };
+
   return (
     <>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
@@ -441,7 +453,19 @@ export default function FacultyLeaveInbox() {
                           </div>
                         );
                       })() : (
-                        <span style={{ fontSize: 13, color: 'var(--text)' }}>{req.reason}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 13, color: 'var(--text)' }}>{req.reason}</span>
+                          {req.document_url && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon={<FileText size={13} />}
+                              onClick={() => handleViewDocument(req)}
+                            >
+                              View Medical Document{req.document_name ? ` (${req.document_name})` : ''}
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

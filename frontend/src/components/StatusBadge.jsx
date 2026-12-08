@@ -6,7 +6,7 @@ export const BANDS = {
     label: 'On track',
     Icon: CheckCircle,
     bg: 'var(--ok-bg, #ecfdf5)',
-    fg: 'var(--ok-fg, #065f46)',
+    fg: 'var(--on-dark, #FFFDF5)',
     nextStep: 'Maintain your current attendance',
   },
   Watch: {

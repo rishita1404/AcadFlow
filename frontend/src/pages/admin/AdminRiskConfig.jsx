@@ -103,7 +103,7 @@ export default function AdminRiskConfig() {
           </div>
           {saveSuccess && (
             <div style={{
-              background: 'var(--ok-bg)', color: 'var(--ok-fg)',
+              background: 'var(--ok-bg)', color: 'var(--on-dark)',
               padding: '6px 14px', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 600,
               display: 'flex', alignItems: 'center', gap: 6,
             }}>
@@ -130,7 +130,7 @@ export default function AdminRiskConfig() {
             </div>
             <div style={{
               background: isWeightValid ? 'var(--ok-bg)' : 'var(--risk-bg)',
-              color: isWeightValid ? 'var(--ok-fg)' : 'var(--risk-fg)',
+              color: isWeightValid ? 'var(--on-dark)' : 'var(--risk-fg)',
               border: `1px solid ${isWeightValid ? 'var(--border)' : 'var(--risk-fg)'}`,
               borderRadius: 'var(--radius-pill)', padding: '6px 16px', fontWeight: 600, fontSize: 13,
               display: 'flex', alignItems: 'center', gap: 6,

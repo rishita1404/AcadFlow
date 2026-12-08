@@ -366,7 +366,7 @@ export default function CoordinatorTimetable() {
                         <span style={{
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                           background: v.status === 'published' ? 'var(--ok-bg)' : v.status === 'draft' ? 'var(--watch-bg)' : 'var(--bg)',
-                          color: v.status === 'published' ? 'var(--ok-fg)' : v.status === 'draft' ? 'var(--watch-fg)' : 'var(--text-muted)',
+                          color: v.status === 'published' ? 'var(--on-dark)' : v.status === 'draft' ? 'var(--watch-fg)' : 'var(--text-muted)',
                           padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 600, fontSize: 11, textTransform: 'uppercase',
                         }}>
                           {v.status === 'published' && <CheckCircle2 size={12} />}
@@ -389,7 +389,7 @@ export default function CoordinatorTimetable() {
                         ) : (
                           <span style={{
                             display: 'inline-flex', alignItems: 'center', gap: 4,
-                            background: 'var(--ok-bg)', color: 'var(--ok-fg)',
+                            background: 'var(--ok-bg)', color: 'var(--on-dark)',
                             padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontWeight: 600, fontSize: 11,
                           }}>
                             <Check size={12} /> 0 Clashes

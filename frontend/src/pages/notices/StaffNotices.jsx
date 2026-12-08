@@ -12,7 +12,7 @@ import Skeleton from '../../components/Skeleton.jsx';
 const CATEGORY_COLORS = {
   general: { bg: 'var(--bg)', text: 'var(--ink-900)', border: 'var(--border)' },
   form: { bg: 'var(--bg)', text: 'var(--accent)', border: 'var(--border)' },
-  event: { bg: 'var(--ok-bg)', text: 'var(--ok-fg)', border: 'var(--border)' },
+  event: { bg: 'var(--ok-bg)', text: 'var(--on-dark)', border: 'var(--border)' },
   exam: { bg: 'var(--crit-bg)', text: 'var(--crit-fg)', border: 'var(--border)' },
   placement: { bg: 'var(--watch-bg)', text: 'var(--watch-fg)', border: 'var(--border)' },
   urgent: { bg: 'var(--crit-bg)', text: 'var(--crit-fg)', border: 'var(--border)' },

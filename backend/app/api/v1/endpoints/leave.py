@@ -8,9 +8,11 @@ neutral attendance excusal, worker recompute, and audit logging.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -75,10 +77,22 @@ def _parse_lecture_nos_raw(raw_val) -> Optional[List[int]]:
     return sorted({int(p) for p in parts if int(p) >= 1}) or None
 
 
+LEAVE_UPLOAD_DIR = Path("uploads/leave")
+
+
+def _find_leave_document(leave_id: int) -> Optional[Path]:
+    if not LEAVE_UPLOAD_DIR.exists():
+        return None
+    matches = sorted(LEAVE_UPLOAD_DIR.glob(f"leave_{leave_id}_*"))
+    return matches[0] if matches else None
+
+
 def _enrich_leave_out(db: Session, row: LeaveRequestModel) -> LeaveRequestOut:
     student_user = db.get(UserModel, row.student_id)
     student_rec = db.get(StudentModel, row.student_id)
     decided_by_user = db.get(UserModel, row.decided_by) if row.decided_by else None
+    doc_path = _find_leave_document(row.id)
+    doc_name = doc_path.name.split("_", 2)[-1] if doc_path else None
 
     return LeaveRequestOut(
         id=row.id,
@@ -96,6 +110,8 @@ def _enrich_leave_out(db: Session, row: LeaveRequestModel) -> LeaveRequestOut:
         decided_by_name=decided_by_user.name if decided_by_user else None,
         decided_at=row.decided_at,
         decision_note=row.decision_note,
+        document_url=f"/api/v1/leave/{row.id}/document" if doc_path else None,
+        document_name=doc_name,
         created_at=row.created_at,
     )
 
@@ -124,6 +140,7 @@ async def _create_leave_request(
     db: Session,
     current_user: dict,
     medical_filename: Optional[str] = None,
+    medical_bytes: Optional[bytes] = None,
 ) -> LeaveRequestOut:
     user_id = int(current_user["sub"]) if "sub" in current_user else current_user.get("id")
 
@@ -162,6 +179,11 @@ async def _create_leave_request(
     db.add(leave_req)
     db.commit()
     db.refresh(leave_req)
+
+    if medical_bytes and medical_filename:
+        LEAVE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        safe_name = Path(medical_filename).name.replace(" ", "_")[:80] or "medical_doc.pdf"
+        (LEAVE_UPLOAD_DIR / f"leave_{leave_req.id}_{safe_name}").write_bytes(medical_bytes)
 
     # Notify approver (assigned mentor, or fallback dean of student's department)
     student_user = db.get(UserModel, user_id)
@@ -207,12 +229,15 @@ async def submit_leave_request(
 ):
     content_type = request.headers.get("content-type", "")
     medical_filename: Optional[str] = None
+    medical_bytes: Optional[bytes] = None
 
     if "multipart/form-data" in content_type or "application/x-www-form-urlencoded" in content_type:
         form = await request.form()
         medical_file = form.get("medical_file")
-        if medical_file is not None and hasattr(medical_file, "filename"):
+        if medical_file is not None and hasattr(medical_file, "filename") and medical_file.filename:
             medical_filename = medical_file.filename
+            if hasattr(medical_file, "read"):
+                medical_bytes = await medical_file.read()
         raw = {
             "type": form.get("type"),
             "mode": form.get("mode") or "full_day",
@@ -246,7 +271,31 @@ async def submit_leave_request(
         db=db,
         current_user=current_user,
         medical_filename=medical_filename,
+        medical_bytes=medical_bytes,
     )
+
+
+@router.get("/{leave_id}/document", summary="View or download submitted medical document")
+async def get_leave_document(
+    leave_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    leave_req = db.get(LeaveRequestModel, leave_id)
+    if not leave_req:
+        raise NotFoundError("Leave request not found")
+
+    user_id = int(current_user["sub"])
+    role = current_user.get("role", "student")
+    if role == "student" and leave_req.student_id != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized to view this document")
+
+    doc_path = _find_leave_document(leave_id)
+    if not doc_path or not doc_path.is_file():
+        raise HTTPException(status_code=404, detail="No medical document file uploaded for this request.")
+
+    display_name = doc_path.name.split("_", 2)[-1]
+    return FileResponse(path=doc_path, filename=display_name)
 
 
 @router.get("/my-requests", response_model=List[LeaveRequestOut], summary="List own leave requests")

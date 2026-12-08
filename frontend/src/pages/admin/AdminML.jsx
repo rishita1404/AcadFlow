@@ -59,7 +59,7 @@ export default function AdminML() {
           <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 600, color: 'var(--ink-900)', marginTop: 6 }}>v2.1-lgbm-quantized</div>
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 12,
-            background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '3px 10px',
+            background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '3px 10px',
             borderRadius: 'var(--radius-pill)', fontSize: 11, fontWeight: 600,
           }}>
             <CheckCircle2 size={12} /> INFERENCE ONLINE
@@ -92,7 +92,7 @@ export default function AdminML() {
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 12,
             background: riskWorkerRunning ? 'var(--ok-bg)' : 'var(--watch-bg)',
-            color: riskWorkerRunning ? 'var(--ok-fg)' : 'var(--watch-fg)',
+            color: riskWorkerRunning ? 'var(--on-dark)' : 'var(--watch-fg)',
             padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontSize: 11, fontWeight: 600,
           }}>
             {riskWorkerRunning ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}

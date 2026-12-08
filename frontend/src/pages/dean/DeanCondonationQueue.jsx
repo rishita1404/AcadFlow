@@ -66,7 +66,7 @@ function CardHeader({ title, right }) {
 
 function StatusBadge({ status }) {
   const configs = {
-    approved:    { icon: <CheckCircle2 size={13} />, label: 'Approved',    bg: 'var(--ok-bg)',    fg: 'var(--ok-fg)' },
+    approved:    { icon: <CheckCircle2 size={13} />, label: 'Approved',    bg: 'var(--ok-bg)',    fg: 'var(--on-dark)' },
     rejected:    { icon: <XCircle size={13} />,      label: 'Rejected',    bg: 'var(--risk-bg)',  fg: 'var(--risk-fg)' },
     recommended: { icon: <Clock size={13} />,        label: 'Recommended', bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
   };

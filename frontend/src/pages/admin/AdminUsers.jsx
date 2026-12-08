@@ -207,7 +207,7 @@ export default function AdminUsers() {
         return { bg: 'var(--bg)', fg: 'var(--accent)' };
       case 'student':
       default:
-        return { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)' };
+        return { bg: 'var(--ok-bg)', fg: 'var(--on-dark)' };
     }
   };
 
