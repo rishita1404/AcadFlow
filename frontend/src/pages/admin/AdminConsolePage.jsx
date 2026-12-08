@@ -87,16 +87,24 @@ export default function AdminConsolePage({ defaultSection = 'overview' }) {
         })}
       </nav>
 
-      {activeSection === 'overview' && <AdminOverviewSection onNavigateSection={setSection} />}
-      {activeSection === 'users' && <AdminUsersSection departments={departments} />}
-      {activeSection === 'departments' && <AdminDepartmentsSection />}
-      {activeSection === 'courses' && <AdminCoursesSection departments={departments} />}
-      {activeSection === 'assignments' && <AdminAssignmentsSection />}
-      {activeSection === 'rooms' && <AdminRoomsSection departments={departments} />}
-      {activeSection === 'policies' && <AdminRiskPoliciesSection />}
-      {activeSection === 'circulars' && <AdminCircularsSection />}
-      {activeSection === 'audit' && <AdminAuditSection />}
-      {activeSection === 'health' && <AdminSystemHealthSection />}
+      <div style={{
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-card)',
+        padding: 'var(--space-6)',
+        boxShadow: 'var(--shadow-card)',
+      }}>
+        {activeSection === 'overview' && <AdminOverviewSection onNavigateSection={setSection} />}
+        {activeSection === 'users' && <AdminUsersSection departments={departments} />}
+        {activeSection === 'departments' && <AdminDepartmentsSection />}
+        {activeSection === 'courses' && <AdminCoursesSection departments={departments} />}
+        {activeSection === 'assignments' && <AdminAssignmentsSection />}
+        {activeSection === 'rooms' && <AdminRoomsSection departments={departments} />}
+        {activeSection === 'policies' && <AdminRiskPoliciesSection />}
+        {activeSection === 'circulars' && <AdminCircularsSection />}
+        {activeSection === 'audit' && <AdminAuditSection />}
+        {activeSection === 'health' && <AdminSystemHealthSection />}
+      </div>
     </div>
   );
 }

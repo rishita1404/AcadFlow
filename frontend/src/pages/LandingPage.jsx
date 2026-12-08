@@ -110,7 +110,21 @@ const ROLES = [
 
 export default function LandingPage() {
   const [activeRole, setActiveRole] = useState('student');
+  const [heroFocus, setHeroFocus] = useState('timetable');
   const currentRole = ROLES.find((r) => r.key === activeRole) || ROLES[0];
+
+  const handleHeroMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * -12;
+    e.currentTarget.style.setProperty('--mx', `${nx.toFixed(2)}deg`);
+    e.currentTarget.style.setProperty('--my', `${ny.toFixed(2)}deg`);
+  };
+
+  const handleHeroMouseLeave = (e) => {
+    e.currentTarget.style.setProperty('--mx', '0deg');
+    e.currentTarget.style.setProperty('--my', '0deg');
+  };
 
   useEffect(() => {
     document.title = 'AcadFlow: Unified Academic Platform';
@@ -169,7 +183,11 @@ export default function LandingPage() {
 
       <main id="main-content">
         {/* Hero */}
-        <section className="landing-hero">
+        <section
+          className="landing-hero"
+          onMouseMove={handleHeroMouseMove}
+          onMouseLeave={handleHeroMouseLeave}
+        >
           <div className="landing-container landing-hero-grid">
             <div>
               <div className="landing-eyebrow">Unified Academic Platform</div>
@@ -177,13 +195,31 @@ export default function LandingPage() {
                 Catch attendance shortfalls and schedule clashes before the term closes.
               </h1>
               <p className="landing-subline">
-                One workspace for attendance cushions, targeted department notices, leave approvals, and versioned timetables.
+                One clear workspace for attendance cushions, department circulars, leave approvals, and versioned timetables.
               </p>
+              <div className="landing-hero-pills" role="group" aria-label="Interactive workspace preview">
+                {[
+                  { key: 'timetable', label: '3D Timetable & Clashes' },
+                  { key: 'cushion', label: 'Attendance Cushion' },
+                  { key: 'circulars', label: 'Department Circulars' },
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`landing-hero-pill ${heroFocus === item.key ? 'is-active' : ''}`}
+                    onClick={() => setHeroFocus(item.key)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
               <Link to="/login" className="landing-signin-btn">
                 Sign in <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
-            <HeroIsometricScene />
+            {heroFocus === 'timetable' && <HeroIsometricScene />}
+            {heroFocus === 'cushion' && <SceneAttendanceSupport />}
+            {heroFocus === 'circulars' && <SceneTargetedNotices />}
           </div>
         </section>
 

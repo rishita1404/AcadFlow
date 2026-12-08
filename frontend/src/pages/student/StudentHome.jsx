@@ -229,49 +229,86 @@ export default function StudentHome() {
         />
       </Section>
 
-      {/* 4. Secondary lists in clean 2-column layout without nested cards */}
+      {/* 4. Secondary lists in balanced 2-column layout without nested cards */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-8)', alignItems: 'start' }}>
-        <Section
-          title={`Today's Classes — ${todayDayName}`}
-          divider={false}
-          actions={<Link to="/student/timetable" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Full Timetable →</Link>}
-        >
-          {todayClasses.length === 0 ? (
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No classes scheduled for today.</p>
-          ) : (
-            <div style={{ borderTop: '1px solid var(--border)' }}>
-              {todayClasses.map((s) => (
-                <div
-                  key={s.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '10px 0',
-                    borderBottom: '1px solid var(--border)',
-                    gap: 'var(--space-3)',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>
-                      {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+          <Section
+            title={`Today's Classes — ${todayDayName}`}
+            divider={true}
+            actions={<Link to="/student/timetable" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Full Timetable →</Link>}
+          >
+            {todayClasses.length === 0 ? (
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No classes scheduled for today.</p>
+            ) : (
+              <div style={{ borderTop: '1px solid var(--border)' }}>
+                {todayClasses.map((s) => (
+                  <div
+                    key={s.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '10px 0',
+                      borderBottom: '1px solid var(--border)',
+                      gap: 'var(--space-3)',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>
+                        {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        {s.room_name || 'Room 101'} · {s.teacher_name} · Section {s.section || 'A'}
+                      </div>
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {s.room_name || 'Room 101'} · {s.teacher_name} · Section {s.section || 'A'}
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      {s.period_label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Section>
+
+          <Section
+            title="Recent Notices"
+            divider={false}
+            actions={<Link to="/student/notices" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>All Notices →</Link>}
+          >
+            {activeNotices.length === 0 ? (
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No active announcements.</p>
+            ) : (
+              <div style={{ borderTop: '1px solid var(--border)' }}>
+                {activeNotices.slice(0, 3).map((n) => (
+                  <div
+                    key={n.id}
+                    onClick={() => navigate('/student/notices')}
+                    style={{
+                      padding: '10px 0',
+                      borderBottom: '1px solid var(--border)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>{n.title}</span>
+                      {!n.seen && (
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)' }}>New</span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {n.sender_name || 'Faculty'} · {n.category}
                     </div>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                    {s.period_label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Section>
+                ))}
+              </div>
+            )}
+          </Section>
+        </div>
 
         <div>
           <Section
             title="Due This Week"
+            divider={false}
             actions={<Link to="/student/tasks" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>View All →</Link>}
           >
             {tasks.length === 0 ? (
@@ -313,52 +350,12 @@ export default function StudentHome() {
             )}
           </Section>
 
-          <Section
-            title="Recent Notices"
-            divider={false}
-            actions={<Link to="/student/notices" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>All Notices →</Link>}
-          >
-            {activeNotices.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No active announcements.</p>
-            ) : (
-              <div style={{ borderTop: '1px solid var(--border)' }}>
-                {activeNotices.slice(0, 3).map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() => navigate('/student/notices')}
-                    style={{
-                      padding: '10px 0',
-                      borderBottom: '1px solid var(--border)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 'var(--space-3)',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>{n.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {n.sender_name} · {n.created_at?.slice(0, 10)}
-                      </div>
-                    </div>
-                    {n.urgent && (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--crit-fg)', background: 'var(--crit-bg)', padding: '2px 8px', borderRadius: 'var(--radius-pill)' }}>
-                        Urgent
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <ShowMore label="Show pressure forecast summary" style={{ marginTop: 'var(--space-4)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
-                <span>View daily deadline and attendance pressure on the interactive heatmap.</span>
-                <Button variant="secondary" size="sm" onClick={() => navigate('/pressure')}>Open Heatmap</Button>
-              </div>
-            </ShowMore>
-          </Section>
+          <ShowMore label="Show pressure forecast summary" style={{ marginTop: 'var(--space-4)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
+              <span>View daily deadline and attendance pressure on the interactive heatmap.</span>
+              <Button variant="secondary" size="sm" onClick={() => navigate('/pressure')}>Open Heatmap</Button>
+            </div>
+          </ShowMore>
         </div>
       </div>
     </div>

@@ -101,8 +101,6 @@ def _enrich_leave_out(db: Session, row: LeaveRequestModel) -> LeaveRequestOut:
 
 
 def _build_leave_reason(payload: LeaveRequestCreate, medical_filename: Optional[str] = None) -> str:
-    if payload.reason and payload.reason.strip():
-        return payload.reason.strip()
     if payload.type == "duty":
         parts = []
         if payload.event_name and payload.event_name.strip():
@@ -110,8 +108,12 @@ def _build_leave_reason(payload: LeaveRequestCreate, medical_filename: Optional[
         if payload.club_org and payload.club_org.strip():
             parts.append(payload.club_org.strip())
         if payload.duty_detail and payload.duty_detail.strip():
-            parts.append(f"({payload.duty_detail.strip()})")
+            parts.append(f"Duty: {payload.duty_detail.strip()}")
+        if payload.reason and payload.reason.strip():
+            parts.append(payload.reason.strip())
         return " — ".join(parts) if parts else "Duty / event leave"
+    if payload.reason and payload.reason.strip():
+        return payload.reason.strip()
     if medical_filename:
         return f"Medical document: {medical_filename}"
     return "Medical leave"

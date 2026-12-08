@@ -418,43 +418,41 @@ export default function FacultyHome({ defaultTab }) {
             />
           </Section>
 
-          {/* 3. Today's Schedule + Follow-ups Due */}
+          {/* 3. Today's Schedule + Course Sections (left) | Follow-ups Due (right) */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-8)', alignItems: 'start' }}>
-            <Section
-              title={`Today's Teaching Schedule — ${todayDayName}`}
-              divider={false}
-              actions={<Link to="/faculty/timetable" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Full Timetable →</Link>}
-            >
-              {todaySessions.length === 0 ? (
-                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No lectures or labs scheduled for today.</p>
-              ) : (
-                <div style={{ borderTop: '1px solid var(--border)' }}>
-                  {todaySessions.map(s => (
-                    <div key={s.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>
-                          {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+              <Section
+                title={`Today's Teaching Schedule — ${todayDayName}`}
+                divider={isCoordinator}
+                actions={<Link to="/faculty/timetable" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Full Timetable →</Link>}
+              >
+                {todaySessions.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>No lectures or labs scheduled for today.</p>
+                ) : (
+                  <div style={{ borderTop: '1px solid var(--border)' }}>
+                    {todaySessions.map(s => (
+                      <div key={s.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink-900)' }}>
+                            {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            {s.room_name || 'Room 101'} · Section {s.section || 'A'} · {s.kind}
+                          </div>
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                          {s.room_name || 'Room 101'} · Section {s.section || 'A'} · {s.kind}
-                        </div>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                          {s.period_label}
+                        </span>
                       </div>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                        {s.period_label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Section>
+                    ))}
+                  </div>
+                )}
+              </Section>
 
-            <div>
-              <FollowUpsPanel daysAhead={7} />
               {isCoordinator && (
                 <Section
                   title="Course Sections"
                   divider={false}
-                  style={{ marginTop: 'var(--space-6)' }}
                   actions={<Link to="/faculty/sections" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Compare →</Link>}
                 >
                   <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
@@ -462,6 +460,10 @@ export default function FacultyHome({ defaultTab }) {
                   </p>
                 </Section>
               )}
+            </div>
+
+            <div>
+              <FollowUpsPanel daysAhead={7} />
             </div>
           </div>
         </div>

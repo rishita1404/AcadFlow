@@ -812,6 +812,12 @@ export default function StudentLeave() {
                     <StatusBadge status={req.status} />
                   </div>
 
+                  {req.reason && (
+                    <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text)', lineHeight: 1.45 }}>
+                      {req.reason}
+                    </p>
+                  )}
+
                   {/* Decision note */}
                   {req.decision_note && (
                     <div style={{

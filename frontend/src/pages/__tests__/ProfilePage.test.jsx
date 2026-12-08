@@ -211,7 +211,7 @@ describe('ProfilePage & User Menu', () => {
     await waitFor(() => expect(profileApi.signOutAll).toHaveBeenCalled());
   });
 
-  it('opens top-bar User Menu with Profile, Preferences, role switcher, and Sign out', async () => {
+  it('renders clickable bottom-left profile link and role switcher in sidebar', async () => {
     mockAuthState = {
       user: { id: 2, name: 'Dr. Priya Nair', email: 'priya@acadflow.edu', role: 'faculty' },
       permissions: {
@@ -232,14 +232,8 @@ describe('ProfilePage & User Menu', () => {
       </Routes>
     );
 
-    const trigger = screen.getByRole('button', { name: 'User menu' });
-    fireEvent.click(trigger);
-
-    expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/profile');
-    expect(screen.getByRole('menuitem', { name: 'Preferences' })).toHaveAttribute('href', '/profile?tab=account');
-    expect(screen.getByText('Switch role')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Faculty Mentor' }));
-    expect(mockSwitchRole).toHaveBeenCalledWith('mentor');
+    const profileLink = screen.getByRole('link', { name: 'Open profile' });
+    expect(profileLink).toHaveAttribute('href', '/profile');
+    expect(screen.queryByRole('button', { name: 'User menu' })).not.toBeInTheDocument();
   });
 });

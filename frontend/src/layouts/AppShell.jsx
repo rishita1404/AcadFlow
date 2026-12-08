@@ -582,14 +582,19 @@ export default function AppShell() {
             border: isCollapsed ? 'none' : '1px solid rgba(212, 196, 168, 0.1)',
           }}>
             {user && (
-              <div
-                title={isCollapsed ? `${user.name} (${ROLE_LABEL[activeRole] || activeRole})` : undefined}
+              <Link
+                to="/profile"
+                aria-label="Open profile"
+                title={isCollapsed ? `${displayName} (${ROLE_LABEL[activeRole] || activeRole})` : 'View profile'}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 10,
                   flex: isCollapsed ? '0 0 auto' : 1,
                   minWidth: 0,
+                  textDecoration: 'none',
+                  borderRadius: 8,
+                  padding: '2px 4px',
                 }}
               >
                 <div
@@ -609,7 +614,7 @@ export default function AppShell() {
                     flexShrink: 0,
                   }}
                 >
-                  {getInitials(user.name)}
+                  {getInitials(displayName)}
                 </div>
                 {!isCollapsed && (
                   <div style={{ flex: 1, overflow: 'hidden', minWidth: 0 }}>
@@ -617,13 +622,13 @@ export default function AppShell() {
                       fontSize: 13, fontWeight: 600,
                       color: 'var(--on-dark)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                       lineHeight: 1.25,
-                    }}>{user.name}</div>
+                    }}>{displayName}</div>
                     <div style={{ fontSize: 11, color: 'rgba(244,241,222,0.78)', textTransform: 'capitalize', lineHeight: 1.25 }}>
                       {ROLE_LABEL[activeRole] || activeRole}
                     </div>
                   </div>
                 )}
-              </div>
+              </Link>
             )}
             <button
               type="button"
@@ -664,14 +669,15 @@ export default function AppShell() {
       {/* ── Main area ── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
 
-        {/* Top bar with mobile menu trigger and User Menu */}
+        {/* Mobile-only top bar (profile icon moved to bottom-left sidebar) */}
+        {isMobile && (
         <header style={{
           height: 'var(--topbar-h)',
           background: 'var(--bg)',
           borderBottom: '1px solid var(--border)',
           display: 'flex',
           alignItems: 'center',
-          padding: isMobile ? '0 var(--space-4)' : '0 var(--space-8)',
+          padding: '0 var(--space-4)',
           gap: 'var(--space-4)',
           flexShrink: 0,
         }}>
@@ -875,6 +881,7 @@ export default function AppShell() {
             )}
           </div>
         </header>
+        )}
 
         <main style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 'var(--space-4)' : 'var(--space-6) var(--space-8)' }}>
           <PageBackButton />

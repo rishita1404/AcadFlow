@@ -326,7 +326,13 @@ export default function ProfilePage() {
       />
 
       {activeTab === 'overview' && (
-        <div>
+        <div style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-card)',
+          padding: 'var(--space-6)',
+          boxShadow: 'var(--shadow-card)',
+        }}>
           {/* Student Overview */}
           {sp && (
             <>

@@ -6,7 +6,16 @@ import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export default function FacultySections() {
   const { id } = useParams();
-  const courseId = Number(id);
+  const [selectedId, setSelectedId] = useState(null);
+
+  const { data: myCoursesData } = useQuery({
+    queryKey: ['faculty-courses-for-sections'],
+    queryFn: () => facultyApi.getCourses().then(r => r.data?.items || (Array.isArray(r.data) ? r.data : [])),
+    enabled: !id,
+  });
+  const myCourses = Array.isArray(myCoursesData) ? myCoursesData : [];
+  const defaultCourse = myCourses.find(c => c.role === 'course_coordinator') || myCourses[0];
+  const courseId = Number(id) || selectedId || Number(defaultCourse?.course_id || defaultCourse?.id || 0);
 
   const [editInfoOpen, setEditInfoOpen] = useState(false);
   const [syllabus, setSyllabus] = useState('Unit 1: Fundamentals\nUnit 2: Advanced Topics\nUnit 3: Case Studies');
@@ -74,6 +83,33 @@ export default function FacultySections() {
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 40, color: 'var(--text)' }}>
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
+        {!id && myCourses.length > 1 && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+            {myCourses.map((c) => {
+              const cid = Number(c.course_id || c.id);
+              const active = cid === courseId;
+              return (
+                <button
+                  key={cid}
+                  type="button"
+                  onClick={() => setSelectedId(cid)}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                    background: active ? 'var(--accent)' : 'var(--surface)',
+                    color: active ? 'var(--on-dark)' : 'var(--ink-900)',
+                    fontSize: 13,
+                    fontWeight: active ? 700 : 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {c.code} · {c.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 6 }}>
           <Link to="/faculty/home" style={{ color: 'var(--accent)', textDecoration: 'none' }}>Home</Link>
           {' '}/ <Link to={`/faculty/courses/${courseId}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{course?.code}</Link>
