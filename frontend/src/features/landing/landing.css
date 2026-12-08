@@ -833,15 +833,15 @@
 .cf-row-title { font-weight: 600; color: var(--ink-900); }
 .cf-row-meta { color: var(--text-muted); font-weight: 600; }
 
-/* Scroll Triggers (45vh each, 55vh on first feature for smooth, crisp scrolling) */
+/* Scroll Triggers: offset -65vh so Feature 01 stays pinned full-screen before advancing to 02 */
 .landing-triggers {
-  margin-top: calc(-100vh + var(--topbar-h));
+  margin-top: calc(-65vh + var(--topbar-h));
 }
 .landing-trigger {
-  height: 45vh;
+  height: 48vh;
 }
 .landing-trigger:first-child {
-  height: 55vh;
+  height: 75vh;
 }
 
 /* Final Screen: Roles Table + Footer — fits cleanly in one viewport */
