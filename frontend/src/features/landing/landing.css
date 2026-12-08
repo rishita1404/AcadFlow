@@ -25,11 +25,11 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Sticky Header */
+/* Sticky Header — matches app warm surface */
 .landing-header {
   height: var(--topbar-h);
-  background: var(--ink-900);
-  border-bottom: 1px solid var(--ink-800);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -47,7 +47,7 @@
   font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 700;
-  color: var(--on-dark);
+  color: var(--ink-900);
   text-decoration: none;
 }
 .landing-nav {
@@ -58,12 +58,12 @@
 .landing-nav-link {
   font-size: 14px;
   font-weight: 600;
-  color: var(--sand);
+  color: var(--text);
   text-decoration: none;
 }
 .landing-nav-link:hover,
 .landing-nav-link:focus-visible {
-  color: var(--on-dark);
+  color: var(--accent);
   text-decoration: underline;
   outline: none;
 }
@@ -74,20 +74,30 @@
   gap: 8px;
   padding: 9px 22px;
   border-radius: var(--radius-pill);
-  background: var(--on-dark);
-  color: var(--ink-900);
+  background: var(--accent);
+  color: var(--on-dark);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  transition: opacity 0.2s ease;
+  transition: background 0.2s ease;
 }
 .landing-signin-btn:hover,
 .landing-signin-btn:focus-visible {
-  opacity: 0.9;
-  color: var(--ink-900);
+  background: var(--accent-hover);
+  color: var(--on-dark);
   text-decoration: none;
   box-shadow: var(--focus-ring);
   outline: none;
+}
+
+.landing-stage-inner .landing-signin-btn {
+  background: var(--on-dark);
+  color: var(--ink-900);
+}
+.landing-stage-inner .landing-signin-btn:hover,
+.landing-stage-inner .landing-signin-btn:focus-visible {
+  background: var(--surface);
+  color: var(--ink-900);
 }
 
 /* Left Progress Rail */
@@ -149,7 +159,7 @@
   max-width: 1440px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 72px;
+  padding: 0 56px;
   position: relative;
   display: flex;
   align-items: center;
@@ -159,8 +169,8 @@
 /* Hero Copy on Sticky Stage (visible when activeIndex === -1) */
 .landing-hero-copy {
   position: absolute;
-  left: 72px;
-  width: 440px;
+  left: 56px;
+  width: 460px;
   z-index: 20;
   transition: opacity 250ms ease, transform 250ms ease;
 }
@@ -222,7 +232,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 72px;
+  padding: 0 56px;
   opacity: 0;
   pointer-events: none;
   transform: translateY(-16px);
@@ -235,10 +245,10 @@
   transition: opacity 500ms ease 150ms, transform 500ms ease 150ms;
 }
 .landing-feat-left {
-  width: clamp(240px, 21vw, 320px);
+  width: clamp(230px, 19vw, 300px);
 }
 .landing-feat-right {
-  width: clamp(240px, 21vw, 320px);
+  width: clamp(230px, 19vw, 300px);
 }
 .landing-feat-num {
   font-family: var(--font-mono);
@@ -290,11 +300,11 @@
   color: var(--sand);
 }
 
-/* 3D Coverflow Stage */
+/* 3D Vertical Coverflow Stage */
 .cf-stage {
   position: relative;
-  width: 520px;
-  height: 360px;
+  width: clamp(520px, 42vw, 640px);
+  height: 430px;
   perspective: 1600px;
   transform-style: preserve-3d;
   z-index: 15;
@@ -302,13 +312,13 @@
 .cf-card {
   position: absolute;
   inset: 0;
-  width: 520px;
+  width: 100%;
   background: var(--surface);
   color: var(--ink-900);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  padding: 24px 26px;
+  padding: 28px 32px;
   box-sizing: border-box;
   will-change: transform, opacity;
   transition:
@@ -317,45 +327,45 @@
   pointer-events: none;
 }
 
-/* Fixed CSS 3D Coverflow States (no abs()) */
+/* Fixed Vertical CSS 3D Coverflow States (translateY + rotateX, no abs()) */
 .cf-card[data-pos='0'] {
   opacity: 1;
   z-index: 10;
-  transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+  transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
 }
 .cf-card[data-pos='-1'] {
-  opacity: 0.5;
+  opacity: 0.48;
   z-index: 8;
-  transform: translate3d(-350px, 0, -140px) rotateY(28deg) scale(0.6);
+  transform: translate3d(0, -250px, -150px) rotateX(24deg) scale(0.76);
 }
 .cf-card[data-pos='1'] {
-  opacity: 0.5;
+  opacity: 0.48;
   z-index: 8;
-  transform: translate3d(350px, 0, -140px) rotateY(-28deg) scale(0.6);
+  transform: translate3d(0, 250px, -150px) rotateX(-24deg) scale(0.76);
 }
 .cf-card[data-pos='-2'] {
-  opacity: 0.25;
+  opacity: 0.22;
   z-index: 6;
-  transform: translate3d(-500px, 0, -280px) rotateY(34deg) scale(0.4);
+  transform: translate3d(0, -400px, -300px) rotateX(34deg) scale(0.56);
 }
 .cf-card[data-pos='2'] {
-  opacity: 0.25;
+  opacity: 0.22;
   z-index: 6;
-  transform: translate3d(500px, 0, -280px) rotateY(-34deg) scale(0.4);
+  transform: translate3d(0, 400px, -300px) rotateX(-34deg) scale(0.56);
 }
 .cf-card[data-pos='hidden'] {
   opacity: 0;
   z-index: 1;
-  transform: translate3d(0, 0, -420px) rotateY(0deg) scale(0.3);
+  transform: translate3d(0, 0, -440px) rotateX(0deg) scale(0.35);
 }
 
-/* Hero fanned deck state */
-.cf-card[data-pos='hero-0'] { opacity: 1; z-index: 12; transform: translate3d(260px, -10px, 0) rotateY(-18deg) scale(0.54); }
-.cf-card[data-pos='hero-1'] { opacity: 0.85; z-index: 10; transform: translate3d(305px, 4px, -70px) rotateY(-20deg) scale(0.5); }
-.cf-card[data-pos='hero-2'] { opacity: 0.7; z-index: 8; transform: translate3d(350px, 18px, -140px) rotateY(-22deg) scale(0.46); }
-.cf-card[data-pos='hero-3'] { opacity: 0.55; z-index: 6; transform: translate3d(395px, 32px, -210px) rotateY(-24deg) scale(0.42); }
-.cf-card[data-pos='hero-4'] { opacity: 0.4; z-index: 4; transform: translate3d(435px, 46px, -280px) rotateY(-26deg) scale(0.38); }
-.cf-card[data-pos='hero-5'] { opacity: 0.25; z-index: 2; transform: translate3d(475px, 60px, -350px) rotateY(-28deg) scale(0.34); }
+/* Hero vertical fanned deck state on right */
+.cf-card[data-pos='hero-0'] { opacity: 1; z-index: 12; transform: translate3d(200px, -70px, 0) rotateX(-12deg) scale(0.72); }
+.cf-card[data-pos='hero-1'] { opacity: 0.85; z-index: 10; transform: translate3d(200px, -20px, -70px) rotateX(-14deg) scale(0.67); }
+.cf-card[data-pos='hero-2'] { opacity: 0.7; z-index: 8; transform: translate3d(200px, 30px, -140px) rotateX(-16deg) scale(0.62); }
+.cf-card[data-pos='hero-3'] { opacity: 0.55; z-index: 6; transform: translate3d(200px, 80px, -210px) rotateX(-18deg) scale(0.57); }
+.cf-card[data-pos='hero-4'] { opacity: 0.4; z-index: 4; transform: translate3d(200px, 130px, -280px) rotateX(-20deg) scale(0.52); }
+.cf-card[data-pos='hero-5'] { opacity: 0.25; z-index: 2; transform: translate3d(200px, 180px, -350px) rotateX(-22deg) scale(0.47); }
 
 /* Card internal UI (>= 14px text, light tokens) */
 .cf-card-inner {
@@ -503,29 +513,39 @@
   scroll-snap-align: start;
 }
 
-/* Final Screen: Roles Table + Footer */
+/* Final Screen: Roles Table + Footer — matches app warm background */
 .landing-roles-screen {
   min-height: 100vh;
   scroll-snap-align: start;
-  border-top: 1px solid var(--ink-800);
+  background: var(--bg);
+  color: var(--ink-900);
+  border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 64px 72px;
-  max-width: 1440px;
-  margin: 0 auto;
+}
+.landing-roles-screen > * {
+  width: 100%;
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
 }
 .landing-roles-title {
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: 36px;
   font-weight: 600;
-  color: var(--on-dark);
+  color: var(--ink-900);
   margin: 0 0 var(--space-6);
 }
 .landing-roles-table {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: var(--space-8);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 .landing-roles-table th {
   text-align: left;
@@ -533,15 +553,15 @@
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--sand);
-  padding: 12px 16px 12px 0;
-  border-bottom: 1px solid var(--ink-800);
+  color: var(--text-muted);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
 }
 .landing-roles-table td {
-  padding: 18px 16px 18px 0;
-  border-bottom: 1px solid var(--ink-800);
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
   font-size: 15px;
-  color: var(--on-dark);
+  color: var(--ink-900);
   vertical-align: top;
 }
 .landing-footer-bar {
@@ -554,7 +574,7 @@
 }
 .landing-disclaimer {
   font-size: 14px;
-  color: var(--sand);
+  color: var(--text-muted);
   margin: 0;
 }
 
