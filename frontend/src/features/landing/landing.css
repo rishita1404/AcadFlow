@@ -169,56 +169,46 @@
   background-color: var(--ink-900);
   transition: background-color 450ms ease;
 }
-.landing-sticky-stage.is-hero-light {
+/* Standalone Light Hero Section (Screen 1 — above coverflow) */
+.landing-hero-section {
   background-color: var(--bg);
+  color: var(--ink-900);
+  min-height: calc(100vh - var(--topbar-h));
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 40px 56px;
 }
-.landing-sticky-stage.is-hero-light .landing-eyebrow,
-.landing-sticky-stage.is-hero-light .landing-scroll-cue {
+.landing-hero-section .landing-eyebrow,
+.landing-hero-section .landing-scroll-cue {
   color: var(--text-muted);
+  text-decoration: none;
 }
-.landing-sticky-stage.is-hero-light .landing-h1 {
+.landing-hero-section .landing-scroll-cue:hover {
   color: var(--ink-900);
 }
-.landing-sticky-stage.is-hero-light .landing-subline {
+.landing-hero-section .landing-h1 {
+  color: var(--ink-900);
+}
+.landing-hero-section .landing-subline {
   color: var(--text);
 }
-.landing-sticky-stage.is-hero-light .landing-signin-btn {
+.landing-hero-section .landing-signin-btn {
   background: var(--accent);
   color: var(--on-dark);
 }
-.landing-sticky-stage.is-hero-light .landing-signin-btn:hover {
+.landing-hero-section .landing-signin-btn:hover {
   background: var(--accent-hover);
   color: var(--on-dark);
 }
-.landing-sticky-stage.is-hero-light .cf-stage {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Hero Grid & Term Overview Panel (screen 1) */
 .landing-hero-grid {
-  position: absolute;
-  inset: 0;
-  margin: auto;
   width: 100%;
-  max-width: 1240px;
-  padding: 0 56px;
+  max-width: 1220px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(400px, 0.92fr) minmax(460px, 1.15fr);
-  gap: 56px;
+  grid-template-columns: minmax(400px, 0.95fr) minmax(460px, 1.15fr);
+  gap: 52px;
   align-items: center;
-  z-index: 20;
-  transition: opacity 220ms ease, transform 220ms ease;
-}
-.landing-hero-grid.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-12px);
-}
-.landing-hero-grid.is-active {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
 }
 .landing-hero-copy {
   width: 100%;
@@ -437,7 +427,8 @@
 /* 3D Vertical Coverflow Stage */
 .cf-stage {
   position: relative;
-  width: clamp(520px, 42vw, 640px);
+  width: clamp(500px, 40vw, 600px);
+  flex-shrink: 0;
   height: 360px;
   perspective: 1600px;
   transform-style: preserve-3d;
