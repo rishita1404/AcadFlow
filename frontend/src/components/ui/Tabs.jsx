@@ -1,7 +1,12 @@
 import { useState } from 'react';
 
-export default function Tabs({ tabs, defaultTab, style }) {
-  const [active, setActive] = useState(defaultTab ?? tabs[0]?.key);
+export default function Tabs({ tabs, defaultTab, value, onChange, style }) {
+  const [internalActive, setInternalActive] = useState(defaultTab ?? tabs[0]?.key);
+  const active = value !== undefined ? value : internalActive;
+  const setActive = (k) => {
+    if (value === undefined) setInternalActive(k);
+    if (onChange) onChange(k);
+  };
 
   return (
     <div style={style}>
@@ -21,8 +26,12 @@ export default function Tabs({ tabs, defaultTab, style }) {
           return (
             <button
               key={key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActive(key)}
-              style={{
+              role="tablist"
+        style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,

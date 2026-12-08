@@ -4,41 +4,46 @@
 UX Overhaul (`feature/ux-overhaul`)
 
 ## Step in progress
-Step 1 (Audit) complete → Starting Step 2 (Patterns & Shared Components)
+Step 2 (Patterns) complete → Starting Step 3 (Button and Contrast Fix)
 
 ## Done
-- **Setup (`12617cb`)**: Created `docs/AGENT_RULES.md`, `docs/FROZEN.md`, `docs/evidence/frozen/login-baseline.png`, `docs/HANDOFF.md`, and branched `feature/ux-overhaul` from `main`.
-- **Step 1 (Audit)**:
-  - Audited all routes and roles in `docs/UX_AUDIT.md` (card counts, nested card counts, 5-task click counts per role, contrast/button issues).
-  - Captured 23 baseline screenshots in `docs/evidence/ux-overhaul/before/*.png` at 1440×900.
-  - Verified baseline tests: backend `pytest -q` 277/277 passed; frontend `vite build` succeeded; `vitest` 76/78 passed (2 pre-existing failures in `PressureHeatmap.test.jsx` and `Intervention.test.jsx`).
+- **Setup (`12617cb`)**: Governance docs (`AGENT_RULES.md`, `FROZEN.md`, `HANDOFF.md`), `login-baseline.png`, local branch `feature/ux-overhaul`.
+- **Step 1 (`8a7632a`)**: `docs/UX_AUDIT.md` + 23 before screenshots in `docs/evidence/ux-overhaul/before/`.
+- **Step 2 (Patterns)**:
+  - Created `docs/UI_PATTERNS.md`.
+  - Added shared pattern components: `PageHeader.jsx`, `SummaryStrip.jsx`, `Section.jsx`, `DataTable.jsx`, `FormSection.jsx` in `frontend/src/components/ui/`.
+  - Enhanced `Toast.jsx` (Undo button support) and `Tabs.jsx` (controlled `value`/`onChange` + ARIA `tablist`/`tab`).
+  - Verified `npm run build` passes.
 
 ## Next exact action (file names)
-**Step 2 (Patterns):**
-1. Write `docs/UI_PATTERNS.md` documenting the 4-figure summary strip, flat list/table vs card rules, section dividers, page anatomy, dashboard priority, table features, form layout, and toast/confirm feedback.
-2. Implement shared UI components under `frontend/src/components/ui/`:
-   - `PageHeader.jsx`, `SummaryStrip.jsx`, `Section.jsx`, `DataTable.jsx`, `Tabs.jsx`, `Drawer.jsx`, `Toast.jsx`, `ConfirmDialog.jsx`, `FormField.jsx` (and check existing `Skeleton.jsx`, `Button.jsx`, `Dialog.jsx` — keeping `Dialog.jsx` and `Button.jsx` backward-compatible for frozen `AuthDialogs.jsx`!).
+**Step 3 (Button and Contrast Fix):**
+1. Audit every button, link, badge, chip, segmented control, tab, sidebar item, and table state in `frontend/src/styles/tokens.css`, `Button.jsx`, `StatusBadge.jsx`, `Tabs.jsx`, `AppShell.jsx`, `pageStyles.js`, and pages for dark-on-dark or low-contrast (<4.5:1 text / <3:1 UI) combinations.
+2. Enhance `frontend/src/components/ui/Button.jsx` (support `primary`, `secondary`, `text`, `danger`, `ghost` alias for backward compatibility with `AuthDialogs.jsx` / frozen login) using existing tokens only, with proper hover/focus/active/disabled states.
+3. Add `scripts/check-contrast.mjs` (or extend existing) and `frontend/src/components/__tests__/ContrastAudit.test.jsx` computing WCAG 2.1 contrast ratios from `tokens.css` for every variant and state, failing below 4.5:1 (text) and 3:1 (UI boundaries).
 
 ## Files touched
-- `docs/UX_AUDIT.md` (created)
-- `docs/evidence/ux-overhaul/before/*.png` (23 screenshots created)
+- `docs/UI_PATTERNS.md` (created)
+- `frontend/src/components/ui/PageHeader.jsx` (created)
+- `frontend/src/components/ui/SummaryStrip.jsx` (created)
+- `frontend/src/components/ui/Section.jsx` (created)
+- `frontend/src/components/ui/DataTable.jsx` (created)
+- `frontend/src/components/ui/FormSection.jsx` (created)
+- `frontend/src/components/ui/Toast.jsx` (edited)
+- `frontend/src/components/ui/Tabs.jsx` (edited)
 - `docs/PROGRESS.md` (updated)
 - `docs/HANDOFF.md` (updated)
 
 ## Decisions made
-- Recreated local `backend/acadflow.db` via `scripts/seed_data.py --reset` after encountering a malformed SQLite schema (`orphan index` on `notices`) from the pulled DB; kept `backend/acadflow.db` unstaged (gitignored/excluded from feature commits).
-- Kept existing `Dialog.jsx` and `Button.jsx` props backward-compatible so `docs/FROZEN.md` login files render pixel-identically.
+- Kept `PageHeader` cardless (bottom border only) so every page immediately drops 1 outer card wrapper.
+- Kept `Button.jsx` and `Dialog.jsx` untouched in Step 2; `Button.jsx` will be upgraded in Step 3 with full backward compatibility for `AuthDialogs.jsx`.
 
 ## How to run tests
-- **Backend (pytest):** `cd backend; pytest -q` (currently 277 passed)
-- **Frontend (vitest):** `cd frontend; npm test -- --run` (currently 76 passed, 2 pre-existing failures)
+- **Backend (pytest):** `cd backend; pytest -q` (277 passed)
+- **Frontend (vitest):** `cd frontend; npm test -- --run` (76 passed, 2 pre-existing failures)
 - **Frontend build:** `cd frontend; npm run build`
 
 ## Known issues
-- 2 pre-existing Vitest failures from `main` before UX overhaul:
-  1. `src/components/__tests__/PressureHeatmap.test.jsx`: expects `'SRS Review due in 2 days'`, DOM renders `'SRS Review due in 2 days (2 x 0.5)'`.
-  2. `src/components/__tests__/Intervention.test.jsx`: `InterventionModal` submit spy assertion fails.
+- 2 pre-existing Vitest failures from `main`: `PressureHeatmap.test.jsx` and `Intervention.test.jsx`.
 
 ## Notes for the next model
-- Never edit files in `docs/FROZEN.md` or alter login CSS tokens without scoping.
-- Commit locally after each numbered step (`Step 2`, `Step 3`, etc.).
+- Check `docs/FROZEN.md` before touching `Button.jsx` or `tokens.css` — ensure `LoginPage` renders pixel-identically.

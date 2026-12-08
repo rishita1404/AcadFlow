@@ -515,3 +515,10 @@ Screenshots require `npx playwright install` to be run once to download Chromium
   - Captured 23 desktop `1440×900` baseline screenshots in `docs/evidence/ux-overhaul/before/`.
   - Recorded DOM card/nested-card counts and 5-task click depths per role in `docs/UX_AUDIT.md`.
   - Baseline verification: backend `pytest -q` (277 passed), frontend `npm run build` (succeeded), `vitest` (76 passed, 2 pre-existing failures in `PressureHeatmap.test.jsx` and `Intervention.test.jsx`).
+
+### Step 2: Patterns & Shared Components
+- [x] **Done**:
+  - Wrote `docs/UI_PATTERNS.md` specifying the 4-figure `SummaryStrip`, flat tables/rows, non-nested rare cards, `Section` + `ShowMore`, `PageHeader`, `DataTable`, `FormSection`/`FormField`, and `Toast` Undo / `ConfirmDialog` feedback.
+  - Implemented `PageHeader.jsx`, `SummaryStrip.jsx`, `Section.jsx`, `DataTable.jsx`, and `FormSection.jsx` under `frontend/src/components/ui/`.
+  - Enhanced `Toast.jsx` with `onUndo`/`undoLabel` support and `Tabs.jsx` with controlled `value`/`onChange` + ARIA tab roles.
+  - Verified `npm run build` passes cleanly; zero frozen login files touched.

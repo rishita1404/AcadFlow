@@ -112,6 +112,30 @@ function Toast({ toast: t, onRemove }) {
           </div>
         )}
         <div style={{ fontSize: 13, color: cfg.fg, lineHeight: 1.45 }}>{t.message}</div>
+        {t.onUndo && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              t.onUndo();
+              dismiss();
+            }}
+            style={{
+              marginTop: 6,
+              padding: '3px 10px',
+              borderRadius: 'var(--radius-pill)',
+              border: `1px solid ${cfg.fg}`,
+              background: 'var(--surface)',
+              color: cfg.fg,
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'var(--font-sans)',
+            }}
+          >
+            {t.undoLabel || 'Undo'}
+          </button>
+        )}
       </div>
       <X size={14} style={{ color: cfg.fg, flexShrink: 0, opacity: 0.6, marginTop: 2 }} />
     </div>
