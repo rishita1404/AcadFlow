@@ -278,6 +278,43 @@ export const adminApi = {
   updateRiskConfig: (payload) => apiClient.put('/admin/risk-config', payload),
 };
 
+export const adminConsoleApi = {
+  getOverview: () => apiClient.get('/admin/overview'),
+  getSystemHealth: () => apiClient.get('/admin/system-health'),
+  getUsersPaged: (params) => apiClient.get('/admin/users/paged', { params }),
+  getUserDetail: (id) => apiClient.get(`/admin/users/${id}/detail`),
+  createUser: (payload) => apiClient.post('/admin/users/create', payload),
+  updateUser: (id, payload) => apiClient.patch(`/admin/users/${id}`, payload),
+  bulkUsers: (payload) => apiClient.post('/admin/users/bulk', payload),
+  downloadUsersTemplate: () => apiClient.get('/admin/users/import/template', { responseType: 'blob' }),
+  previewUsersCsv: (csv_text) => apiClient.post('/admin/users/import/preview', { csv_text }),
+  commitUsersCsv: (csv_text) => apiClient.post('/admin/users/import/commit', { csv_text }),
+  exportUsersCsv: (params) => apiClient.get('/admin/users/export', { params, responseType: 'blob' }),
+  getDepartments: () => apiClient.get('/admin/departments'),
+  createDepartment: (payload) => apiClient.post('/admin/departments', payload),
+  updateDepartment: (id, payload) => apiClient.patch(`/admin/departments/${id}`, payload),
+  deleteDepartment: (id) => apiClient.delete(`/admin/departments/${id}`),
+  getCoursesPaged: (params) => apiClient.get('/admin/courses/paged', { params }),
+  updateCourse: (id, payload) => apiClient.patch(`/admin/courses/${id}`, payload),
+  getAssignmentsHub: () => apiClient.get('/admin/assignments-hub'),
+  assignCourseStaff: (payload) => apiClient.post('/admin/course-staff', payload),
+  revokeCourseStaff: (courseId, userId) => apiClient.delete(`/admin/course-staff/${courseId}/${userId}`),
+  assignMentor: (mentorId, studentId) => apiClient.post('/admin/mentors', null, { params: { mentor_id: mentorId, student_id: studentId } }),
+  revokeMentor: (mentorId, studentId) => apiClient.delete(`/admin/mentors/${mentorId}/students/${studentId}`),
+  bulkMentorsCsv: (csv_text) => apiClient.post('/admin/mentors/bulk-csv', { csv_text }),
+  getRooms: (params) => apiClient.get('/admin/rooms', { params }),
+  createRoom: (payload) => apiClient.post('/admin/rooms', payload),
+  updateRoom: (id, payload) => apiClient.patch(`/admin/rooms/${id}`, payload),
+  deleteRoom: (id) => apiClient.delete(`/admin/rooms/${id}`),
+  getPolicies: () => apiClient.get('/admin/policies'),
+  previewPolicyImpact: (payload) => apiClient.post('/admin/policies/preview-impact', payload),
+  updatePolicies: (payload) => apiClient.put('/admin/policies', payload),
+  restorePolicy: (id) => apiClient.post(`/admin/policies/restore/${id}`),
+  getCirculars: (params) => apiClient.get('/admin/circulars', { params }),
+  getAuditLogsPaged: (params) => apiClient.get('/admin/audit-logs/paged', { params }),
+  exportAuditLogsCsv: (params) => apiClient.get('/admin/audit-logs/export', { params, responseType: 'blob' }),
+};
+
 // Phase 2: Leave & Condonation
 export const leaveApi = {
   submit: ({ medical_file, ...fields }) => {

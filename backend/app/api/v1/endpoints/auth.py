@@ -232,6 +232,11 @@ async def login(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is locked. Contact an administrator.",
         )
+    if getattr(user, "is_active", True) is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Contact an administrator.",
+        )
 
     # 5. Success — clear lockout, issue tokens
     await lockout_policy.reset_lockout(canonical_email)

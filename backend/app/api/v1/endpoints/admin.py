@@ -762,3 +762,7 @@ def revoke_mentor(
     )
     db.commit()
     return {"status": "revoked", "mentor_id": mentor_id, "student_id": student_id}
+
+
+from app.api.v1.endpoints.admin_console import console_router
+router.include_router(console_router)

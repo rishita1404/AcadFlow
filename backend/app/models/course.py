@@ -45,6 +45,7 @@ class CourseModel(Base):
     semester_id: Mapped[int] = mapped_column(Integer, ForeignKey("semesters.id"))
     department_id: Mapped[int] = mapped_column(Integer, ForeignKey("departments.id"))
     total_classes: Mapped[int] = mapped_column(Integer)
+    sections_json: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
 
 class CourseStaffModel(Base):

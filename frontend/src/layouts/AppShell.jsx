@@ -215,6 +215,12 @@ export default function AppShell() {
   });
   const displayName = myProfile?.name || user?.name || user?.email || 'User';
 
+  useEffect(() => {
+    if (myProfile?.must_change_password && location.pathname !== '/profile') {
+      navigate('/profile?tab=account', { replace: true });
+    }
+  }, [myProfile?.must_change_password, location.pathname, navigate]);
+
   const homeRoute = getHomeRoute(activeRole);
   const handleLogout = () => { logout(); navigate('/login'); };
 

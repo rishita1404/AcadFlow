@@ -1,24 +1,24 @@
 # AcadFlow — Session Handoff
 
 ## Current phase
-3 Departments + Department-wise Circulars (`feature/ux-overhaul`)
+Production Admin Console (`feature/ux-overhaul`)
 
 ## Step in progress
-Complete (3 departments seeded, Circulars backend/UI/tests & `demo_check.py` verified)
+Complete (Admin Console backend, 10-section frontend, tests & `demo_check.py` verified)
 
 ## Done
-- Seed (`scripts/seed_data.py`, `docs/DEMO_ACCOUNTS.md`): 3 departments (`CSE`, `ECE`, `ME`), each with dean (`coordinator@acadflow.edu`, `dean_ece@acadflow.edu`, `dean_me@acadflow.edu`), 3 faculty (including mentor & course coordinator), ~40 students across Sections A & B, 3+ courses, rooms, and published timetable.
-- Backend: Added `CircularModel`, `CircularDepartmentModel`, `CircularRecipientModel`, `CircularRevisionModel` (`012_circulars.py`), `Action` permissions in `authorization.py`, and `/circulars` endpoints (`preview`, `create`, `feed`, `register`, `detail`, `read`, `update`, `withdraw`, `meta`) with `PERM_403` scope checks, `DEPT_CODE/YEAR/NNN` numbering, plain-text stripping, revisions, notifications, daily rate limit, and audit entries.
-- Frontend: Added `circularsApi` (`endpoints.js`), `CircularsFeedPage.jsx` (`/circulars`), `CircularRegisterPage.jsx` (`/circulars/register` with composer, live recipient count, preview, edit history, withdraw), nav links (`AppShell.jsx`), and routes (`router.jsx`).
-- Verified: `pytest -q` (283 passed), `scripts/demo_check.py` (11/11 passed), `CircularsPages.test.jsx` (2/2), `vitest run` (87 passed, 2 pre-existing failures from `main`), `vite build` (9.50s), screenshots in `docs/evidence/circulars/`.
+- Migrations & Auth: Added `is_active`, `must_change_password` (`UserModel`), `sections_json` (`CourseModel`), policy/timetable defaults (`RiskConfigModel`) in `013_admin_console.py`; blocked deactivated logins (`auth.py`, `deps.py`); cleared `must_change_password` on password change (`me.py`) with `AppShell.jsx` route guard.
+- Backend (`admin_console.py` mounted in `admin.py`): Added `Action.ADMIN_MANAGE` endpoints for Overview, System Health, Users (paginated, create with 1-time temp pw, self/last-admin guardrails, bulk actions, CSV import/export), Departments, Courses & Sections, Assignments Hub (staff, mentor CSV, impact preview), Rooms, Risk & Policies (validation, dry-run impact preview, version history, diff, restore), Circulars, and Audit Log (paged, PII-redacted, CSV export).
+- Frontend: Added `adminConsoleApi` (`endpoints.js`), `AdminConsolePage.jsx` with 10-section secondary nav + section modules (`AdminOverviewSection.jsx`, `AdminUsersSection.jsx`, `AdminAcademicsSection.jsx`, `AdminGovernanceSection.jsx`), wired in `router.jsx`.
+- Verified: `pytest -q` (286 passed), `scripts/demo_check.py` (12/12 passed), `AdminConsolePage.test.jsx` (3/3), `vitest run` (90 passed, 2 pre-existing `main` failures), `vite build` (6.89s), screenshots in `docs/evidence/admin/`.
 
 ## Next exact action (file names)
 Await user review or `PUSH TO GITHUB` / `PUSH TO MAIN` command.
 
 ## Files touched
-- `scripts/seed_data.py`, `scripts/demo_check.py`, `docs/DEMO_ACCOUNTS.md`, `docs/evidence/circulars/*.png`, `docs/HANDOFF.md`
-- `backend/app/models/circular.py`, `backend/app/models/__init__.py`, `backend/alembic/versions/012_circulars.py`, `backend/app/core/authorization.py`, `backend/app/api/v1/endpoints/circulars.py`, `backend/app/api/v1/router.py`, `backend/tests/integration/test_circulars.py`
-- `frontend/src/api/endpoints.js`, `frontend/src/pages/CircularsFeedPage.jsx`, `frontend/src/pages/CircularRegisterPage.jsx`, `frontend/src/layouts/AppShell.jsx`, `frontend/src/app/router.jsx`, `frontend/src/pages/__tests__/CircularsPages.test.jsx`
+- `backend/alembic/versions/013_admin_console.py`, `backend/app/models/{user,course,risk}.py`, `backend/app/api/{deps,v1/endpoints/auth,v1/endpoints/me,v1/endpoints/admin,v1/endpoints/admin_console}.py`, `backend/tests/integration/test_admin_console.py`, `scripts/demo_check.py`
+- `frontend/src/api/endpoints.js`, `frontend/src/layouts/AppShell.jsx`, `frontend/src/app/router.jsx`, `frontend/src/pages/admin/{AdminConsolePage.jsx,sections/*.jsx}`, `frontend/src/pages/__tests__/AdminConsolePage.test.jsx`
+- `docs/evidence/admin/*.png`, `docs/HANDOFF.md`
 
 ## How to run tests
 - `cd backend; python -m pytest -q` | `python scripts/demo_check.py` | `cd frontend; npm test -- --run` | `cd frontend; npm run build`

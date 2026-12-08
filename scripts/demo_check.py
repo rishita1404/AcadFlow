@@ -338,6 +338,46 @@ def main() -> int:
             f"id={circ_id} cse={cse_sees_circ} ece_hidden={ece_hidden_circ} ece_403={ece_403_circ}",
         )
 
+        # ── 11. Admin creates user + assigns mentor -> reflects -> revoke 403 ──
+        ts_tag = datetime.now(timezone.utc).strftime("%H%M%S")
+        r_new_stu = client.post(
+            f"{BASE_URL}/admin/users/create",
+            headers=hdr(adm_tok),
+            json={
+                "name": f"Demo Mentee {ts_tag}",
+                "email": f"demo_mentee_{ts_tag}@acadflow.edu",
+                "role": "student",
+                "department_id": dean_me.get("department_id", 1),
+                "roll_no": f"26DM{ts_tag}",
+            },
+        )
+        new_stu_id = r_new_stu.json().get("id") if r_new_stu.status_code == 201 else None
+        r_asg_m = client.post(
+            f"{BASE_URL}/admin/mentors",
+            headers=hdr(adm_tok),
+            params={"mentor_id": men_me["id"], "student_id": new_stu_id},
+        ) if new_stu_id else None
+        men_sees_new = (
+            client.get(f"{BASE_URL}/mentor/students/{new_stu_id}/courses", headers=hdr(men_tok)).status_code == 200
+            if new_stu_id
+            else False
+        )
+        r_rev_new = (
+            client.delete(f"{BASE_URL}/admin/mentors/{men_me['id']}/students/{new_stu_id}", headers=hdr(adm_tok))
+            if new_stu_id
+            else None
+        )
+        men_403_after = (
+            client.get(f"{BASE_URL}/mentor/students/{new_stu_id}/courses", headers=hdr(men_tok)).status_code == 403
+            if new_stu_id
+            else False
+        )
+        record(
+            "11. Admin create user + mentor assign/revoke -> 200 then 403",
+            bool(new_stu_id and r_asg_m and r_asg_m.status_code == 200 and men_sees_new and r_rev_new and r_rev_new.status_code == 200 and men_403_after),
+            f"stu_id={new_stu_id} sees={men_sees_new} after_revoke_403={men_403_after}",
+        )
+
     passed = sum(1 for _, ok, _ in results if ok)
     total = len(results)
     print(f"\nSummary: {passed}/{total} checks passed.")

@@ -8,6 +8,7 @@ import ForbiddenPage from '../pages/ForbiddenPage.jsx';
 import ProfilePage from '../pages/ProfilePage.jsx';
 import CircularsFeedPage from '../pages/CircularsFeedPage.jsx';
 import CircularRegisterPage from '../pages/CircularRegisterPage.jsx';
+import AdminConsolePage from '../pages/admin/AdminConsolePage.jsx';
 
 // Student Pages
 import StudentHome from '../pages/student/StudentHome.jsx';
@@ -417,7 +418,7 @@ export default function AppRouter() {
             path="admin"
             element={
               <RoleGuard allowedRoles={['admin']}>
-                <AdminDashboard />
+                <AdminConsolePage defaultSection="overview" />
               </RoleGuard>
             }
           />
@@ -425,7 +426,7 @@ export default function AppRouter() {
             path="admin/risk-config"
             element={
               <RoleGuard allowedRoles={['admin']}>
-                <AdminRiskConfig />
+                <AdminConsolePage defaultSection="policies" />
               </RoleGuard>
             }
           />
@@ -433,7 +434,7 @@ export default function AppRouter() {
             path="admin/users"
             element={
               <RoleGuard allowedRoles={['admin']}>
-                <AdminUsers />
+                <AdminConsolePage defaultSection="users" />
               </RoleGuard>
             }
           />
@@ -441,7 +442,7 @@ export default function AppRouter() {
             path="admin/data"
             element={
               <RoleGuard allowedRoles={['admin']}>
-                <AdminUsers />
+                <AdminConsolePage defaultSection="users" />
               </RoleGuard>
             }
           />
@@ -449,7 +450,15 @@ export default function AppRouter() {
             path="admin/audit"
             element={
               <RoleGuard allowedRoles={['admin']}>
-                <AdminAuditLog />
+                <AdminConsolePage defaultSection="audit" />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="admin/assignments"
+            element={
+              <RoleGuard allowedRoles={['admin']}>
+                <AdminConsolePage defaultSection="assignments" />
               </RoleGuard>
             }
           />

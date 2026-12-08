@@ -41,6 +41,12 @@ async def get_current_user(
     if sub is not None and str(sub).isdigit():
         user = db.get(UserModel, int(sub))
         if user is not None:
+            if getattr(user, "is_active", True) is False:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Account is deactivated",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
             current_tv = int(getattr(user, "token_version", 0) or 0)
             token_tv = int(payload.get("tv", 0) or 0)
             if token_tv != current_tv:

@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -60,6 +61,8 @@ class UserModel(Base):
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     token_version: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 class StudentModel(Base):

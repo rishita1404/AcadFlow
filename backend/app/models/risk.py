@@ -41,6 +41,11 @@ class RiskConfigModel(Base):
     leave_ml_counts_as_present: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=True, server_default="1"
     )
+    timetable_default_periods: Mapped[Optional[int]] = mapped_column(Integer, default=8, nullable=True)
+    timetable_default_duration_min: Mapped[Optional[int]] = mapped_column(Integer, default=60, nullable=True)
+    updated_by: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    change_reason: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[str] = mapped_column(String(50))
 
 

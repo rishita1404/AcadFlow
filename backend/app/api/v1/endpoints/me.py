@@ -70,6 +70,7 @@ class UserProfileOut(BaseModel):
     department_id: Optional[int] = None
     roll_no: Optional[str] = None
     batch: Optional[str] = None
+    must_change_password: bool = False
 
 
 class UserPermissionsOut(BaseModel):
@@ -241,6 +242,7 @@ def get_me(
         role=user.role,
         department_id=user.department_id,
         roll_no=roll_no,
+        must_change_password=bool(getattr(user, "must_change_password", False)),
     )
 
 
@@ -2494,6 +2496,7 @@ async def change_my_password(
         )
 
     user.password_hash = get_password_hash(pw)
+    user.must_change_password = False
     user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
     import json as _json
 
