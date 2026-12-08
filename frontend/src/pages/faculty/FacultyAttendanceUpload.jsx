@@ -422,26 +422,21 @@ export default function FacultyAttendanceUpload() {
                   const st = studentStatuses[s.student_id] || 'present';
                   const isPresent = st === 'present';
                   return (
-                    <div
+                    <button
                       key={s.student_id}
-                      role="button"
-                      tabIndex={0}
+                      type="button"
                       onClick={() => handleToggleStatus(s.student_id)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleToggleStatus(s.student_id); } }}
                       className="mob-att-row"
+                      style={{ width: '100%', textAlign: 'left' }}
                     >
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{s.name}</div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.roll_no}</div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); handleToggleStatus(s.student_id); }}
-                        className={`mob-att-pill ${isPresent ? 'is-present' : 'is-absent'}`}
-                      >
+                      <span className={`mob-att-pill ${isPresent ? 'is-present' : 'is-absent'}`}>
                         {isPresent ? 'Present' : 'Absent'}
-                      </button>
-                    </div>
+                      </span>
+                    </button>
                   );
                 })}
               </div>

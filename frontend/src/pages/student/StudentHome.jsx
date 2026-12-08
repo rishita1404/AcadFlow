@@ -170,7 +170,7 @@ export default function StudentHome() {
           </div>
           <div className="mob-stat-tile" onClick={() => navigate('/student/notices')}>
             <div className="mob-stat-val">{unreadNoticesCount}</div>
-            <div className="mob-stat-lbl">Unread Notices</div>
+            <div className="mob-stat-lbl">Notices</div>
           </div>
         </div>
 
