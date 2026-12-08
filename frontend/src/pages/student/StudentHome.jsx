@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { dashboardApi, tasksApi, timetableApi, noticeApi } from '../../api/endpoints.js';
@@ -11,7 +12,7 @@ import Section, { ShowMore } from '../../components/ui/Section.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { Calendar, AlertTriangle, AlertCircle, BookOpen, CalendarCheck2 } from 'lucide-react';
+import { Calendar, AlertTriangle, AlertCircle, BookOpen, CalendarCheck2, ChevronDown, ChevronUp } from 'lucide-react';
 
 function combineWarningsByCourse(warnings = []) {
   const byKey = new Map();
@@ -53,6 +54,7 @@ export default function StudentHome() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const [alertsExpanded, setAlertsExpanded] = useState(false);
 
   const { data: dash, isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['student-dashboard'],
@@ -176,168 +178,241 @@ export default function StudentHome() {
   ];
 
   if (isMobile) {
+    const targetPct = dash?.attendance_threshold ?? 75;
+    const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+
+    const parseSlotRange = (label = '') => {
+      const m = String(label).match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return {
+        start: Number(m[1]) * 60 + Number(m[2]),
+        end: Number(m[3]) * 60 + Number(m[4]),
+      };
+    };
+
+    let highlightedIdx = todayClasses.findIndex((s) => {
+      const r = parseSlotRange(s.period_label);
+      return r && nowMinutes >= r.start && nowMinutes <= r.end;
+    });
+    let highlightTag = 'Now';
+    if (highlightedIdx === -1) {
+      highlightedIdx = todayClasses.findIndex((s) => {
+        const r = parseSlotRange(s.period_label);
+        return r && nowMinutes < r.start;
+      });
+      highlightTag = 'Next';
+    }
+    if (highlightedIdx === -1 && todayClasses.length > 0) {
+      highlightedIdx = 0;
+      highlightTag = 'Next';
+    }
+
+    const lowCoursesCount = courses.filter((c) => !c.insufficient_data && (c.buffer == null || c.buffer < 0 || (c.attendance_pct ?? 100) < targetPct)).length;
+
+    const getPlainAdvice = (c) => {
+      if (c.insufficient_data) return 'Building record';
+      if (c.buffer != null && c.buffer > 0) return `Can miss ${c.buffer}`;
+      if (c.buffer === 0) return 'Attend next class';
+      if (c.still_need > 0) return `Attend next ${c.still_need}`;
+      return 'Talk to mentor';
+    };
+
     return (
-      <div className="mob-card-stack" style={{ gap: 16 }}>
-        {/* Greeting + Status */}
-        <div className="mob-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <div>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
-              Hi, {dash?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'Student'}
-            </h1>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-              {dash?.roll_no || '—'} · {todayDayName}
-            </div>
-          </div>
-          <StatusBadge band={worstBand} size="sm" />
-        </div>
-
-        {/* 3 Key Figures */}
-        <div className="mob-stat-grid">
-          <div className="mob-stat-tile" onClick={() => navigate('/student/attendance')}>
-            <div className="mob-stat-val" style={{ color: dash?.overall_attendance_pct != null && dash.overall_attendance_pct < 75 ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
-              {formatPct(dash?.overall_attendance_pct)}
-            </div>
-            <div className="mob-stat-lbl">Attendance</div>
-          </div>
-          <div className="mob-stat-tile" onClick={() => navigate('/student/tasks')}>
-            <div className="mob-stat-val" style={{ color: pendingTasks.length > 0 ? 'var(--risk-fg)' : 'var(--ink-900)' }}>
-              {pendingTasks.length}
-            </div>
-            <div className="mob-stat-lbl">Due Tasks</div>
-          </div>
-          <div className="mob-stat-tile" onClick={() => navigate('/student/notices')}>
-            <div className="mob-stat-val">{unreadNoticesCount}</div>
-            <div className="mob-stat-lbl">Notices</div>
+      <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>
+        {/* Flat Register Header */}
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">
+            {dash?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'Student'}
+          </h1>
+          <div className="mob-reg-sub">
+            {dash?.roll_no || '—'} · Overall {formatPct(dash?.overall_attendance_pct)} · {pendingTasks.length} due
           </div>
         </div>
 
-        {/* Alerts */}
+        {/* Grouped Action Card (only when warnings exist) */}
         {groupedWarnings.length > 0 && (
-          <div>
-            <h2 className="mob-section-title">Needs Attention</h2>
-            <div className="mob-card-stack">
-              {groupedWarnings.slice(0, 3).map((w) => {
-                const isDanger = w.severity === 'critical' || w.severity === 'high';
-                return (
-                  <div
-                    key={w.key}
-                    className="mob-card"
-                    style={{ borderLeft: `4px solid ${isDanger ? 'var(--crit-fg)' : 'var(--risk-fg)'}` }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: isDanger ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
-                      {isDanger ? <AlertCircle size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}
-                      <span>{w.title}</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      {w.messages.map((m, i) => <span key={i}>{m}</span>)}
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                      <Button variant="secondary" size="sm" onClick={() => navigate('/student/risk')}>View Risk</Button>
+          <div
+            className="mob-card"
+            style={{ marginTop: 12, padding: '12px 14px', boxShadow: 'none' }}
+          >
+            <button
+              type="button"
+              onClick={() => setAlertsExpanded((v) => !v)}
+              style={{
+                width: '100%',
+                minHeight: 44,
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                textAlign: 'left',
+                cursor: 'pointer',
+                color: 'var(--crit-fg)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700 }}>
+                <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span>
+                  {lowCoursesCount > 0
+                    ? `${lowCoursesCount} ${lowCoursesCount === 1 ? 'course needs' : 'courses need'} attention to reach ${targetPct}%. Talk to your mentor.`
+                    : `${groupedWarnings.length} academic ${groupedWarnings.length === 1 ? 'alert' : 'alerts'} to review.`}
+                </span>
+              </div>
+              {alertsExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+
+            {alertsExpanded && (
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {groupedWarnings.map((w) => (
+                  <div key={w.key} style={{ fontSize: 14, color: 'var(--ink-900)' }}>
+                    <strong>{w.title}</strong>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {w.messages[0]}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+                <Link
+                  to="/student/risk"
+                  style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none', marginTop: 4 }}
+                >
+                  Open Risk Details →
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Today's Classes First */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <h2 className="mob-section-title" style={{ margin: 0 }}>Today&apos;s Classes</h2>
-            <Link to="/student/timetable" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
-          </div>
+        {/* Today Timeline */}
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Today — {todayDayName}</h2>
+          <Link to="/student/timetable" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
+        </div>
+        <div className="mob-reg-list">
           {todayClasses.length === 0 ? (
-            <div className="mob-card" style={{ fontSize: 13, color: 'var(--text-muted)' }}>No classes scheduled today.</div>
+            <div className="mob-reg-row" style={{ color: 'var(--text-muted)', fontSize: 15 }}>
+              No classes scheduled today.
+            </div>
           ) : (
-            <div className="mob-card-stack">
-              {todayClasses.map((s) => (
-                <div key={s.id} className="mob-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            todayClasses.map((s, idx) => {
+              const isCurrentOrNext = idx === highlightedIdx;
+              return (
+                <div
+                  key={s.id}
+                  className={`mob-reg-row ${isCurrentOrNext ? 'is-highlight' : ''}`}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+                >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>
+                    <div style={{ fontSize: 15, fontWeight: isCurrentOrNext ? 700 : 600, color: 'var(--ink-900)' }}>
                       {s.course_short_name || s.short_name || s.course_code} · {s.course_name}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {s.room_name || 'Room 101'} · {s.teacher_name}
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {s.period_label} · {s.room_name || 'Room 101'}
                     </div>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{s.period_label}</span>
+                  {isCurrentOrNext && (
+                    <span style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: '3px 8px',
+                      borderRadius: 6,
+                      background: 'var(--ink-900)',
+                      color: 'var(--on-dark)',
+                      flexShrink: 0,
+                    }}>
+                      {highlightTag}
+                    </span>
+                  )}
                 </div>
-              ))}
-            </div>
+              );
+            })
           )}
         </div>
 
-        {/* Upcoming Deadlines */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <h2 className="mob-section-title" style={{ margin: 0 }}>Upcoming Deadlines</h2>
-            <Link to="/student/tasks" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>All Tasks →</Link>
-          </div>
-          {pendingTasks.length === 0 ? (
-            <div className="mob-card" style={{ fontSize: 13, color: 'var(--text-muted)' }}>No pending deadlines this week.</div>
-          ) : (
-            <div className="mob-card-stack">
+        {/* Courses Register with Attendance Bar + Target Marker + Plain Advice */}
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Courses ({targetPct}% target)</h2>
+          <Link to="/student/attendance" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Details →</Link>
+        </div>
+        <div className="mob-reg-list">
+          {courses.map((c) => {
+            const pct = c.attendance_pct != null ? Math.max(0, Math.min(100, Number(c.attendance_pct))) : 0;
+            const belowTarget = c.attendance_pct != null && c.attendance_pct < targetPct;
+            const advice = getPlainAdvice(c);
+            return (
+              <div
+                key={c.course_id}
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate(`/student/courses/${c.course_id}`)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/student/courses/${c.course_id}`); }}
+                className="mob-reg-row"
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    {c.code} · {c.name}
+                  </span>
+                  <span style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: belowTarget ? 'var(--crit-fg)' : 'var(--ink-900)', flexShrink: 0 }}>
+                    {formatPct(c.attendance_pct)}
+                  </span>
+                </div>
+
+                <div className="mob-att-bar-wrap" aria-hidden="true">
+                  <div
+                    className="mob-att-bar-fill"
+                    style={{
+                      width: `${pct}%`,
+                      background: belowTarget ? 'var(--crit-fg)' : 'var(--ok-bg)',
+                    }}
+                  />
+                  <div className="mob-att-bar-marker" style={{ left: `${targetPct}%` }} title={`${targetPct}% target`} />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{c.attended ?? 0}/{c.held ?? 0} attended</span>
+                  <span style={{ fontWeight: 700, color: belowTarget ? 'var(--crit-fg)' : c.buffer === 0 ? 'var(--risk-fg)' : 'var(--ink-900)' }}>
+                    {advice}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Upcoming Deadlines (compact register) */}
+        {pendingTasks.length > 0 && (
+          <>
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Due Soon</h2>
+              <Link to="/student/tasks" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>All Tasks →</Link>
+            </div>
+            <div className="mob-reg-list">
               {pendingTasks.slice(0, 3).map((t) => (
                 <div
                   key={`${t.type}-${t.id}`}
-                  className="mob-card"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate(t.type === 'notice' ? '/student/notices' : `/student/assignments/${t.id}`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(t.type === 'notice' ? '/student/notices' : `/student/assignments/${t.id}`); }}
+                  className="mob-reg-row"
                   style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
                 >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{t.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {t.course_code} · Due {t.due_at?.slice(0, 10) || '—'}
-                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{t.title}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.course_code} · {t.due_at?.slice(0, 10) || '—'}</div>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: t.days_remaining <= 2 ? 'var(--crit-fg)' : 'var(--accent)', whiteSpace: 'nowrap' }}>
-                    {t.days_remaining != null ? `${t.days_remaining}d left` : 'Open →'}
+                  <span style={{ fontSize: 13, fontWeight: 700, color: t.days_remaining <= 2 ? 'var(--crit-fg)' : 'var(--accent)', whiteSpace: 'nowrap' }}>
+                    {t.days_remaining != null ? (t.days_remaining < 0 ? `${Math.abs(t.days_remaining)}d late` : `${t.days_remaining}d left`) : 'Open →'}
                   </span>
                 </div>
               ))}
             </div>
-          )}
-        </div>
-
-        {/* Course Attendance Cards (replaces wide table) */}
-        <div>
-          <h2 className="mob-section-title">My Courses</h2>
-          <div className="mob-card-stack">
-            {courses.map((c) => (
-              <div
-                key={c.course_id}
-                className="mob-card"
-                onClick={() => navigate(`/student/courses/${c.course_id}`)}
-                style={{ cursor: 'pointer' }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-                      Attended {c.attended ?? 0} of {c.held ?? 0} classes
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, color: c.attendance_pct != null && c.attendance_pct < 75 ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
-                      {formatPct(c.attendance_pct)}
-                    </div>
-                    <StatusBadge band={c.risk_band} size="sm" />
-                  </div>
-                </div>
-                <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: 12, fontWeight: 600, color: c.buffer === 0 ? 'var(--risk-fg)' : c.buffer < 0 ? 'var(--crit-fg)' : 'var(--ok-fg)' }}>
-                  {c.insufficient_data
-                    ? 'Not enough data yet'
-                    : c.still_need > 0 && (c.buffer == null || c.buffer < 0)
-                      ? `Need ${c.still_need} classes`
-                      : c.buffer === 0
-                        ? '0 cushion · Must attend next'
-                        : `Cushion: ${c.buffer} classes`}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          </>
+        )}
       </div>
     );
   }

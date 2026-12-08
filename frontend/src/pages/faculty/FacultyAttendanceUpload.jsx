@@ -18,6 +18,7 @@ export default function FacultyAttendanceUpload() {
   // Direct marking state
   const [studentStatuses, setStudentStatuses] = useState({});
   const [bulkUndoStatuses, setBulkUndoStatuses] = useState(null);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSavingDirect, setIsSavingDirect] = useState(false);
   const [directSuccessMessage, setDirectSuccessMessage] = useState(null);
@@ -120,6 +121,9 @@ export default function FacultyAttendanceUpload() {
   // Toggle student status (Present <-> Absent)
   function handleToggleStatus(studentId) {
     setBulkUndoStatuses(null);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
     setStudentStatuses(prev => {
       const current = prev[studentId] || 'present';
       return {
@@ -321,17 +325,25 @@ export default function FacultyAttendanceUpload() {
   const presentPct = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
 
   if (isMobile) {
+    const absentees = studentList.filter((s) => (studentStatuses[s.student_id] || 'present') === 'absent');
+    const selectedCourse = courses.find((c) => c.id === activeCourseId);
+
     return (
-      <div className="mob-card-stack" style={{ gap: 10 }}>
-        {/* Compact Header + Course, Date & Search */}
-        <div className="mob-card" style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
-              Mark Attendance
-            </h1>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
-              {presentCount}P · {absentCount}A ({totalCount})
-            </span>
+      <div style={{ fontSize: 15, paddingBottom: 76 }}>
+        {/* Compact Flat Register Header */}
+        <div className="mob-reg-header" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <h1 className="mob-reg-title" style={{ fontSize: 20 }}>Attendance Register</h1>
+            <button
+              type="button"
+              onClick={() => setActiveTab(activeTab === 'direct' ? 'excel' : 'direct')}
+              style={{
+                minHeight: 36, padding: '0 10px', borderRadius: 8,
+                border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 13, fontWeight: 600,
+              }}
+            >
+              {activeTab === 'direct' ? 'CSV Upload' : 'Register'}
+            </button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6 }}>
@@ -341,28 +353,14 @@ export default function FacultyAttendanceUpload() {
               onChange={(e) => setSelectedCourseId(e.target.value)}
               className="mob-tap"
               style={{
-                width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-input)',
-                border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--ink-900)', fontSize: 13, fontWeight: 600,
+                width: '100%', padding: '8px 10px', borderRadius: 8,
+                border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 14, fontWeight: 600,
               }}
             >
               {courses.map((c) => (
                 <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() => setActiveTab(activeTab === 'direct' ? 'excel' : 'direct')}
-              className="mob-tap"
-              style={{
-                padding: '0 12px', borderRadius: 'var(--radius-input)',
-                border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 12, fontWeight: 600,
-              }}
-            >
-              {activeTab === 'direct' ? 'CSV' : 'Mark'}
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: activeTab === 'direct' ? '1fr 1.2fr' : '1fr', gap: 6 }}>
             <input
               type="date"
               aria-label="Session date"
@@ -370,89 +368,88 @@ export default function FacultyAttendanceUpload() {
               onChange={(e) => setSessionDate(e.target.value)}
               className="mob-tap"
               style={{
-                padding: '8px 10px', borderRadius: 'var(--radius-input)',
-                border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--ink-900)', fontSize: 13,
+                padding: '8px 8px', borderRadius: 8,
+                border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 13,
               }}
             />
-            {activeTab === 'direct' && (
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name / roll…"
-                className="mob-tap"
-                style={{
-                  width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-input)',
-                  border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--ink-900)', fontSize: 13, boxSizing: 'border-box',
-                }}
-              />
-            )}
           </div>
 
           {activeTab === 'direct' && (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={handleMarkAllPresent}
-                className="mob-tap"
-                style={{
-                  flex: 1, borderRadius: 'var(--radius-pill)', border: 'none',
-                  background: 'var(--ok-bg)', color: 'var(--on-dark)', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                }}
-              >
-                All Present
-              </button>
-              <button
-                type="button"
-                onClick={handleMarkAllAbsent}
-                className="mob-tap"
-                style={{
-                  flex: 1, borderRadius: 'var(--radius-pill)', border: '1px solid var(--crit-fg)',
-                  background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                }}
-              >
-                All Absent
-              </button>
-              {bulkUndoStatuses && (
-                <button
-                  type="button"
-                  onClick={handleUndoBulk}
+            <>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search roll no or name…"
                   className="mob-tap"
                   style={{
-                    padding: '0 12px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)',
-                    background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 12, fontWeight: 700,
-                    display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
+                    flex: 1, padding: '8px 10px', borderRadius: 8,
+                    border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 14, boxSizing: 'border-box',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleMarkAllPresent}
+                  className="mob-tap"
+                  style={{
+                    padding: '0 12px', borderRadius: 8, border: '1px solid var(--border)',
+                    background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  <RotateCcw size={13} aria-hidden="true" /> Undo
+                  All P
                 </button>
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={handleMarkAllAbsent}
+                  className="mob-tap"
+                  style={{
+                    padding: '0 12px', borderRadius: 8, border: '1px solid var(--crit-fg)',
+                    background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  }}
+                >
+                  All A
+                </button>
+                {bulkUndoStatuses && (
+                  <button
+                    type="button"
+                    onClick={handleUndoBulk}
+                    className="mob-tap"
+                    aria-label="Undo bulk change"
+                    style={{
+                      padding: '0 10px', borderRadius: 8, border: '1px solid var(--ink-900)',
+                      background: 'var(--ink-900)', color: 'var(--on-dark)', fontSize: 13, fontWeight: 700,
+                      display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
+                    }}
+                  >
+                    <RotateCcw size={13} aria-hidden="true" /> Undo
+                  </button>
+                )}
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                Tap any row to switch P / A.
+              </div>
+            </>
           )}
         </div>
 
         {activeTab === 'direct' ? (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-muted)', padding: '0 4px' }}>
-              <ArrowLeftRight size={13} aria-hidden="true" />
-              <span>Tap any student row to switch Present / Absent</span>
-            </div>
-
             {directSuccessMessage && (
-              <div className="mob-card" style={{ background: 'var(--ok-bg)', color: 'var(--on-dark)', fontWeight: 600, fontSize: 13 }}>
+              <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 8, background: 'var(--ok-bg)', color: 'var(--on-dark)', fontWeight: 600, fontSize: 14 }}>
                 {directSuccessMessage}
               </div>
             )}
             {directErrorMessage && (
-              <div className="mob-card" style={{ background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontWeight: 600, fontSize: 13 }}>
+              <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 8, background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontWeight: 600, fontSize: 14 }}>
                 {directErrorMessage}
               </div>
             )}
 
             {isLoadingDateAttendance ? (
-              <div className="mob-card" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>Loading roster…</div>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 15 }}>Loading roster…</div>
             ) : (
-              <div className="mob-card-stack" style={{ gap: 8 }}>
+              <div className="mob-reg-list" style={{ borderTop: 'none' }}>
                 {filteredStudents.map((s) => {
                   const st = studentStatuses[s.student_id] || 'present';
                   const isPresent = st === 'present';
@@ -461,16 +458,14 @@ export default function FacultyAttendanceUpload() {
                       key={s.student_id}
                       type="button"
                       onClick={() => handleToggleStatus(s.student_id)}
-                      className="mob-att-row"
-                      style={{ width: '100%', textAlign: 'left', minHeight: 54, padding: '8px 12px' }}
+                      className={`mob-reg-att-row ${isPresent ? '' : 'is-absent'}`}
                     >
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ink-900)' }}>{s.name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.roll_no}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.roll_no}</div>
+                        <div style={{ fontSize: 15, fontWeight: isPresent ? 600 : 700, color: 'var(--ink-900)' }}>{s.name}</div>
                       </div>
-                      <span className={`mob-att-pill ${isPresent ? 'is-present' : 'is-absent'}`} style={{ gap: 5 }}>
-                        <ArrowLeftRight size={12} aria-hidden="true" />
-                        {isPresent ? 'Present' : 'Absent'}
+                      <span className={`mob-pa-mark ${isPresent ? 'is-present' : 'is-absent'}`} aria-label={isPresent ? 'Present' : 'Absent'}>
+                        {isPresent ? 'P' : 'A'}
                       </span>
                     </button>
                   );
@@ -478,27 +473,97 @@ export default function FacultyAttendanceUpload() {
               </div>
             )}
 
-            {/* Non-overlapping docked Save button at end of list */}
-            <div style={{ paddingTop: 6, paddingBottom: 8 }}>
+            {/* Slim always-visible Save bar above bottom nav */}
+            <div className="mob-slim-save-bar">
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)', fontVariantNumeric: 'tabular-nums' }}>
+                <span>{presentCount} P</span>
+                <span style={{ color: 'var(--text-muted)', margin: '0 6px' }}>·</span>
+                <span style={{ color: absentCount > 0 ? 'var(--crit-fg)' : 'var(--text-muted)' }}>{absentCount} A</span>
+              </div>
               <button
                 type="button"
                 disabled={isSavingDirect || totalCount === 0}
-                onClick={handleSaveDirectAttendance}
-                className="mob-primary-btn"
+                onClick={() => setConfirmSaveOpen(true)}
+                className="mob-slim-save-btn"
               >
-                {isSavingDirect ? 'Saving…' : `Save Attendance (${presentCount}P · ${absentCount}A)`}
+                {isSavingDirect ? 'Saving…' : 'Review & Save'}
               </button>
             </div>
+
+            {/* Absentees Confirmation Bottom Sheet */}
+            {confirmSaveOpen && (
+              <div className="mob-sheet-backdrop" onClick={() => setConfirmSaveOpen(false)}>
+                <div
+                  className="mob-sheet"
+                  role="dialog"
+                  aria-label="Confirm attendance"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mob-sheet-handle" />
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 19, fontWeight: 700, color: 'var(--ink-900)', margin: '0 0 4px' }}>
+                    Confirm Attendance
+                  </h2>
+                  <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 12 }}>
+                    {selectedCourse?.code || 'Course'} · {sessionDate} · {presentCount} Present, {absentCount} Absent
+                  </div>
+
+                  <div style={{ maxHeight: '40dvh', overflowY: 'auto', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', marginBottom: 14 }}>
+                    {absentees.length === 0 ? (
+                      <div style={{ padding: '14px 4px', fontSize: 15, color: 'var(--ink-900)' }}>
+                        No absentees — all {totalCount} students marked Present.
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ padding: '10px 4px 4px', fontSize: 13, fontWeight: 700, color: 'var(--crit-fg)' }}>
+                          Absentees ({absentees.length})
+                        </div>
+                        {absentees.map((a) => (
+                          <div key={a.student_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 4px', borderTop: '1px solid var(--border)', fontSize: 15 }}>
+                            <span style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{a.name}</span>
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-muted)' }}>{a.roll_no}</span>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <button
+                      type="button"
+                      disabled={isSavingDirect}
+                      onClick={async () => {
+                        setConfirmSaveOpen(false);
+                        await handleSaveDirectAttendance();
+                      }}
+                      className="mob-primary-btn"
+                    >
+                      {isSavingDirect ? 'Saving…' : 'Confirm & Save Attendance'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmSaveOpen(false)}
+                      className="mob-tap"
+                      style={{
+                        width: '100%', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)',
+                        background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 15, fontWeight: 600, cursor: 'pointer',
+                      }}
+                    >
+                      Back to Register
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         ) : (
-          <div className="mob-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink-900)' }}>Upload Attendance CSV / Excel</div>
             <input
               type="file"
               accept=".csv,.xlsx,.xls"
               onChange={(e) => handleFileSelected(e.target.files?.[0] || null)}
               className="mob-tap"
-              style={{ fontSize: 13 }}
+              style={{ fontSize: 14 }}
             />
             {file && (
               <button

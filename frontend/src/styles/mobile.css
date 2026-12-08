@@ -210,6 +210,171 @@
     color: var(--accent);
   }
 
+  /* Flat Academic Register Lists (fewer pills/shadows, 15px+ body) */
+  .mob-reg-header {
+    padding: 4px 2px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mob-reg-title {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink-900);
+    margin: 0;
+  }
+
+  .mob-reg-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .mob-reg-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 16px 2px 8px;
+  }
+
+  .mob-reg-section-title {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink-900);
+    margin: 0;
+  }
+
+  .mob-reg-list {
+    border-top: 1px solid var(--border);
+  }
+
+  .mob-reg-row {
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+  }
+
+  .mob-reg-row.is-highlight {
+    background: var(--surface);
+    padding: 12px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin: 4px 0;
+  }
+
+  .mob-att-bar-wrap {
+    position: relative;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--border);
+    margin: 8px 0 6px;
+  }
+
+  .mob-att-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 240ms ease;
+  }
+
+  .mob-att-bar-marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: var(--ink-900);
+    transform: translateX(-1px);
+  }
+
+  .mob-reg-att-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+    padding: 10px 8px;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 90ms ease, background-color 140ms ease;
+  }
+
+  .mob-reg-att-row:active {
+    transform: scale(0.985);
+  }
+
+  .mob-reg-att-row.is-absent {
+    background: var(--crit-bg);
+  }
+
+  .mob-pa-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .mob-pa-mark.is-present {
+    background: var(--surface);
+    color: var(--ink-900);
+    border: 1px solid var(--border);
+  }
+
+  .mob-pa-mark.is-absent {
+    background: var(--crit-fg);
+    color: var(--on-dark);
+    border: 1px solid var(--crit-fg);
+  }
+
+  .mob-slim-save-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(59px + env(safe-area-inset-bottom));
+    z-index: 40;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mob-slim-save-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-dark);
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mob-reg-att-row,
+    .mob-att-bar-fill {
+      transition: none !important;
+    }
+    .mob-reg-att-row:active {
+      transform: none !important;
+    }
+  }
+
   /* Mobile Cards & Lists */
   .mob-section-title {
     font-family: var(--font-serif);
