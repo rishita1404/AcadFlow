@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -87,12 +87,55 @@ def _find_leave_document(leave_id: int) -> Optional[Path]:
     return matches[0] if matches else None
 
 
+def _extract_doc_name_from_reason(reason: Optional[str]) -> Optional[str]:
+    text = reason or ""
+    if "Medical document:" in text:
+        return text.split("Medical document:", 1)[1].strip() or "medical_document.pdf"
+    return None
+
+
+def _build_demo_medical_pdf(leave_req: LeaveRequestModel, student_name: str, roll_no: str, doc_name: str) -> bytes:
+    lines = [
+        "AcadFlow Medical Leave Record (Demo)",
+        f"Document: {doc_name}",
+        f"Student: {student_name} ({roll_no})",
+        f"Dates: {leave_req.date_from} to {leave_req.date_to}",
+        f"Reason: {leave_req.reason}",
+        f"Status: {leave_req.status}",
+    ]
+    escaped = [ln.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") for ln in lines]
+    text_ops = ["BT", "/F1 12 Tf", "50 750 Td", "18 TL"]
+    for i, ln in enumerate(escaped):
+        text_ops.append(f"({ln}) Tj" if i == 0 else f"T* ({ln}) Tj")
+    text_ops.append("ET")
+    stream = "\n".join(text_ops).encode("latin-1", errors="replace")
+    objs = [
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+        f"4 0 obj\n<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"\nendstream\nendobj\n",
+        b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for obj in objs:
+        offsets.append(len(out))
+        out.extend(obj)
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offsets:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+    return bytes(out)
+
+
 def _enrich_leave_out(db: Session, row: LeaveRequestModel) -> LeaveRequestOut:
     student_user = db.get(UserModel, row.student_id)
     student_rec = db.get(StudentModel, row.student_id)
     decided_by_user = db.get(UserModel, row.decided_by) if row.decided_by else None
     doc_path = _find_leave_document(row.id)
-    doc_name = doc_path.name.split("_", 2)[-1] if doc_path else None
+    doc_name = doc_path.name.split("_", 2)[-1] if doc_path else _extract_doc_name_from_reason(row.reason)
+    has_doc = bool(doc_path or (row.type == "medical" and doc_name))
 
     return LeaveRequestOut(
         id=row.id,
@@ -110,7 +153,7 @@ def _enrich_leave_out(db: Session, row: LeaveRequestModel) -> LeaveRequestOut:
         decided_by_name=decided_by_user.name if decided_by_user else None,
         decided_at=row.decided_at,
         decision_note=row.decision_note,
-        document_url=f"/api/v1/leave/{row.id}/document" if doc_path else None,
+        document_url=f"/api/v1/leave/{row.id}/document" if has_doc else None,
         document_name=doc_name,
         created_at=row.created_at,
     )
@@ -291,11 +334,27 @@ async def get_leave_document(
         raise HTTPException(status_code=403, detail="Not authorized to view this document")
 
     doc_path = _find_leave_document(leave_id)
-    if not doc_path or not doc_path.is_file():
-        raise HTTPException(status_code=404, detail="No medical document file uploaded for this request.")
+    if doc_path and doc_path.is_file():
+        display_name = doc_path.name.split("_", 2)[-1]
+        return FileResponse(path=doc_path, filename=display_name)
 
-    display_name = doc_path.name.split("_", 2)[-1]
-    return FileResponse(path=doc_path, filename=display_name)
+    doc_name = _extract_doc_name_from_reason(leave_req.reason)
+    if leave_req.type == "medical" and doc_name:
+        student_user = db.get(UserModel, leave_req.student_id)
+        student_rec = db.get(StudentModel, leave_req.student_id)
+        pdf_bytes = _build_demo_medical_pdf(
+            leave_req,
+            student_user.name if student_user else f"Student #{leave_req.student_id}",
+            student_rec.roll_no if student_rec else "N/A",
+            doc_name,
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'inline; filename="{doc_name}"'},
+        )
+
+    raise HTTPException(status_code=404, detail="No medical document file uploaded for this request.")
 
 
 @router.get("/my-requests", response_model=List[LeaveRequestOut], summary="List own leave requests")
