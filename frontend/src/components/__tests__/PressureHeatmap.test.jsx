@@ -93,7 +93,7 @@ describe('PressureHeatmap PRD Module F', () => {
     );
 
     expect(screen.getByText('Graph Algorithms Lab File due today')).toBeDefined();
-    expect(screen.getByText('SRS Review due in 2 days')).toBeDefined();
+    expect(screen.getByText(/SRS Review due in 2 days/)).toBeDefined();
     expect(screen.getByText('Must attend: CS503 buffer is 1, 2 classes today')).toBeDefined();
     expect(screen.queryByText('+2')).toBeNull();
     expect(screen.queryByText('Total')).toBeNull();

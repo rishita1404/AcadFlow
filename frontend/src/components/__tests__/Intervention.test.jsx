@@ -64,9 +64,10 @@ describe('Phase 3 Frontend Components', () => {
       const textarea = screen.getByPlaceholderText(/Detail the discussion/i);
       fireEvent.change(textarea, { target: { value: 'Called student regarding low attendance in lab' } });
 
-      // Enter follow up date
+      // Enter follow up date (must be >= today due to min attribute)
+      const futureDate = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
       const dateInput = screen.getByLabelText(/Follow-up Review Date/i);
-      fireEvent.change(dateInput, { target: { value: '2026-11-30' } });
+      fireEvent.change(dateInput, { target: { value: futureDate } });
 
       // Submit
       fireEvent.click(screen.getByRole('button', { name: /Record Action/i }));
@@ -77,7 +78,7 @@ describe('Phase 3 Frontend Components', () => {
           course_id: 5,
           kind: 'call',
           note: 'Called student regarding low attendance in lab',
-          follow_up_on: '2026-11-30',
+          follow_up_on: futureDate,
         });
         expect(handleClose).toHaveBeenCalled();
       });
