@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { tasksApi, courseApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatShortDate } from '../../utils/format.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
 import Tabs from '../../components/ui/Tabs.jsx';
@@ -8,8 +10,10 @@ import DataTable from '../../components/ui/DataTable.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 import { selectStyle } from '../../styles/pageStyles.js';
+import { Search, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 
 export default function StudentTasks() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'upcoming';
@@ -137,6 +141,110 @@ export default function StudentTasks() {
     { key: 'submitted', label: 'Submitted', badge: submittedTasks.length, content: null },
     { key: 'missed', label: 'Missed', badge: missedTasks.length, content: null },
   ];
+
+  if (isMobile) {
+    const visibleList = searchQuery.trim()
+      ? currentList.filter(t => `${t.title} ${t.course_code} ${t.course_name || ''}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+      : currentList;
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Tasks</h1>
+          <div className="mob-reg-sub">
+            {upcomingTasks.length} upcoming · {missedTasks.length} overdue · {submittedTasks.length} submitted
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gap: 8, margin: '12px 0 8px' }}>
+          <div style={{ position: 'relative' }}>
+            <Search size={16} style={{ position: 'absolute', left: 12, top: 14, color: 'var(--text-muted)', pointerEvents: 'none' }} />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setParam('q', e.target.value)}
+              placeholder="Search tasks or courses..."
+              aria-label="Search tasks"
+              className="mob-input"
+              style={{ paddingLeft: 36 }}
+            />
+          </div>
+          <select
+            aria-label="Filter by course"
+            value={selectedCourse}
+            onChange={(e) => setParam('course', e.target.value, 'all')}
+            className="mob-select"
+          >
+            <option value="all">All courses</option>
+            {courses.map(c => <option key={c.id} value={c.code}>{c.code} · {c.name}</option>)}
+          </select>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Task categories">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              className={`mob-seg-btn ${tab === t.key ? 'is-active' : ''}`}
+              onClick={() => setParam('tab', t.key, 'upcoming')}
+            >
+              {t.label} ({t.badge})
+            </button>
+          ))}
+        </div>
+
+        <div className="mob-reg-list">
+          {visibleList.length === 0 ? (
+            <div className="mob-empty">No tasks in this category.</div>
+          ) : (
+            visibleList.map((task) => {
+              const isNotice = task.type === 'notice';
+              const isOverdue = !task.submitted && task.days_remaining !== null && task.days_remaining < 0;
+              const isUrgent = !task.submitted && task.days_remaining !== null && task.days_remaining >= 0 && task.days_remaining <= 2;
+              const StatusIcon = task.submitted ? CheckCircle2 : isOverdue ? AlertCircle : Clock;
+              const statusColor = task.submitted ? 'var(--ok-fg)' : isOverdue ? 'var(--crit-fg)' : isUrgent ? 'var(--watch-fg)' : 'var(--text-muted)';
+              const statusText = task.submitted
+                ? 'Submitted'
+                : isOverdue
+                  ? `${Math.abs(task.days_remaining)}d late`
+                  : task.days_remaining != null
+                    ? `${task.days_remaining}d left`
+                    : 'Pending';
+
+              return (
+                <div
+                  key={`${task.type}-${task.id}`}
+                  role="button"
+                  tabIndex={0}
+                  className="mob-reg-row"
+                  onClick={() => isNotice ? navigate('/student/notices') : navigate(`/student/assignments/${task.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      isNotice ? navigate('/student/notices') : navigate(`/student/assignments/${task.id}`);
+                    }
+                  }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{task.title}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {isNotice ? 'Notice · ' : ''}{task.course_code} · Due {formatShortDate(task.due_at)}
+                    </div>
+                  </div>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 700, color: statusColor, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <StatusIcon size={14} /> {statusText}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto', paddingBottom: 'var(--space-8)' }}>

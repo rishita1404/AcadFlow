@@ -3,22 +3,25 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { courseApi, attendanceApi, assignmentApi, riskApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
-import { formatPct } from '../../utils/format.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatPct, formatShortDate, formatAttendanceAdvice } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import BufferCard from '../../components/BufferCard.jsx';
 import ScoreExpander from '../../components/ScoreExpander.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
+import { ArrowLeft, Calendar, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
 
 export default function StudentCourseDetail() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const courseId = Number(id);
   const [tab, setTab] = useState('overview');
   const { user } = useAuth();
   const studentId = user?.id || 1;
 
-  const { data: course, isLoading: loadingCourse } = useQuery({
+  const { data: course, isLoading: loadingCourse, error: courseError, refetch: refetchCourse } = useQuery({
     queryKey: ['course-detail', courseId],
     queryFn: () => courseApi.get(courseId).then(r => r.data),
   });
@@ -49,6 +52,191 @@ export default function StudentCourseDetail() {
       <div style={{ maxWidth: 1280, margin: '0 auto' }}>
         <Skeleton height={140} style={{ marginBottom: 20 }} />
         <Skeleton height={300} />
+      </div>
+    );
+  }
+
+  if (courseError) {
+    return <ErrorState message={courseError?.response?.data?.detail || courseError.message} retry={refetchCourse} />;
+  }
+
+  if (isMobile) {
+    const mobileTabs = [
+      { key: 'overview', label: 'Overview' },
+      { key: 'attendance', label: 'Attendance' },
+      { key: 'deadlines', label: 'Deadlines' },
+      { key: 'announcements', label: 'Notices' },
+      { key: 'materials', label: 'Materials' },
+      { key: 'risk', label: 'Risk' },
+    ];
+    const adviceText = bufferData ? formatAttendanceAdvice({
+      ...bufferData,
+      attendance_pct: bufferData.attendance_pct,
+    }) : 'Loading attendance...';
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <Link to="/student/attendance" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 40 }}>
+            <ArrowLeft size={16} /> All subjects
+          </Link>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', marginTop: 2 }}>{course?.code}</div>
+          <h1 className="mob-reg-title" style={{ marginTop: 2 }}>{course?.name || 'Course Detail'}</h1>
+          <div className="mob-reg-sub">
+            {course?.department_name || 'CSE AI'} · {course?.total_classes || 60} planned classes
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <Link to={`/student/calendar?course_id=${id}&course_code=${course?.code || ''}&plan=1`} className="mob-btn-primary" style={{ width: '100%' }}>
+              <Calendar size={16} /> Plan Leaves for {course?.code || 'Course'}
+            </Link>
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Course sections" style={{ marginTop: 8 }}>
+          {mobileTabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              className={`mob-seg-btn ${tab === t.key ? 'is-active' : ''}`}
+              onClick={() => setTab(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'overview' && (
+          <div className="mob-reg-list" style={{ marginTop: 6 }}>
+            <div className="mob-reg-row">
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>POLICY</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4, lineHeight: 1.5 }}>
+                Mandatory minimum attendance is 75% under university regulations.
+              </div>
+            </div>
+            <div className="mob-reg-row">
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>SCHEDULE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>Mon 09:00 – 10:00, Wed 11:15 – 12:15</div>
+            </div>
+            <div className="mob-reg-row">
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>OFFICE HOURS</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>Tue & Thu 15:00 – 16:30 (Room 304)</div>
+            </div>
+            <div className="mob-reg-row">
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>GRADING</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>Assignments 30% · Mid-term 30% · End-sem 40%</div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'attendance' && (
+          <div style={{ marginTop: 6 }}>
+            <div className="mob-action-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Current rate</span>
+                <span style={{ fontSize: 22, fontWeight: 800, color: (bufferData?.attendance_pct ?? 0) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                  {formatPct(bufferData?.attendance_pct)}
+                </span>
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: bufferData?.buffer < 0 ? 'var(--crit-fg)' : 'var(--ink-900)', marginTop: 6 }}>
+                {adviceText}
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4 }}>
+                {bufferData?.attended ?? 0} attended / {bufferData?.held ?? 0} held · {bufferData?.remaining ?? 0} left
+              </div>
+            </div>
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Session Register</h2>
+            </div>
+            <div className="mob-reg-list">
+              {attendanceHistory.length === 0 ? (
+                <div className="mob-empty">No attendance sessions recorded yet.</div>
+              ) : (
+                attendanceHistory.map((row, i) => {
+                  const isOk = row.status === 'present' || row.status === 'attended' || Boolean(row.leave_type);
+                  const Icon = isOk ? CheckCircle2 : AlertTriangle;
+                  const statusLabel = (row.status === 'present' || row.status === 'attended')
+                    ? 'Present'
+                    : row.leave_type
+                      ? `Absent (${row.leave_type})`
+                      : 'Absent';
+                  return (
+                    <div key={i} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>
+                          {formatShortDate(row.held_on || row.date || row.session_date) || 'Session'}
+                        </div>
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{row.topic || row.notes || 'Class session'}</div>
+                      </div>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 700, color: isOk ? 'var(--ok-fg)' : 'var(--crit-fg)', flexShrink: 0 }}>
+                        <Icon size={15} /> {statusLabel}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'deadlines' && (
+          <div className="mob-reg-list" style={{ marginTop: 6 }}>
+            {assignments.length === 0 ? (
+              <div className="mob-empty">No assignments posted for this course.</div>
+            ) : (
+              assignments.map((a) => (
+                <Link
+                  key={a.id}
+                  to={`/student/assignments/${a.id}`}
+                  className="mob-reg-row"
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textDecoration: 'none' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{a.title}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>Due {formatShortDate(a.due_date)}</div>
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Open →</span>
+                </Link>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'announcements' && (
+          <div className="mob-reg-list" style={{ marginTop: 6 }}>
+            <div className="mob-reg-row">
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>Midterm Revision Session</div>
+              <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
+                A revision Q&A session will take place this Thursday during normal lab hours.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'materials' && (
+          <div className="mob-reg-list" style={{ marginTop: 6 }}>
+            {['Lecture 1: Asymptotic Notation.pdf', 'Lecture 2: Recurrences & Master Theorem.pdf', 'Lab Manual: Graph Algorithms.pdf'].map((f, i) => (
+              <div key={i} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 15, color: 'var(--ink-900)', minWidth: 0 }}>
+                  <FileText size={16} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'risk' && (
+          <div style={{ marginTop: 10 }}>
+            <ScoreExpander
+              score={riskData?.score ?? 0}
+              band={riskData?.band ?? 'Safe'}
+              formulaDetails={riskData?.factors ?? { margin: 0, trend: 0, deadlines: 0, missed: 0 }}
+              inputs={bufferData || { attended: 0, held: 0, total_classes: 45, buffer: 0, remaining: 45 }}
+            />
+          </div>
+        )}
       </div>
     );
   }

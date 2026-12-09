@@ -24,9 +24,9 @@
 - [x] Quick Fix: Faculty Attendance course selector crisp ellipsis truncation + full name in dropdown
 
 ### Group A: Student
-- [ ] Attendance (`StudentAttendance.jsx`)
-- [ ] Course detail (`StudentCourseDetail.jsx`)
-- [ ] Tasks (`StudentTasks.jsx`)
+- [x] Attendance (`StudentAttendance.jsx`)
+- [x] Course detail (`StudentCourseDetail.jsx`)
+- [x] Tasks (`StudentTasks.jsx`)
 - [ ] Assignment detail (`StudentAssignmentDetail.jsx` — file upload & version history)
 - [ ] Leave (`StudentLeave.jsx` — Medical with file, Duty leave, status tracking)
 - [ ] Calendar (`StudentCalendar.jsx`)

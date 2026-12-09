@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { dashboardApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatAttendanceAdvice, formatPct } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
@@ -8,9 +10,10 @@ import Section from '../../components/ui/Section.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
-import { Calendar, CalendarDays } from 'lucide-react';
+import { Calendar, CalendarDays, Search, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 
 export default function StudentAttendance() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchTerm = searchParams.get('q') || '';
@@ -149,6 +152,111 @@ export default function StudentAttendance() {
       ),
     },
   ];
+
+  const targetPct = dash?.attendance_threshold ?? 75;
+  const filteredCourses = searchTerm.trim()
+    ? courses.filter(c => `${c.code} ${c.name}`.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    : courses;
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Attendance</h1>
+            <div className="mob-reg-sub">
+              Overall {overallPct}% · {courses.length} subjects
+              {atRiskCount > 0 ? ` · ${atRiskCount} at risk` : ''}
+            </div>
+          </div>
+          <Link to="/student/calendar" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            <CalendarDays size={16} /> Calendar
+          </Link>
+        </div>
+
+        <div style={{ position: 'relative', margin: '12px 0 8px' }}>
+          <Search size={16} style={{ position: 'absolute', left: 12, top: 14, color: 'var(--text-muted)', pointerEvents: 'none' }} />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Filter by code or subject..."
+            aria-label="Filter subjects"
+            className="mob-input"
+            style={{ paddingLeft: 36 }}
+          />
+        </div>
+
+        <div className="mob-reg-list">
+          {filteredCourses.length === 0 ? (
+            <div className="mob-empty">
+              {courses.length === 0 ? 'No enrolled subjects yet.' : 'No matching subjects found.'}
+            </div>
+          ) : (
+            filteredCourses.map((c) => {
+              const pct = Number(c.attendance_pct ?? 0);
+              const isUnrec = !c.insufficient_data && c.buffer != null && c.buffer < 0;
+              const isSafe = !c.insufficient_data && pct >= targetPct;
+              const advice = formatAttendanceAdvice(c, targetPct);
+              const barColor = isUnrec ? 'var(--crit-fg)' : isSafe ? 'var(--ok-fg)' : 'var(--watch-fg)';
+              const StatusIcon = isUnrec ? AlertTriangle : isSafe ? CheckCircle2 : Clock;
+              return (
+                <div key={c.course_id} className="mob-reg-row">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/student/courses/${c.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/student/courses/${c.course_id}`); } }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                        {c.code} · {c.name}
+                      </div>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 800, color: barColor, flexShrink: 0 }}>
+                        <StatusIcon size={15} />
+                        {formatPct(c.attendance_pct)}
+                      </span>
+                    </div>
+                    <div className="mob-att-bar-wrap">
+                      <div className="mob-att-bar-fill" style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: barColor }} />
+                      <div className="mob-att-bar-marker" style={{ left: `${targetPct}%` }} title={`${targetPct}% target`} />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14, color: 'var(--text-muted)' }}>
+                      <span>
+                        {c.attended ?? 0}/{c.held ?? 0} held
+                        {c.dl_counted > 0 ? ` + ${c.dl_counted} DL` : ''}
+                        {c.ml_counted > 0 ? ` + ${c.ml_counted} ML` : ''}
+                      </span>
+                      <span style={{ fontWeight: 600, color: isUnrec ? 'var(--crit-fg)' : 'var(--ink-900)', textAlign: 'right' }}>
+                        {advice}
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <Link
+                      to={`/student/calendar?course_id=${c.course_id}&course_code=${c.code}`}
+                      className="mob-btn-secondary"
+                      style={{ flex: 1, minHeight: 40, fontSize: 13 }}
+                    >
+                      <Calendar size={14} /> Calendar
+                    </Link>
+                    <Link
+                      to={`/student/calendar?course_id=${c.course_id}&course_code=${c.code}&plan=1`}
+                      className="mob-btn-secondary"
+                      style={{ flex: 1, minHeight: 40, fontSize: 13 }}
+                    >
+                      Impact Preview
+                    </Link>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)', color: 'var(--text)' }}>

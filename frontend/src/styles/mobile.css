@@ -494,4 +494,113 @@
     box-shadow: 0 6px 18px rgba(13, 27, 42, 0.18);
     touch-action: manipulation;
   }
+
+  /* Shared Register / Form Controls for Mobile Views */
+  .mob-segmented {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mob-segmented::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mob-seg-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mob-seg-btn.is-active {
+    background: var(--ink-900);
+    color: var(--on-dark);
+    border-color: var(--ink-900);
+  }
+
+  .mob-input,
+  .mob-select,
+  .mob-textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-900);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    box-sizing: border-box;
+  }
+  .mob-textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+
+  .mob-btn-primary {
+    min-height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-dark);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-decoration: none;
+  }
+
+  .mob-btn-secondary {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink-900);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-decoration: none;
+  }
+
+  .mob-action-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 12px 0;
+  }
+
+  .mob-empty {
+    padding: 28px 14px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 15px;
+    border-bottom: 1px solid var(--border);
+  }
 }
