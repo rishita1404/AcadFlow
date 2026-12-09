@@ -1,6 +1,8 @@
 import { useState, useRef, useId, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { leaveApi, timetableApi } from '../../api/endpoints';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatShortDate } from '../../utils/format.js';
 import {
   CalendarDays,
   CheckCircle2,
@@ -242,6 +244,8 @@ function formatLecturesText(lectureNos) {
 
 // ── Main page ────────────────────────────────────────────────────────────────
 export default function StudentLeave() {
+  const isMobile = useIsMobile();
+  const [mobileTab, setMobileTab] = useState('request');
   const qc = useQueryClient();
   const uid = useId();
   const fileInputRef = useRef(null);
@@ -387,6 +391,221 @@ export default function StudentLeave() {
     fontFamily: 'var(--font-sans)',
     boxSizing: 'border-box',
   });
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Leave</h1>
+          <div className="mob-reg-sub">Medical & duty requests · Reviewed by your mentor</div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Leave views" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'request'}
+            className={`mob-seg-btn ${mobileTab === 'request' ? 'is-active' : ''}`}
+            onClick={() => setMobileTab('request')}
+          >
+            New Request
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'history'}
+            className={`mob-seg-btn ${mobileTab === 'history' ? 'is-active' : ''}`}
+            onClick={() => setMobileTab('history')}
+          >
+            My Requests ({requests.length})
+          </button>
+        </div>
+
+        {mobileTab === 'request' ? (
+          <form onSubmit={handleSubmit} className="mob-action-card" noValidate>
+            {formSuccess && (
+              <div role="status" style={{ padding: 10, borderRadius: 8, background: 'var(--ok-bg)', color: 'var(--on-dark)', fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
+                {formSuccess}
+              </div>
+            )}
+            {apiError && (
+              <div role="alert" style={{ padding: 10, borderRadius: 8, background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
+                {apiError}
+              </div>
+            )}
+
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>CATEGORY</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => setLeaveType(c.value)}
+                  className={`mob-seg-btn ${leaveType === c.value ? 'is-active' : ''}`}
+                  style={{ justifyContent: 'center' }}
+                >
+                  {c.icon} {c.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>DURATION</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+              <button
+                type="button"
+                onClick={() => setLeaveMode('full_day')}
+                className={`mob-seg-btn ${leaveMode === 'full_day' ? 'is-active' : ''}`}
+                style={{ justifyContent: 'center' }}
+              >
+                Full Day(s)
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeaveMode('lectures')}
+                className={`mob-seg-btn ${leaveMode === 'lectures' ? 'is-active' : ''}`}
+                style={{ justifyContent: 'center' }}
+              >
+                Specific Lectures
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: leaveMode === 'full_day' ? '1fr 1fr' : '1fr', gap: 10, marginBottom: 12 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 4 }}>
+                  {leaveMode === 'lectures' ? 'Date' : 'From'}
+                </label>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="mob-input"
+                />
+                {submitted && fieldErrors.dateFrom && <div style={{ fontSize: 13, color: 'var(--crit-fg)', marginTop: 4 }}>{fieldErrors.dateFrom}</div>}
+              </div>
+              {leaveMode === 'full_day' && (
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 4 }}>To</label>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    className="mob-input"
+                  />
+                  {submitted && fieldErrors.dateTo && <div style={{ fontSize: 13, color: 'var(--crit-fg)', marginTop: 4 }}>{fieldErrors.dateTo}</div>}
+                </div>
+              )}
+            </div>
+
+            {leaveMode === 'lectures' && (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 6 }}>Select lectures</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  {periodSlotsForDate.map((p) => {
+                    const active = selectedLectures.includes(p.num);
+                    return (
+                      <button
+                        key={p.num}
+                        type="button"
+                        onClick={() => toggleLecture(p.num)}
+                        className={`mob-seg-btn ${active ? 'is-active' : ''}`}
+                        style={{ justifyContent: 'center', borderRadius: 8 }}
+                      >
+                        P{p.num}{p.subject ? ` · ${p.subject}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+                {submitted && fieldErrors.lectures && <div style={{ fontSize: 13, color: 'var(--crit-fg)', marginTop: 4 }}>{fieldErrors.lectures}</div>}
+              </div>
+            )}
+
+            {leaveType === 'medical' ? (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 6 }}>Medical Document (required)</div>
+                <label className="mob-btn-secondary" style={{ width: '100%', boxSizing: 'border-box' }}>
+                  <Paperclip size={16} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {medicalFile ? medicalFile.name : 'Attach prescription or certificate'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      if (e.target.files?.[0]) setMedicalFile(e.target.files[0]);
+                    }}
+                  />
+                </label>
+                {submitted && fieldErrors.medicalFile && <div style={{ fontSize: 13, color: 'var(--crit-fg)', marginTop: 4 }}>{fieldErrors.medicalFile}</div>}
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gap: 10, marginBottom: 14 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 4 }}>Event / Duty Name</label>
+                  <input type="text" value={eventName} onChange={(e) => setEventName(e.target.value)} placeholder="e.g. Smart India Hackathon" className="mob-input" />
+                  {submitted && fieldErrors.eventName && <div style={{ fontSize: 13, color: 'var(--crit-fg)', marginTop: 4 }}>{fieldErrors.eventName}</div>}
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 4 }}>Club / Organizer</label>
+                  <input type="text" value={clubOrg} onChange={(e) => setClubOrg(e.target.value)} placeholder="Optional" className="mob-input" />
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 4 }}>Reason / Notes</label>
+              <textarea
+                value={reason}
+                maxLength={MAX_CHARS}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Brief details for your mentor..."
+                className="mob-textarea"
+              />
+            </div>
+
+            <button type="submit" className="mob-btn-primary" style={{ width: '100%' }} disabled={submitMutation.isPending}>
+              <Send size={16} /> {submitMutation.isPending ? 'Submitting...' : 'Submit Leave Request'}
+            </button>
+          </form>
+        ) : (
+          <div className="mob-reg-list">
+            {isLoading ? (
+              <div className="mob-empty">Loading leave requests...</div>
+            ) : requests.length === 0 ? (
+              <div className="mob-empty">No leave requests submitted yet.</div>
+            ) : (
+              requests.map((r) => {
+                const statusColor = r.status === 'approved' ? 'var(--ok-fg)' : r.status === 'rejected' ? 'var(--crit-fg)' : 'var(--watch-fg)';
+                const StatusIcon = r.status === 'approved' ? CheckCircle2 : r.status === 'rejected' ? XCircle : Clock;
+                return (
+                  <div key={r.id} className="mob-reg-row">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', textTransform: 'capitalize' }}>
+                        {r.type === 'medical' ? 'Medical Leave' : 'Duty / Event'}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 700, color: statusColor, textTransform: 'capitalize' }}>
+                        <StatusIcon size={14} /> {r.status || 'pending'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 4 }}>
+                      {formatShortDate(r.date_from)}{r.date_to && r.date_to !== r.date_from ? ` – ${formatShortDate(r.date_to)}` : ''}
+                      {r.lecture_nos?.length ? ` · Lectures ${r.lecture_nos.join(', ')}` : ''}
+                    </div>
+                    {r.reason && (
+                      <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4 }}>{r.reason}</div>
+                    )}
+                    {r.review_note && (
+                      <div style={{ fontSize: 13, color: 'var(--accent)', marginTop: 4 }}>Mentor note: {r.review_note}</div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto' }}>

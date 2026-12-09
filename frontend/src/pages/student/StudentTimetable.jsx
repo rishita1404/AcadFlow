@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { timetableApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 
@@ -31,6 +33,8 @@ export default function StudentTimetable() {
 
   const todayIndex = new Date().getDay();
   const currentWeekday = todayIndex > 0 && todayIndex <= 6 ? DAYS[todayIndex - 1] : null;
+  const isMobile = useIsMobile();
+  const [selectedDay, setSelectedDay] = useState(() => currentWeekday || 'Monday');
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
   if (isLoading) {
@@ -55,6 +59,81 @@ export default function StudentTimetable() {
   });
 
   const hasAnyClash = slots.some(s => s.is_clash);
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Timetable</h1>
+          <div className="mob-reg-sub">
+            {hasAnyClash ? 'Schedule clash detected' : 'Published semester schedule'}
+          </div>
+        </div>
+
+        {hasAnyClash && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--crit-fg)', color: 'var(--crit-fg)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600 }}>
+            <AlertTriangle size={16} /> Overlapping sessions detected on this timetable.
+          </div>
+        )}
+
+        <div className="mob-segmented" role="tablist" aria-label="Select day" style={{ marginTop: 8 }}>
+          {DAYS.map((day) => {
+            const isToday = day === currentWeekday;
+            return (
+              <button
+                key={day}
+                type="button"
+                role="tab"
+                aria-selected={selectedDay === day}
+                className={`mob-seg-btn ${selectedDay === day ? 'is-active' : ''}`}
+                onClick={() => setSelectedDay(day)}
+              >
+                {day.slice(0, 3)}{isToday ? ' (Today)' : ''}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mob-reg-list">
+          {PERIOD_DEFS.map((periodDef) => {
+            const cellSlots = slotGrid[selectedDay]?.[periodDef.key] || [];
+            const timeLabel = periodDef.label.replace(/^P\d+\s*\((.*)\)$/, '$1');
+            if (cellSlots.length === 0) {
+              return (
+                <div key={periodDef.key} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 14, fontFamily: 'var(--font-mono)' }}>{periodDef.key} · {timeLabel}</span>
+                  <span style={{ fontSize: 14 }}>Free</span>
+                </div>
+              );
+            }
+            return cellSlots.map((slot) => (
+              <div
+                key={slot.id}
+                role="button"
+                tabIndex={0}
+                className={`mob-reg-row ${selectedDay === currentWeekday ? 'is-highlight' : ''}`}
+                onClick={() => navigate(`/student/courses/${slot.course_id}`)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/student/courses/${slot.course_id}`); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    {slot.course_code || slot.course_short_name} · {slot.course_name}
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', flexShrink: 0 }}>
+                    {slot.kind}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-muted)', marginTop: 4 }}>
+                  <Clock size={14} /> {timeLabel} · {slot.room_name || 'Room 101'} · {slot.teacher_name}
+                </div>
+              </div>
+            ));
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)', color: 'var(--text)' }}>

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignmentApi, submissionApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
-import { formatSubmittedAt, formatRelativeTime } from '../../utils/format.js';
+import { formatSubmittedAt, formatRelativeTime, formatShortDate } from '../../utils/format.js';
+import { ArrowLeft, Upload, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 
 export default function StudentAssignmentDetail() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const assignmentId = Number(id);
   const qc = useQueryClient();
@@ -84,6 +87,138 @@ export default function StudentAssignmentDetail() {
   const displaySubmissions = hasSubmitted
     ? submissions.filter((s) => s.status !== 'missed')
     : submissions;
+
+  if (isMobile) {
+    const sortedSubs = [...displaySubmissions].sort((a, b) => {
+      const ta = a.submitted_at ? new Date(a.submitted_at).getTime() : 0;
+      const tb = b.submitted_at ? new Date(b.submitted_at).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return (b.id || 0) - (a.id || 0);
+    });
+    const StatusIcon = hasSubmitted ? CheckCircle2 : isClosed ? AlertCircle : Clock;
+    const statusLabel = hasSubmitted ? 'Submitted' : isClosed ? 'Closed' : isGraceWindow ? 'Grace Window' : 'Open';
+    const statusColor = hasSubmitted ? 'var(--ok-fg)' : isClosed ? 'var(--crit-fg)' : isGraceWindow ? 'var(--watch-fg)' : 'var(--ok-fg)';
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <Link to="/student/tasks" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 40 }}>
+            <ArrowLeft size={16} /> Back to Tasks
+          </Link>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>Assignment #{assignment?.id}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 700, color: statusColor }}>
+              <StatusIcon size={14} /> {statusLabel}
+            </span>
+          </div>
+          <h1 className="mob-reg-title" style={{ marginTop: 4 }}>{assignment?.title}</h1>
+          <div className="mob-reg-sub">
+            Due {formatShortDate(dueRaw) || '—'} · Grace +{graceHours}h · Max 100
+          </div>
+        </div>
+
+        <div style={{ padding: '12px 2px', borderBottom: '1px solid var(--border)', fontSize: 15, lineHeight: 1.55, color: 'var(--ink-900)' }}>
+          {assignment?.description || 'Implement the assigned problems and submit your solution documentation and code as a single PDF or ZIP archive.'}
+        </div>
+
+        {receipt && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700, color: 'var(--ok-fg)' }}>
+              <CheckCircle2 size={18} /> Submission Receipt (REC-{receipt.id})
+            </div>
+            <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 6 }}>
+              {receipt.fileName} · {formatSubmittedAt(receipt.timestamp)}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, wordBreak: 'break-all' }}>
+              Hash: {receipt.fileHash}
+            </div>
+          </div>
+        )}
+
+        {!isClosed && (
+          <div className="mob-action-card">
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 700, color: 'var(--ink-900)', margin: '0 0 12px' }}>
+              Upload & Submit
+            </h2>
+            <label
+              htmlFor="mobile-assignment-file"
+              className="mob-btn-secondary"
+              style={{ width: '100%', justifyContent: 'center', marginBottom: 12, boxSizing: 'border-box' }}
+            >
+              <Upload size={16} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {selectedFile ? selectedFile.name : 'Choose PDF, ZIP, or TAR.GZ'}
+              </span>
+              <input
+                id="mobile-assignment-file"
+                type="file"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  if (e.target.files?.[0]) setSelectedFile(e.target.files[0]);
+                }}
+              />
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Submission notes or link (optional if file selected)..."
+              rows={3}
+              className="mob-textarea"
+              style={{ marginBottom: 12 }}
+            />
+            {errorMsg && (
+              <div role="alert" style={{ color: 'var(--crit-fg)', background: 'var(--crit-bg)', padding: '8px 12px', borderRadius: 8, fontSize: 14, marginBottom: 12 }}>
+                {errorMsg}
+              </div>
+            )}
+            <button
+              type="button"
+              className="mob-btn-primary"
+              style={{ width: '100%', opacity: submitMutation.isPending || !hasSubmissionInput ? 0.55 : 1 }}
+              disabled={submitMutation.isPending || !hasSubmissionInput}
+              onClick={() => {
+                if (!hasSubmissionInput) {
+                  setErrorMsg('Please select a file or enter submission notes before submitting.');
+                  return;
+                }
+                submitMutation.mutate();
+              }}
+            >
+              {submitMutation.isPending ? 'Uploading...' : 'Confirm Submission'}
+            </button>
+          </div>
+        )}
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Version History</h2>
+        </div>
+        <div className="mob-reg-list">
+          {sortedSubs.length === 0 ? (
+            <div className="mob-empty">No submissions recorded yet.</div>
+          ) : (
+            sortedSubs.map((s, idx) => (
+              <div key={s.id || idx} className="mob-reg-row">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    v{s.version || 1} (#{s.id})
+                  </span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--ok-fg)', textTransform: 'capitalize' }}>
+                    {(s.status || 'received').replace('_', ' ')}
+                  </span>
+                </div>
+                <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 2 }}>
+                  {s.file_key || (s.file_hash ? `Hash: ${s.file_hash.slice(0, 12)}` : 'Uploaded assignment file')}
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {formatSubmittedAt(s.submitted_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', color: 'var(--text)' }}>
