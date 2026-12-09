@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit3, Archive, Eye, Users, Clock, AlertTriangle } from 'lucide-react';
+import { Plus, Edit3, Archive, Eye, Users, Clock, AlertTriangle, X } from 'lucide-react';
 import { circularsApi } from '../api/endpoints.js';
 import { useAuth } from '../app/AuthContext.jsx';
+import useIsMobile from '../hooks/useIsMobile.js';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SummaryStrip from '../components/ui/SummaryStrip.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
@@ -23,6 +24,7 @@ function fmtDate(iso) {
 }
 
 export default function CircularRegisterPage() {
+  const isMobile = useIsMobile();
   const { user, activeRole } = useAuth();
   const isAdmin = activeRole === 'admin';
   const qc = useQueryClient();
@@ -292,6 +294,86 @@ export default function CircularRegisterPage() {
       render: (v, row) => `${v} / ${row.recipient_count}`,
     },
   ];
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Circular Register</h1>
+          <div className="mob-reg-sub">{rows.length} official circular(s)</div>
+        </div>
+
+        <div className="mob-action-card" style={{ fontSize: 14, color: 'var(--ink-900)' }}>
+          <strong>Note:</strong> Full circular authoring and multi-department targeting are easier on a laptop.
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px', gap: 8, marginBottom: 8 }}>
+          <input
+            type="search"
+            aria-label="Search circular register"
+            placeholder="Search circular..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="mob-input"
+          />
+          <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="mob-select">
+            <option value="">All status</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+            <option value="withdrawn">Withdrawn</option>
+          </select>
+        </div>
+
+        <div className="mob-reg-list">
+          {isLoading ? (
+            <div className="mob-empty">Loading register...</div>
+          ) : rows.length === 0 ? (
+            <div className="mob-empty">No circulars match your filter.</div>
+          ) : (
+            rows.map((row) => (
+              <div
+                key={row.id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedId(row.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(row.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{row.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', flexShrink: 0 }}>{row.status}</span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {row.circular_number || 'Draft'} · {fmtDate(row.effective_date)} · {row.read_count ?? 0}/{row.recipient_count ?? 0} reads
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedDetail && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedDetail.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{selectedDetail.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10 }}>
+                {selectedDetail.circular_number || 'Draft'} · {selectedDetail.category} · {selectedDetail.read_count}/{selectedDetail.recipient_count} reads
+              </div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                {selectedDetail.body}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', color: 'var(--text)' }}>

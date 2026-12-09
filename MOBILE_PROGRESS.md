@@ -51,7 +51,7 @@
 - [x] Coordinator (`CoordinatorSummary.jsx`, `CoordinatorStudents.jsx`, `CoordinatorTeachers.jsx`, `CoordinatorDeadlines.jsx`, `CoordinatorTimetable.jsx`, `CoordinatorTimetableEditor.jsx`)
 - [x] Dean (`DeanCondonationQueue.jsx`, `DeanTrends.jsx`)
 - [x] Admin (`AdminDashboard.jsx`, `AdminConsolePage.jsx`, `AdminUsers.jsx`, `AdminRiskConfig.jsx`, `AdminAuditLog.jsx`, `AdminML.jsx`)
-- [ ] Notices / Staff (`StaffNotices.jsx`, `CircularsFeedPage.jsx`, `CircularRegisterPage.jsx`)
+- [x] Notices / Staff (`StaffNotices.jsx`, `CircularsFeedPage.jsx`, `CircularRegisterPage.jsx`)
 
 ### Group D: Capacitor Android
 - [ ] Install & configure Capacitor (`appName: AcadFlow`, `webDir: dist`, `androidScheme: https`, Android platform)

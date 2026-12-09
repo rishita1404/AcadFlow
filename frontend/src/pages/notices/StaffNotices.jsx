@@ -5,6 +5,8 @@ import { Bell, Send, CheckCircle2, Clock, Trash2, AlertTriangle, X, Eye, RotateC
 import Dialog from '../../components/ui/Dialog.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { noticeApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatShortDate } from '../../utils/format.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -19,6 +21,7 @@ const CATEGORY_COLORS = {
 };
 
 export default function StaffNotices() {
+  const isMobile = useIsMobile();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState('sent'); // 'sent' | 'drafts'
   const [selectedNoticeId, setSelectedNoticeId] = useState(null);
@@ -113,7 +116,111 @@ export default function StaffNotices() {
   const overallDonePct = totalRecipients > 0 ? Math.round((totalDone / totalRecipients) * 100) : 0;
 
   if (isLoading) {
+    if (isMobile) {
     return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Sent Notices</h1>
+            <div className="mob-reg-sub">{totalSent} sent · {overallSeenPct}% seen · {overallDonePct}% done</div>
+          </div>
+          <Link to="/faculty/notices/compose" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            + Compose
+          </Link>
+        </div>
+
+        {nudgeMessage && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {nudgeMessage}
+          </div>
+        )}
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {notices.length === 0 ? (
+            <div className="mob-empty">No notices sent yet.</div>
+          ) : (
+            notices.map((n) => (
+              <div
+                key={n.id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedNoticeId(n.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNoticeId(n.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{n.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: n.urgent ? 'var(--crit-fg)' : 'var(--accent)', flexShrink: 0 }}>
+                    {n.urgent ? 'Urgent' : (n.category || 'General')}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {n.seen_count ?? 0}/{n.total_recipients ?? 0} seen · {n.done_count ?? 0} done · {formatShortDate(n.created_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedNotice && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedNoticeId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedNotice.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{selectedNotice.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedNoticeId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-900)', lineHeight: 1.5, marginBottom: 12 }}>
+                {selectedNotice.body}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="mob-btn-primary"
+                  disabled={nudgeMutation.isPending}
+                  onClick={() => nudgeMutation.mutate(selectedNotice.id)}
+                >
+                  <Bell size={15} /> Nudge Unseen
+                </button>
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  style={{ color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                  onClick={() => handleWithdraw(selectedNotice.id, selectedNotice.title)}
+                >
+                  <Trash2 size={15} /> Withdraw
+                </button>
+              </div>
+              <div className="mob-reg-section-head" style={{ paddingTop: 4 }}>
+                <h3 className="mob-reg-section-title">Recipients ({recipients.length})</h3>
+              </div>
+              <div className="mob-reg-list">
+                {isLoadingRecipients ? (
+                  <div className="mob-empty">Loading recipients...</div>
+                ) : recipients.length === 0 ? (
+                  <div className="mob-empty">No recipients found.</div>
+                ) : (
+                  recipients.slice(0, 30).map((r, idx) => (
+                    <div key={r.user_id || idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{r.name || r.email}</span>
+                      <span style={{ fontSize: 13, color: r.done ? 'var(--ok-fg)' : r.seen ? 'var(--accent)' : 'var(--text-muted)' }}>
+                        {r.done ? 'Done' : r.seen ? 'Seen' : 'Unseen'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
       <div style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 40 }}>
         <Skeleton variant="title" width={340} height={36} />
         <Skeleton variant="text" width={280} height={18} style={{ marginTop: 8, marginBottom: 24 }} />
@@ -128,7 +235,111 @@ export default function StaffNotices() {
   }
 
   if (isError) {
+    if (isMobile) {
     return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Sent Notices</h1>
+            <div className="mob-reg-sub">{totalSent} sent · {overallSeenPct}% seen · {overallDonePct}% done</div>
+          </div>
+          <Link to="/faculty/notices/compose" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            + Compose
+          </Link>
+        </div>
+
+        {nudgeMessage && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {nudgeMessage}
+          </div>
+        )}
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {notices.length === 0 ? (
+            <div className="mob-empty">No notices sent yet.</div>
+          ) : (
+            notices.map((n) => (
+              <div
+                key={n.id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedNoticeId(n.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNoticeId(n.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{n.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: n.urgent ? 'var(--crit-fg)' : 'var(--accent)', flexShrink: 0 }}>
+                    {n.urgent ? 'Urgent' : (n.category || 'General')}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {n.seen_count ?? 0}/{n.total_recipients ?? 0} seen · {n.done_count ?? 0} done · {formatShortDate(n.created_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedNotice && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedNoticeId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedNotice.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{selectedNotice.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedNoticeId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-900)', lineHeight: 1.5, marginBottom: 12 }}>
+                {selectedNotice.body}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="mob-btn-primary"
+                  disabled={nudgeMutation.isPending}
+                  onClick={() => nudgeMutation.mutate(selectedNotice.id)}
+                >
+                  <Bell size={15} /> Nudge Unseen
+                </button>
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  style={{ color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                  onClick={() => handleWithdraw(selectedNotice.id, selectedNotice.title)}
+                >
+                  <Trash2 size={15} /> Withdraw
+                </button>
+              </div>
+              <div className="mob-reg-section-head" style={{ paddingTop: 4 }}>
+                <h3 className="mob-reg-section-title">Recipients ({recipients.length})</h3>
+              </div>
+              <div className="mob-reg-list">
+                {isLoadingRecipients ? (
+                  <div className="mob-empty">Loading recipients...</div>
+                ) : recipients.length === 0 ? (
+                  <div className="mob-empty">No recipients found.</div>
+                ) : (
+                  recipients.slice(0, 30).map((r, idx) => (
+                    <div key={r.user_id || idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{r.name || r.email}</span>
+                      <span style={{ fontSize: 13, color: r.done ? 'var(--ok-fg)' : r.seen ? 'var(--accent)' : 'var(--text-muted)' }}>
+                        {r.done ? 'Done' : r.seen ? 'Seen' : 'Unseen'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: 40, textAlign: 'center', color: 'var(--crit-fg)' }}>
         <p>Failed to load notices.</p>
         <button
@@ -141,6 +352,110 @@ export default function StaffNotices() {
         >
           <RotateCw size={14} /> Retry
         </button>
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Sent Notices</h1>
+            <div className="mob-reg-sub">{totalSent} sent · {overallSeenPct}% seen · {overallDonePct}% done</div>
+          </div>
+          <Link to="/faculty/notices/compose" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            + Compose
+          </Link>
+        </div>
+
+        {nudgeMessage && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {nudgeMessage}
+          </div>
+        )}
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {notices.length === 0 ? (
+            <div className="mob-empty">No notices sent yet.</div>
+          ) : (
+            notices.map((n) => (
+              <div
+                key={n.id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedNoticeId(n.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNoticeId(n.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{n.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: n.urgent ? 'var(--crit-fg)' : 'var(--accent)', flexShrink: 0 }}>
+                    {n.urgent ? 'Urgent' : (n.category || 'General')}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {n.seen_count ?? 0}/{n.total_recipients ?? 0} seen · {n.done_count ?? 0} done · {formatShortDate(n.created_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedNotice && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedNoticeId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedNotice.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{selectedNotice.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedNoticeId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-900)', lineHeight: 1.5, marginBottom: 12 }}>
+                {selectedNotice.body}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="mob-btn-primary"
+                  disabled={nudgeMutation.isPending}
+                  onClick={() => nudgeMutation.mutate(selectedNotice.id)}
+                >
+                  <Bell size={15} /> Nudge Unseen
+                </button>
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  style={{ color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                  onClick={() => handleWithdraw(selectedNotice.id, selectedNotice.title)}
+                >
+                  <Trash2 size={15} /> Withdraw
+                </button>
+              </div>
+              <div className="mob-reg-section-head" style={{ paddingTop: 4 }}>
+                <h3 className="mob-reg-section-title">Recipients ({recipients.length})</h3>
+              </div>
+              <div className="mob-reg-list">
+                {isLoadingRecipients ? (
+                  <div className="mob-empty">Loading recipients...</div>
+                ) : recipients.length === 0 ? (
+                  <div className="mob-empty">No recipients found.</div>
+                ) : (
+                  recipients.slice(0, 30).map((r, idx) => (
+                    <div key={r.user_id || idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{r.name || r.email}</span>
+                      <span style={{ fontSize: 13, color: r.done ? 'var(--ok-fg)' : r.seen ? 'var(--accent)' : 'var(--text-muted)' }}>
+                        {r.done ? 'Done' : r.seen ? 'Seen' : 'Unseen'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -226,7 +541,111 @@ export default function StaffNotices() {
               const seenPct = n.total_recipients > 0 ? Math.round((n.seen_count / n.total_recipients) * 100) : 0;
               const isSelected = n.id === selectedNoticeId;
 
-              return (
+              if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Sent Notices</h1>
+            <div className="mob-reg-sub">{totalSent} sent · {overallSeenPct}% seen · {overallDonePct}% done</div>
+          </div>
+          <Link to="/faculty/notices/compose" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            + Compose
+          </Link>
+        </div>
+
+        {nudgeMessage && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {nudgeMessage}
+          </div>
+        )}
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {notices.length === 0 ? (
+            <div className="mob-empty">No notices sent yet.</div>
+          ) : (
+            notices.map((n) => (
+              <div
+                key={n.id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedNoticeId(n.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNoticeId(n.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{n.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: n.urgent ? 'var(--crit-fg)' : 'var(--accent)', flexShrink: 0 }}>
+                    {n.urgent ? 'Urgent' : (n.category || 'General')}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {n.seen_count ?? 0}/{n.total_recipients ?? 0} seen · {n.done_count ?? 0} done · {formatShortDate(n.created_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedNotice && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedNoticeId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedNotice.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{selectedNotice.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedNoticeId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-900)', lineHeight: 1.5, marginBottom: 12 }}>
+                {selectedNotice.body}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="mob-btn-primary"
+                  disabled={nudgeMutation.isPending}
+                  onClick={() => nudgeMutation.mutate(selectedNotice.id)}
+                >
+                  <Bell size={15} /> Nudge Unseen
+                </button>
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  style={{ color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                  onClick={() => handleWithdraw(selectedNotice.id, selectedNotice.title)}
+                >
+                  <Trash2 size={15} /> Withdraw
+                </button>
+              </div>
+              <div className="mob-reg-section-head" style={{ paddingTop: 4 }}>
+                <h3 className="mob-reg-section-title">Recipients ({recipients.length})</h3>
+              </div>
+              <div className="mob-reg-list">
+                {isLoadingRecipients ? (
+                  <div className="mob-empty">Loading recipients...</div>
+                ) : recipients.length === 0 ? (
+                  <div className="mob-empty">No recipients found.</div>
+                ) : (
+                  recipients.slice(0, 30).map((r, idx) => (
+                    <div key={r.user_id || idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{r.name || r.email}</span>
+                      <span style={{ fontSize: 13, color: r.done ? 'var(--ok-fg)' : r.seen ? 'var(--accent)' : 'var(--text-muted)' }}>
+                        {r.done ? 'Done' : r.seen ? 'Seen' : 'Unseen'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
                 <div
                   key={n.id}
                   style={{
@@ -490,7 +909,111 @@ export default function StaffNotices() {
                   {recipients.map((r) => {
                     const isSeen = !!r.seen_at;
                     const isDone = !!r.done_at;
-                    return (
+                    if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Sent Notices</h1>
+            <div className="mob-reg-sub">{totalSent} sent · {overallSeenPct}% seen · {overallDonePct}% done</div>
+          </div>
+          <Link to="/faculty/notices/compose" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            + Compose
+          </Link>
+        </div>
+
+        {nudgeMessage && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {nudgeMessage}
+          </div>
+        )}
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {notices.length === 0 ? (
+            <div className="mob-empty">No notices sent yet.</div>
+          ) : (
+            notices.map((n) => (
+              <div
+                key={n.id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedNoticeId(n.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNoticeId(n.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{n.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: n.urgent ? 'var(--crit-fg)' : 'var(--accent)', flexShrink: 0 }}>
+                    {n.urgent ? 'Urgent' : (n.category || 'General')}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {n.seen_count ?? 0}/{n.total_recipients ?? 0} seen · {n.done_count ?? 0} done · {formatShortDate(n.created_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedNotice && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedNoticeId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedNotice.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{selectedNotice.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedNoticeId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-900)', lineHeight: 1.5, marginBottom: 12 }}>
+                {selectedNotice.body}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="mob-btn-primary"
+                  disabled={nudgeMutation.isPending}
+                  onClick={() => nudgeMutation.mutate(selectedNotice.id)}
+                >
+                  <Bell size={15} /> Nudge Unseen
+                </button>
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  style={{ color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                  onClick={() => handleWithdraw(selectedNotice.id, selectedNotice.title)}
+                >
+                  <Trash2 size={15} /> Withdraw
+                </button>
+              </div>
+              <div className="mob-reg-section-head" style={{ paddingTop: 4 }}>
+                <h3 className="mob-reg-section-title">Recipients ({recipients.length})</h3>
+              </div>
+              <div className="mob-reg-list">
+                {isLoadingRecipients ? (
+                  <div className="mob-empty">Loading recipients...</div>
+                ) : recipients.length === 0 ? (
+                  <div className="mob-empty">No recipients found.</div>
+                ) : (
+                  recipients.slice(0, 30).map((r, idx) => (
+                    <div key={r.user_id || idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{r.name || r.email}</span>
+                      <span style={{ fontSize: 13, color: r.done ? 'var(--ok-fg)' : r.seen ? 'var(--accent)' : 'var(--text-muted)' }}>
+                        {r.done ? 'Done' : r.seen ? 'Seen' : 'Unseen'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
                       <tr key={r.user_id} style={{ borderBottom: '1px solid var(--border)' }}>
                         <td style={{ padding: '10px 14px' }}>
                           <div style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{r.name}</div>

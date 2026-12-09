@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Search, ExternalLink, Calendar, AlertCircle } from 'lucide-react';
+import { FileText, Search, ExternalLink, Calendar, AlertCircle, X } from 'lucide-react';
 import { circularsApi } from '../api/endpoints.js';
 import { useAuth } from '../app/AuthContext.jsx';
+import useIsMobile from '../hooks/useIsMobile.js';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import { Section } from '../components/ui/Section.jsx';
 import Drawer from '../components/ui/Drawer.jsx';
@@ -26,6 +27,7 @@ function fmtDate(iso) {
 }
 
 export default function CircularsFeedPage() {
+  const isMobile = useIsMobile();
   const { activeRole } = useAuth();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -75,6 +77,93 @@ export default function CircularsFeedPage() {
       setSearchParams({}, { replace: true });
     }
   };
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Official Circulars</h1>
+            <div className="mob-reg-sub">Institutional announcements &amp; directives</div>
+          </div>
+          {canManage && (
+            <Link to="/circulars/register" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+              Register
+            </Link>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 130px', gap: 8, margin: '12px 0 8px' }}>
+          <input
+            type="search"
+            aria-label="Search circulars"
+            placeholder="Search circulars..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="mob-input"
+          />
+          <select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)} className="mob-select">
+            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+
+        <div className="mob-reg-list">
+          {isLoading ? (
+            <div className="mob-empty">Loading circulars...</div>
+          ) : isError ? (
+            <div className="mob-empty">
+              Could not load circulars.{' '}
+              <button type="button" onClick={() => refetch()} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 700 }}>Retry</button>
+            </div>
+          ) : circulars.length === 0 ? (
+            <div className="mob-empty">No official circulars found.</div>
+          ) : (
+            circulars.map((c) => (
+              <div
+                key={c.id}
+                role="button"
+                tabIndex={0}
+                className={`mob-reg-row ${c.is_read === false ? 'is-highlight' : ''}`}
+                onClick={() => setSelectedId(c.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(c.id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.title}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', flexShrink: 0 }}>
+                    {c.category}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {c.circular_number || 'Circular'} · {fmtDate(c.effective_date || c.created_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedId && detail && (
+          <div className="mob-sheet-backdrop" onClick={closeDrawer}>
+            <div className="mob-sheet" role="dialog" aria-label={detail.title} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{detail.title}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={closeDrawer}>
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>
+                {detail.circular_number} · {fmtDate(detail.effective_date || detail.created_at)}
+              </div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                {detail.body}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1080, margin: '0 auto', color: 'var(--text)' }}>
