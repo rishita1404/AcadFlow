@@ -27,10 +27,9 @@ def _object_endpoint(object_path: str) -> str:
 
 def _auth_headers(content_type: Optional[str] = None) -> dict[str, str]:
     key = settings.SUPABASE_SERVICE_KEY.strip()
-    headers = {
-        "Authorization": f"Bearer {key}",
-        "apikey": key,
-    }
+    headers: dict[str, str] = {"apikey": key}
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {key}"
     if content_type:
         headers["Content-Type"] = content_type
     return headers
