@@ -54,15 +54,15 @@
 - [x] Notices / Staff (`StaffNotices.jsx`, `CircularsFeedPage.jsx`, `CircularRegisterPage.jsx`)
 
 ### Group D: Capacitor Android
-- [ ] Install & configure Capacitor (`appName: AcadFlow`, `webDir: dist`, `androidScheme: https`, Android platform)
-- [ ] Hardware back button (history, close sheets/dialogs first, confirm exit on home)
-- [ ] Native file view/download (`Filesystem` + `Share` / `Browser` on native, keep web behaviour on web)
-- [ ] Offline banner, retry on failed requests, session persistence across app restarts
-- [ ] App icon & splash screen in AcadFlow theme
-- [ ] Build-time API URL (`https` required in release, debug Wi-Fi override in debug builds only, no secrets in app)
+- [x] Install & configure Capacitor (`appName: AcadFlow`, `webDir: dist`, `androidScheme: https`, Android platform)
+- [x] Hardware back button (history, close sheets/dialogs first, confirm exit on home)
+- [x] Native file view/download (`Filesystem` + `Share` / `Browser` on native, keep web behaviour on web)
+- [x] Offline banner, retry on failed requests, session persistence across app restarts
+- [x] App icon & splash screen in AcadFlow theme
+- [x] Build-time API URL (`https` required in release, debug Wi-Fi override in debug builds only, no secrets in app)
 
 ### Group E: Build Guide
-- [ ] Beginner-friendly APK build & install guide (`MOBILE_BUILD_GUIDE.md` or section in docs)
+- [x] Beginner-friendly APK build & install guide (`MOBILE_BUILD_GUIDE.md`)
 
 ---
 

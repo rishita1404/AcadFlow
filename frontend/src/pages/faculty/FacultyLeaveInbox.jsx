@@ -4,6 +4,7 @@ import { leaveApi } from '../../api/endpoints';
 import apiClient from '../../api/client';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatShortDate } from '../../utils/format.js';
+import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
 import Button from '../../components/ui/Button.jsx';
 import {
   Inbox,
@@ -345,8 +346,8 @@ export default function FacultyLeaveInbox() {
   const handleViewDocument = async (req) => {
     try {
       const res = await apiClient.get(`/leave/${req.id}/document`, { responseType: 'blob' });
-      const blobUrl = URL.createObjectURL(res.data);
-      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      const filename = req.medical_file_name || `medical_leave_${req.id}.pdf`;
+      await openOrDownloadBlob(res.data, filename, { inline: true });
     } catch {
       alert('Medical document file is not available for this request.');
     }

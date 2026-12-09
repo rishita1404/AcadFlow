@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { courseApi, facultyApi } from '../../api/endpoints.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
-import { formatPct } from '../../utils/format.js';
+import { formatPct, getLocalDateStr } from '../../utils/format.js';
+import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import ScoreExpander from '../../components/ScoreExpander.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -64,19 +65,13 @@ export default function FacultyAtRisk() {
   }, [students, bandFilter, searchQuery, minBuffer]);
 
   // CSV Export handler
-  function handleExportCSV() {
+  async function handleExportCSV() {
     let csv = 'Roll No,Student Name,Attendance %,Buffer,Risk Band,Risk Score,Trend,Pending Deadlines,Missed Submissions\n';
     filteredStudents.forEach(s => {
       csv += `"${s.roll_no || ''}","${s.name || ''}",${s.attendance_pct ?? s.attendance_rate ?? ''},${s.buffer ?? ''},"${s.risk_band || s.band || ''}",${s.risk_score ?? ''},"${s.trend || 'flat'}",${s.pending_deadlines ?? 0},${s.missed_submissions ?? 0}\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `at_risk_${course?.code || 'course'}_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    await openOrDownloadBlob(blob, `at_risk_${course?.code || 'course'}_${getLocalDateStr()}.csv`);
   }
 
   // Nudge handler

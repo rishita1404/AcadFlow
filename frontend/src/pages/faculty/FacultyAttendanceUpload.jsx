@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { courseApi, facultyApi, attendanceApi } from '../../api/endpoints.js';
 import { invalidateAttendanceQueries, getLocalDateStr } from '../../utils/format.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
+import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
 import { ArrowLeftRight, RotateCcw } from 'lucide-react';
 
 export default function FacultyAttendanceUpload() {
@@ -199,16 +200,10 @@ export default function FacultyAttendanceUpload() {
   async function handleDownloadExcelTemplate() {
     try {
       const res = await attendanceApi.downloadExcelTemplate(activeCourseId, sessionDate);
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
+      await openOrDownloadBlob(
+        new Blob([res.data]),
         `attendance_template_${courseDetail?.code || 'course'}_${sessionDate}.xlsx`
       );
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
     } catch {
       alert('Failed to download Excel template.');
     }
@@ -217,16 +212,10 @@ export default function FacultyAttendanceUpload() {
   async function handleDownloadCsvTemplate() {
     try {
       const res = await attendanceApi.downloadTemplate(activeCourseId, sessionDate);
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
+      await openOrDownloadBlob(
+        new Blob([res.data]),
         `attendance_template_${courseDetail?.code || 'course'}_${sessionDate}.csv`
       );
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
     } catch {
       alert('Failed to download CSV template.');
     }

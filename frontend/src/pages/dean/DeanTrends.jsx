@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { departmentApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
 import useIsMobile from '../../hooks/useIsMobile.js';
+import { getLocalDateStr } from '../../utils/format.js';
+import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
 import Button from '../../components/ui/Button.jsx';
 import {
   ResponsiveContainer,
@@ -56,14 +58,7 @@ export default function DeanTrends() {
       const blob = new Blob([res.data], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `department_${departmentId}_academic_trends_${new Date().toISOString().split('T')[0]}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      await openOrDownloadBlob(blob, `department_${departmentId}_academic_trends_${getLocalDateStr()}.xlsx`);
     } catch {
       alert('Failed to generate Excel export. Please check department access permissions.');
     } finally {

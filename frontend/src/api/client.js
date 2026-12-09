@@ -52,10 +52,23 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// ── Response interceptor: handle 401 ────────────────────────────────────────
+// ── Response interceptor: retry transient GETs + handle 401 ─────────────────
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error?.config;
+    const isTransient = !error?.response || error.response.status >= 500;
+    if (
+      config &&
+      isTransient &&
+      !config._retried &&
+      String(config.method || 'get').toLowerCase() === 'get'
+    ) {
+      config._retried = true;
+      await new Promise((r) => setTimeout(r, 600));
+      return apiClient(config);
+    }
+
     if (error?.response?.status === 401) {
       // Clear stale auth and redirect to login
       localStorage.removeItem('acadflow_token');

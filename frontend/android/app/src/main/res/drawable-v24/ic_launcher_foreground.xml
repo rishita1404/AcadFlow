@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left open book page -->
+    <path
+        android:fillColor="#F4F1DE"
+        android:pathData="M28,36 C28,34 30,33 32,33 L52,37 L52,73 L32,69 C30,69 28,67 28,65 Z" />
+    <!-- Right open book page -->
+    <path
+        android:fillColor="#F4F1DE"
+        android:pathData="M80,36 C80,34 78,33 76,33 L56,37 L56,73 L76,69 C78,69 80,67 80,65 Z" />
+    <!-- Sage spine & bookmark accent -->
+    <path
+        android:fillColor="#3A6B5C"
+        android:pathData="M52,37 L56,37 L56,75 L54,72 L52,75 Z" />
+</vector>

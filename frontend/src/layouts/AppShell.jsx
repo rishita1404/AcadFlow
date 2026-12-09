@@ -4,6 +4,7 @@ import { useAuth } from '../app/AuthContext.jsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { notificationApi, profileApi } from '../api/endpoints.js';
 import PageBackButton, { getHomeRoute } from '../components/PageBackButton.jsx';
+import { useCapacitorAppLifecycle, useNetworkStatus } from '../utils/nativeRuntime.js';
 import {
   Home, CalendarDays, CalendarCheck2, ClipboardList, LayoutGrid, AlertTriangle,
   Megaphone, Bell, Settings, Users, BarChart2, BookOpen,
@@ -150,6 +151,8 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
+  const isOnline = useNetworkStatus();
+  useCapacitorAppLifecycle(navigate, location.pathname);
 
   useEffect(() => {
     try {
@@ -283,6 +286,43 @@ export default function AppShell() {
         </header>
 
         <main className="mob-main">
+          {!isOnline && (
+            <div
+              role="status"
+              style={{
+                background: 'var(--crit-bg)',
+                border: '1px solid var(--crit-fg)',
+                color: 'var(--crit-fg)',
+                borderRadius: 8,
+                padding: '8px 12px',
+                marginBottom: 10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <span>You are offline. Reconnect to sync.</span>
+              <button
+                type="button"
+                onClick={() => queryClient.invalidateQueries()}
+                style={{
+                  background: 'var(--crit-fg)',
+                  color: 'var(--on-dark)',
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
           <PageBackButton />
           <Outlet />
         </main>

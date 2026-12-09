@@ -2,6 +2,11 @@ import { createContext, useContext, useState, useCallback, useEffect } from 'rea
 import { authApi, dashboardApi } from '../api/endpoints.js';
 import apiClient from '../api/client.js';
 import { queryClient } from './providers.jsx';
+import {
+  persistAuthSession,
+  clearPersistedAuthSession,
+  restorePersistedAuthSession,
+} from '../utils/nativeRuntime.js';
 
 const AuthContext = createContext(null);
 
@@ -30,6 +35,19 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (token) {
       apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    } else {
+      restorePersistedAuthSession().then((restored) => {
+        if (!restored?.acadflow_token) return;
+        setToken(restored.acadflow_token);
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${restored.acadflow_token}`;
+        try {
+          if (restored.acadflow_user) setUser(JSON.parse(restored.acadflow_user));
+          if (restored.acadflow_permissions) setPermissions(JSON.parse(restored.acadflow_permissions));
+          if (restored.acadflow_active_role) setActiveRole(restored.acadflow_active_role);
+        } catch {
+          // ignore malformed stored JSON
+        }
+      });
     }
   }, [token]);
 
@@ -66,6 +84,13 @@ export function AuthProvider({ children }) {
       const defaultRole = permsData.primary_role || userData.role;
       localStorage.setItem('acadflow_active_role', defaultRole);
       setActiveRole(defaultRole);
+      persistAuthSession({
+        acadflow_token: access_token,
+        token: access_token,
+        acadflow_user: userData,
+        acadflow_permissions: permsData,
+        acadflow_active_role: defaultRole,
+      });
 
       // 2. Pre-warm destination dashboard query in background so it renders instantly
       if (defaultRole === 'student') {
@@ -90,6 +115,7 @@ export function AuthProvider({ children }) {
   const switchRole = useCallback((newRole) => {
     localStorage.setItem('acadflow_active_role', newRole);
     setActiveRole(newRole);
+    persistAuthSession({ acadflow_active_role: newRole });
   }, []);
 
   const logout = useCallback(() => {
@@ -98,6 +124,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('acadflow_user');
     localStorage.removeItem('acadflow_permissions');
     localStorage.removeItem('acadflow_active_role');
+    clearPersistedAuthSession();
     delete apiClient.defaults.headers.common['Authorization'];
     setToken(null);
     setUser(null);

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { noticeApi } from '../../api/endpoints.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatShortDate } from '../../utils/format.js';
+import { openExternalUrl } from '../../utils/nativeFiles.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
 import Drawer from '../../components/ui/Drawer.jsx';
@@ -163,7 +164,13 @@ export default function StudentNotices() {
                 From {selectedNotice.sender_name} · {formatShortDate(selectedNotice.created_at)}
               </div>
               {selectedNotice.link && (
-                <a href={selectedNotice.link} target="_blank" rel="noopener noreferrer" style={{ display: 'block', fontSize: 14, color: 'var(--accent)', marginBottom: 12, wordBreak: 'break-all' }}>
+                <a
+                  href={selectedNotice.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => { e.preventDefault(); openExternalUrl(selectedNotice.link); }}
+                  style={{ display: 'block', fontSize: 14, color: 'var(--accent)', marginBottom: 12, wordBreak: 'break-all' }}
+                >
                   {selectedNotice.link}
                 </a>
               )}
