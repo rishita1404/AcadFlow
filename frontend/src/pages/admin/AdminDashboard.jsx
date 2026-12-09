@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Sliders, Users, FileText, Cpu, Calendar, Bell, GraduationCap, UserCheck, BookOpen } from 'lucide-react';
 import { adminApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import Skeleton from '../../components/Skeleton.jsx';
 
 export default function AdminDashboard() {
+  const isMobile = useIsMobile();
   const { data: stats, isLoading } = useQuery({
     queryKey: ['admin-stats'],
     queryFn: () => adminApi.getStats().then(r => r.data).catch(() => null),
@@ -21,6 +23,67 @@ export default function AdminDashboard() {
           <Skeleton variant="card" height={100} />
           <Skeleton variant="card" height={100} />
           <Skeleton variant="card" height={100} />
+        </div>
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    const adminLinks = [
+      { to: '/admin/console', label: 'Admin Console', desc: 'Departments, courses, circulars, system health' },
+      { to: '/admin/users', label: 'Users & Courses', desc: 'Accounts, roles, and course enrolments' },
+      { to: '/admin/risk-config', label: 'Risk Configuration', desc: 'Formula weights and threshold bands' },
+      { to: '/admin/audit', label: 'Audit Log', desc: 'Immutable record of system transactions' },
+      { to: '/admin/ml', label: 'ML & Drift Monitoring', desc: 'Model health and policy compliance' },
+    ];
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Admin Hub</h1>
+          <div className="mob-reg-sub">System health, governance &amp; access control</div>
+        </div>
+
+        <div className="mob-action-card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <Link to="/admin/users?tab=users&action=add" className="mob-btn-primary" style={{ fontSize: 14 }}>
+            + Add User
+          </Link>
+          <Link to="/admin/users?tab=courses" className="mob-btn-secondary" style={{ fontSize: 14 }}>
+            Courses
+          </Link>
+        </div>
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">System Health</h2>
+        </div>
+        <div className="mob-reg-list">
+          <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>FastAPI Cluster</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ok-fg)' }}>{stats?.api_health || 'Healthy'}</span>
+          </div>
+          <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Background Workers</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ok-fg)' }}>{stats?.worker_health || 'Active'}</span>
+          </div>
+        </div>
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Administration</h2>
+        </div>
+        <div className="mob-reg-list">
+          {adminLinks.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="mob-reg-row"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textDecoration: 'none' }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{item.label}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>{item.desc}</div>
+              </div>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Open →</span>
+            </Link>
+          ))}
         </div>
       </div>
     );

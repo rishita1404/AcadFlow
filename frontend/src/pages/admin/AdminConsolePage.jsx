@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { adminConsoleApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import { AdminOverviewSection, AdminSystemHealthSection } from './sections/AdminOverviewSection.jsx';
 import AdminUsersSection from './sections/AdminUsersSection.jsx';
@@ -30,6 +31,7 @@ const SECTIONS = [
 ];
 
 export default function AdminConsolePage({ defaultSection = 'overview' }) {
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSection = searchParams.get('section') || defaultSection;
 
@@ -41,6 +43,49 @@ export default function AdminConsolePage({ defaultSection = 'overview' }) {
     queryKey: ['admin-departments'],
     queryFn: () => adminConsoleApi.getDepartments().then((r) => r.data),
   });
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Admin Console</h1>
+          <div className="mob-reg-sub">System administration &amp; governance</div>
+        </div>
+
+        <div className="mob-action-card" style={{ fontSize: 14, color: 'var(--ink-900)' }}>
+          <strong>Note:</strong> Full editing and CSV import are easier on a laptop.
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Admin sections">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              role="tab"
+              aria-selected={activeSection === s.key}
+              className={`mob-seg-btn ${activeSection === s.key ? 'is-active' : ''}`}
+              onClick={() => setSection(s.key)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 12, overflowX: 'auto' }}>
+          {activeSection === 'overview' && <AdminOverviewSection onNavigateSection={setSection} />}
+          {activeSection === 'users' && <AdminUsersSection departments={departments} />}
+          {activeSection === 'departments' && <AdminDepartmentsSection />}
+          {activeSection === 'courses' && <AdminCoursesSection departments={departments} />}
+          {activeSection === 'assignments' && <AdminAssignmentsSection />}
+          {activeSection === 'rooms' && <AdminRoomsSection />}
+          {activeSection === 'policies' && <AdminRiskPoliciesSection />}
+          {activeSection === 'circulars' && <AdminCircularsSection />}
+          {activeSection === 'audit' && <AdminAuditSection />}
+          {activeSection === 'health' && <AdminSystemHealthSection />}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto', color: 'var(--text)' }}>

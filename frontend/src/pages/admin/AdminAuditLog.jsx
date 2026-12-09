@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Filter } from 'lucide-react';
 import { adminApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatShortDate } from '../../utils/format.js';
 import Skeleton from '../../components/Skeleton.jsx';
 
 export default function AdminAuditLog() {
+  const isMobile = useIsMobile();
   const [entityFilter, setEntityFilter] = useState('ALL');
 
   const { data: logs = [], isLoading } = useQuery({
@@ -19,6 +22,54 @@ export default function AdminAuditLog() {
         <Skeleton variant="title" width={320} height={36} />
         <Skeleton variant="text" width={260} height={18} style={{ marginTop: 8, marginBottom: 24 }} />
         <Skeleton variant="card" height={380} />
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Audit Log</h1>
+          <div className="mob-reg-sub">{logs.length} event(s)</div>
+        </div>
+
+        <div className="mob-action-card" style={{ fontSize: 14, color: 'var(--ink-900)' }}>
+          <strong>Note:</strong> Full log inspection and diff filtering are easier on a laptop.
+        </div>
+
+        <select aria-label="Filter by entity" value={entityFilter} onChange={(e) => setEntityFilter(e.target.value)} className="mob-select" style={{ marginBottom: 8 }}>
+          <option value="ALL">All entities ({logs.length})</option>
+          <option value="attendance_records">attendance_records</option>
+          <option value="submissions">submissions</option>
+          <option value="students">students</option>
+          <option value="teachers">teachers</option>
+          <option value="mentor_notes">mentor_notes</option>
+          <option value="timetable_versions">timetable_versions</option>
+          <option value="notices">notices</option>
+        </select>
+
+        <div className="mob-reg-list">
+          {logs.length === 0 ? (
+            <div className="mob-empty">No audit logs recorded for this entity.</div>
+          ) : (
+            logs.slice(0, 40).map((log) => (
+              <div key={log.id} className="mob-reg-row">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    #{log.id} · {log.entity || 'event'}
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)' }}>
+                    {log.action || 'view'}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Actor #{log.actor_id || '—'} · {log.created_at ? formatShortDate(log.created_at) : 'Recent'}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     );
   }

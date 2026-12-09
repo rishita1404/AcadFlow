@@ -16,9 +16,11 @@ import {
   UserMinus,
 } from 'lucide-react';
 import { adminApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import Skeleton from '../../components/Skeleton.jsx';
 
 export default function AdminUsers() {
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'users'; // 'users' | 'courses' | 'enrolments'
   const qc = useQueryClient();
@@ -217,6 +219,157 @@ export default function AdminUsers() {
         <Skeleton variant="title" width={320} height={36} />
         <Skeleton variant="text" width={240} height={18} style={{ marginTop: 8, marginBottom: 24 }} />
         <Skeleton variant="card" height={360} />
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Users &amp; Courses</h1>
+            <div className="mob-reg-sub">{users.length} users · {courses.length} courses</div>
+          </div>
+          <button type="button" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} onClick={() => setIsAddUserOpen(true)}>
+            <UserPlus size={15} /> Add
+          </button>
+        </div>
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'users' ? 'is-active' : ''}`} onClick={() => setTab('users')}>
+            Users ({users.length})
+          </button>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'courses' ? 'is-active' : ''}`} onClick={() => setTab('courses')}>
+            Courses ({courses.length})
+          </button>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'enrolments' ? 'is-active' : ''}`} onClick={() => setTab('enrolments')}>
+            Enrolments
+          </button>
+        </div>
+
+        {activeTab === 'users' && (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px', gap: 8, margin: '8px 0' }}>
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search name, email, roll..."
+                aria-label="Search users"
+                className="mob-input"
+              />
+              <select aria-label="Filter by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="mob-select">
+                <option value="ALL">All roles</option>
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+                <option value="coordinator">Coordinator</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div className="mob-reg-list">
+              {filteredUsers.length === 0 ? (
+                <div className="mob-empty">No matching users.</div>
+              ) : (
+                filteredUsers.slice(0, 50).map((u) => (
+                  <div key={u.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{u.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {u.email}{u.roll_no ? ` · ${u.roll_no}` : ''}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', flexShrink: 0 }}>
+                      {u.role}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
+
+        {activeTab === 'courses' && (
+          <div className="mob-reg-list">
+            {courses.length === 0 ? (
+              <div className="mob-empty">No courses configured.</div>
+            ) : (
+              courses.map((c) => (
+                <div key={c.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{c.total_classes || 40} planned classes</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {activeTab === 'enrolments' && (
+          <div>
+            <div className="mob-action-card" style={{ fontSize: 14, color: 'var(--ink-900)' }}>
+              <strong>Note:</strong> Bulk enrolment and CSV import are easier on a laptop.
+            </div>
+            <select
+              aria-label="Select course"
+              value={activeCourseId || ''}
+              onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+              className="mob-select"
+              style={{ marginBottom: 8 }}
+            >
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+            </select>
+            <div className="mob-reg-list">
+              {isLoadingEnrolments ? (
+                <div className="mob-empty">Loading enrolments...</div>
+              ) : (enrolmentData.enrolled || []).length === 0 ? (
+                <div className="mob-empty">No students enrolled in this course.</div>
+              ) : (
+                (enrolmentData.enrolled || []).map((st) => (
+                  <div key={st.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{st.name}</span>
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{st.roll_no || st.email}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {isAddUserOpen && (
+          <div className="mob-sheet-backdrop" onClick={() => setIsAddUserOpen(false)}>
+            <div className="mob-sheet" role="dialog" aria-label="Add user" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>Add User</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setIsAddUserOpen(false)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  createUserMutation.mutate(newUser);
+                }}
+                style={{ display: 'grid', gap: 10 }}
+              >
+                <input type="text" required placeholder="Full name" value={newUser.name} onChange={(e) => setNewUser(u => ({ ...u, name: e.target.value }))} className="mob-input" />
+                <input type="email" required placeholder="Email" value={newUser.email} onChange={(e) => setNewUser(u => ({ ...u, email: e.target.value }))} className="mob-input" />
+                <select value={newUser.role} onChange={(e) => setNewUser(u => ({ ...u, role: e.target.value }))} className="mob-select">
+                  <option value="student">Student</option>
+                  <option value="faculty">Faculty</option>
+                  <option value="coordinator">Coordinator</option>
+                  <option value="admin">Admin</option>
+                </select>
+                {userFormError && <div style={{ fontSize: 13, color: 'var(--crit-fg)' }}>{userFormError}</div>}
+                <button type="submit" className="mob-btn-primary" disabled={createUserMutation.isPending}>
+                  {createUserMutation.isPending ? 'Creating...' : 'Create User'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

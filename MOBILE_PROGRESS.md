@@ -50,7 +50,7 @@
 ### Group C: Coordinator, Dean, Admin
 - [x] Coordinator (`CoordinatorSummary.jsx`, `CoordinatorStudents.jsx`, `CoordinatorTeachers.jsx`, `CoordinatorDeadlines.jsx`, `CoordinatorTimetable.jsx`, `CoordinatorTimetableEditor.jsx`)
 - [x] Dean (`DeanCondonationQueue.jsx`, `DeanTrends.jsx`)
-- [ ] Admin (`AdminDashboard.jsx`, `AdminConsolePage.jsx`, `AdminUsers.jsx`, `AdminRiskConfig.jsx`, `AdminAuditLog.jsx`, `AdminML.jsx`)
+- [x] Admin (`AdminDashboard.jsx`, `AdminConsolePage.jsx`, `AdminUsers.jsx`, `AdminRiskConfig.jsx`, `AdminAuditLog.jsx`, `AdminML.jsx`)
 - [ ] Notices / Staff (`StaffNotices.jsx`, `CircularsFeedPage.jsx`, `CircularRegisterPage.jsx`)
 
 ### Group D: Capacitor Android

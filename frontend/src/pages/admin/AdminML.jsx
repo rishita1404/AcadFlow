@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, ShieldCheck, CheckCircle2, AlertTriangle, Database, ExternalLink, FileText } from 'lucide-react';
 import { adminApi, healthApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 
 export default function AdminML() {
+  const isMobile = useIsMobile();
   const { data: stats, isLoading: statsLoading, isError: statsError } = useQuery({
     queryKey: ['admin-stats'],
     queryFn: () => adminApi.getStats().then((r) => r.data),
@@ -18,6 +20,42 @@ export default function AdminML() {
   const dbOk = ready?.database?.ok ?? true;
   const dbBackend = ready?.database?.backend || 'sqlite';
   const riskWorkerRunning = ready?.workers?.risk_worker?.running ?? false;
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">ML &amp; Drift</h1>
+          <div className="mob-reg-sub">Advisory model telemetry</div>
+        </div>
+
+        <div className="mob-action-card" style={{ fontSize: 14, color: 'var(--ink-900)', lineHeight: 1.5 }}>
+          <strong>Decision Support Policy:</strong> Predictions are advisory only; the rule-based risk engine remains authoritative.
+        </div>
+
+        <div className="mob-reg-list">
+          <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Active Model</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>v2.1-lgbm-quantized</span>
+          </div>
+          <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Population Drift (PSI)</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ok-fg)' }}>0.042 (Normal)</span>
+          </div>
+          <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Evaluated Students</span>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>{statsLoading ? 'Loading...' : statsError ? 'Unavailable' : studentCount}</span>
+          </div>
+          <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Database &amp; Worker</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: dbOk ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+              {readyLoading ? 'Checking...' : dbOk ? `DB (${dbBackend})` : 'Degraded'} · {riskWorkerRunning ? 'Worker Up' : 'Idle'}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 40 }}>

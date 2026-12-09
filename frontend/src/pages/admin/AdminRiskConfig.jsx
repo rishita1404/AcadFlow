@@ -4,9 +4,11 @@ import Button from '../../components/ui/Button.jsx';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, AlertTriangle, ArrowRight, BarChart2 } from 'lucide-react';
 import { adminApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import Skeleton from '../../components/Skeleton.jsx';
 
 export default function AdminRiskConfig() {
+  const isMobile = useIsMobile();
   const queryClient = useQueryClient();
 
   // Load current risk config from backend
@@ -83,6 +85,66 @@ export default function AdminRiskConfig() {
 
   // Calculate live preview of simulated band changes
   const simulatedBandShiftCount = Math.abs(wMargin - 50) > 5 ? 4 : 0;
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Risk Configuration</h1>
+          <div className="mob-reg-sub">Weights &amp; threshold bands</div>
+        </div>
+
+        <form onSubmit={handleSave} className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: isWeightValid ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+            COMPONENT WEIGHTS (TOTAL: {totalWeight}% / 100%)
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Margin %</label>
+              <input type="number" value={wMargin} onChange={(e) => setWMargin(Number(e.target.value))} className="mob-input" />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Trend %</label>
+              <input type="number" value={wTrend} onChange={(e) => setWTrend(Number(e.target.value))} className="mob-input" />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Deadlines %</label>
+              <input type="number" value={wDeadline} onChange={(e) => setWDeadline(Number(e.target.value))} className="mob-input" />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Missed %</label>
+              <input type="number" value={wMissed} onChange={(e) => setWMissed(Number(e.target.value))} className="mob-input" />
+            </div>
+          </div>
+
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', marginTop: 4 }}>THRESHOLDS</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Watch</label>
+              <input type="number" value={tWatch} onChange={(e) => setTWatch(Number(e.target.value))} className="mob-input" />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>At Risk</label>
+              <input type="number" value={tRisk} onChange={(e) => setTRisk(Number(e.target.value))} className="mob-input" />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Critical</label>
+              <input type="number" value={tCritical} onChange={(e) => setTCritical(Number(e.target.value))} className="mob-input" />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Min Classes</label>
+              <input type="number" value={minClasses} onChange={(e) => setMinClasses(Number(e.target.value))} className="mob-input" />
+            </div>
+          </div>
+
+          {saveSuccess && <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ok-fg)' }}>Configuration saved.</div>}
+          <button type="submit" className="mob-btn-primary" disabled={!isWeightValid || updateMutation.isPending}>
+            {updateMutation.isPending ? 'Saving...' : 'Save Configuration'}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 40 }}>
