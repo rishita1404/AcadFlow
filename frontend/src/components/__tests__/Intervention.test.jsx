@@ -7,6 +7,7 @@ import InterventionTimeline from '../InterventionTimeline.jsx';
 import FollowUpsPanel from '../FollowUpsPanel.jsx';
 import DeadlineCollisionWarning from '../DeadlineCollisionWarning.jsx';
 import { interventionApi } from '../../api/endpoints.js';
+import { getLocalDateStr } from '../../utils/format.js';
 
 vi.mock('../../api/endpoints.js', () => ({
   interventionApi: {
@@ -65,7 +66,7 @@ describe('Phase 3 Frontend Components', () => {
       fireEvent.change(textarea, { target: { value: 'Called student regarding low attendance in lab' } });
 
       // Enter follow up date (must be >= today due to min attribute)
-      const futureDate = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
+      const futureDate = getLocalDateStr(new Date(Date.now() + 7 * 86400_000));
       const dateInput = screen.getByLabelText(/Follow-up Review Date/i);
       fireEvent.change(dateInput, { target: { value: futureDate } });
 
