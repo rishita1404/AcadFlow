@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
+import useIsMobile from '../hooks/useIsMobile.js';
+import MobileStartScreen from '../features/landing/MobileStartScreen.jsx';
 import { FEATURE_CARDS } from '../features/landing/LandingCards.jsx';
 import '../features/landing/landing.css';
 
@@ -109,6 +111,7 @@ function getCardPos(cardIdx, activeIndex) {
 }
 
 export default function LandingPage() {
+  const isMobile = useIsMobile();
   // -1 = hero, 0..5 = feature 01..06, 6 = final roles screen
   const [activeIndex, setActiveIndex] = useState(-1);
   const [heroTilt, setHeroTilt] = useState({ rx: 3, ry: -5 });
@@ -155,6 +158,10 @@ export default function LandingPage() {
     }
     setActiveIndex(idx);
   };
+
+  if (isMobile) {
+    return <MobileStartScreen />;
+  }
 
   return (
     <div className="landing-root">

@@ -771,8 +771,31 @@
 
 /* Mobile (<640px / 360px-767px) — native app-style login without altering desktop */
 @media (max-width: 767px) {
+  .auth-root {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
   .auth-header {
-    padding: env(safe-area-inset-top) var(--space-4) 0;
+    padding: env(safe-area-inset-top) var(--space-3) 0;
+    flex-shrink: 0;
+  }
+
+  .auth-header-inner {
+    height: 38px;
+  }
+
+  .auth-logo-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .auth-logo-text {
+    font-size: 15px;
   }
 
   .auth-header-tagline {
@@ -780,43 +803,90 @@
   }
 
   .auth-main {
-    padding: var(--space-4) var(--space-3);
-    min-height: calc(100dvh - 110px);
+    flex: 1;
+    min-height: 0;
+    padding: 4px 12px;
     align-items: center;
+    overflow-y: auto;
   }
 
   .auth-container {
     max-width: 100%;
-    gap: var(--space-4);
+    gap: 8px;
   }
 
   .auth-signin-card {
-    padding: var(--space-5) var(--space-4);
-    border-radius: var(--radius-card);
+    padding: 12px 14px;
+    border-radius: 12px;
   }
 
   .auth-welcome-col {
     display: none;
   }
 
+  .auth-card-eyebrow {
+    font-size: 9.5px;
+    margin-bottom: 2px;
+  }
+
+  .auth-card-title {
+    font-size: 17px;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+
+  .auth-card-sub {
+    font-size: 11.5px;
+    margin-bottom: 10px;
+  }
+
+  .auth-form {
+    gap: 8px;
+  }
+
+  .auth-field-label,
+  .auth-forgot-link {
+    font-size: 11.5px;
+  }
+
   .auth-headline {
-    font-size: 1.45rem;
+    font-size: 1.2rem;
     margin: 0;
   }
 
   .auth-supporting {
-    font-size: 0.875rem;
+    font-size: 0.75rem;
   }
 
-  .auth-input,
+  .auth-input {
+    height: 36px;
+    min-height: 36px;
+    font-size: 12.5px;
+  }
+
   .auth-submit-btn {
-    min-height: 46px;
-    font-size: 15px;
+    height: 38px;
+    min-height: 38px;
+    font-size: 13px;
+  }
+
+  .auth-demo-wrap {
+    margin-top: 8px;
+  }
+
+  .auth-demo-title {
+    font-size: 9.5px;
+    margin-bottom: 4px;
+  }
+
+  .auth-demo-chips {
+    gap: 5px;
   }
 
   .auth-demo-chip {
-    min-height: 44px;
-    padding: 8px 12px;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 11px;
   }
 
   .auth-divider {
@@ -825,14 +895,24 @@
 
   .auth-quiet-line {
     border-top: none;
-    padding-top: 8px;
+    padding-top: 4px;
+    margin-top: 4px;
+    font-size: 10.5px;
+  }
+
+  .auth-card-footer {
+    margin-top: 6px;
+    padding-top: 6px;
+    font-size: 10.5px;
   }
 
   .auth-page-footer {
-    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    flex-shrink: 0;
+    padding: 4px 12px calc(6px + env(safe-area-inset-bottom));
     flex-direction: column;
-    gap: 4px;
+    gap: 1px;
     text-align: center;
+    font-size: 10px;
   }
 }
 
