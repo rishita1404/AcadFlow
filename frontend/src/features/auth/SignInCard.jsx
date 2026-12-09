@@ -12,10 +12,9 @@ const DEMO_ACCOUNTS = [
 ];
 
 // Visible in local dev, test mode, or when VITE_DEMO_MODE=true is explicitly set
-const SHOW_DEMO =
-  import.meta.env.DEV ||
-  import.meta.env.MODE === 'test' ||
-  import.meta.env.VITE_DEMO_MODE === 'true';
+const IS_DEV_OR_TEST = import.meta.env.DEV || import.meta.env.MODE === 'test';
+const IS_PROD_DEMO = !IS_DEV_OR_TEST && import.meta.env.VITE_DEMO_MODE === 'true';
+const SHOW_DEMO = IS_DEV_OR_TEST || IS_PROD_DEMO;
 
 export default function SignInCard({
   onLogin,
@@ -298,12 +297,20 @@ export default function SignInCard({
                   <button
                     key={demoEmail}
                     type="button"
-                    onClick={() => fillDemoAccount(demoEmail, demoPassword)}
+                    onClick={() => {
+                      if (IS_PROD_DEMO) {
+                        setEmail(demoEmail);
+                        setFieldErrors((prev) => ({ ...prev, email: '' }));
+                        setApiError('');
+                      } else {
+                        fillDemoAccount(demoEmail, demoPassword);
+                      }
+                    }}
                     className={`auth-demo-chip ${email === demoEmail ? 'is-active' : ''}`}
                     aria-label={`Fill credentials for ${label}`}
-                    title={`Fill ${demoEmail}`}
+                    title={IS_PROD_DEMO ? `Use ${demoEmail}` : `Fill ${demoEmail}`}
                   >
-                    {label}
+                    {IS_PROD_DEMO ? `${label}: ${demoEmail}` : label}
                   </button>
                 ))}
               </div>
