@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { courseApi, attendanceApi, assignmentApi, riskApi, timetableApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
@@ -16,6 +16,7 @@ import { Calendar, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
 export default function StudentCourseDetail() {
   const isMobile = useIsMobile();
   const { id } = useParams();
+  const navigate = useNavigate();
   const courseId = Number(id);
   const [tab, setTab] = useState('overview');
   const { user } = useAuth();
@@ -431,16 +432,24 @@ export default function StudentCourseDetail() {
             ) : (
               <div style={{ display: 'grid', gap: 10 }}>
                 {assignments.map(a => (
-                  <div key={a.id} style={{
-                    padding: '14px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--bg)',
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  }}>
+                  <div
+                    key={a.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/student/assignments/${a.id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/student/assignments/${a.id}`); } }}
+                    style={{
+                      padding: '14px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--bg)',
+                      display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer',
+                    }}
+                  >
                     <div>
                       <div style={{ fontWeight: 700, color: 'var(--ink-900)', fontSize: 14 }}>{a.title}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Due: {a.due_date} · Max Score: 100</div>
                     </div>
                     <Link
                       to={`/student/assignments/${a.id}`}
+                      onClick={(e) => e.stopPropagation()}
                       style={{
                         padding: '6px 14px', background: 'var(--accent)', color: 'var(--on-dark)',
                         borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, textDecoration: 'none',

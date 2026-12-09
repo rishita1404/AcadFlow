@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignmentApi, submissionApi } from '../../api/endpoints.js';
+import apiClient from '../../api/client.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
-import { formatSubmittedAt, formatRelativeTime, formatShortDate } from '../../utils/format.js';
-import { Upload, CheckCircle2, AlertCircle, Clock, X } from 'lucide-react';
+import { formatSubmittedAt, formatRelativeTime, formatShortDate, parseAssignmentAttachment } from '../../utils/format.js';
+import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
+import { Upload, CheckCircle2, AlertCircle, Clock, X, FileText } from 'lucide-react';
 
 export default function StudentAssignmentDetail() {
   const isMobile = useIsMobile();
@@ -115,7 +117,32 @@ export default function StudentAssignmentDetail() {
         </div>
 
         <div style={{ padding: '12px 2px', borderBottom: '1px solid var(--border)', fontSize: 15, lineHeight: 1.55, color: 'var(--ink-900)' }}>
-          {assignment?.description || 'Implement the assigned problems and submit your solution documentation and code as a single PDF or ZIP archive.'}
+          {(() => {
+            const parsed = parseAssignmentAttachment(assignment?.description);
+            return (
+              <>
+                <div>{parsed.text || 'Implement the assigned problems and submit your solution documentation and code as a single PDF or ZIP archive.'}</div>
+                {parsed.attachmentUrl && (
+                  <button
+                    type="button"
+                    className="mob-btn-secondary"
+                    style={{ marginTop: 10 }}
+                    onClick={async () => {
+                      try {
+                        const cleanPath = parsed.attachmentUrl.startsWith('/api/v1') ? parsed.attachmentUrl.replace('/api/v1', '') : parsed.attachmentUrl;
+                        const res = await apiClient.get(cleanPath, { responseType: 'blob' });
+                        await openOrDownloadBlob(res.data, parsed.attachmentName || 'assignment.pdf', { inline: true });
+                      } catch {
+                        window.open(parsed.attachmentUrl, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                  >
+                    <FileText size={16} /> {parsed.attachmentName || 'View Assignment PDF'}
+                  </button>
+                )}
+              </>
+            );
+          })()}
         </div>
 
         {receipt && (
@@ -317,9 +344,46 @@ export default function StudentAssignmentDetail() {
         {/* Instructions */}
         <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.6, marginBottom: 20 }}>
           <div style={{ fontWeight: 700, color: 'var(--ink-900)', marginBottom: 6 }}>Description & Instructions:</div>
-          <p style={{ margin: 0 }}>
-            {assignment?.description || 'Implement the assigned problems and submit your solution documentation and code as a single PDF or ZIP archive. Ensure clean code and test case verifications.'}
-          </p>
+          {(() => {
+            const parsed = parseAssignmentAttachment(assignment?.description);
+            return (
+              <>
+                <p style={{ margin: 0 }}>
+                  {parsed.text || 'Implement the assigned problems and submit your solution documentation and code as a single PDF or ZIP archive. Ensure clean code and test case verifications.'}
+                </p>
+                {parsed.attachmentUrl && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const cleanPath = parsed.attachmentUrl.startsWith('/api/v1') ? parsed.attachmentUrl.replace('/api/v1', '') : parsed.attachmentUrl;
+                        const res = await apiClient.get(cleanPath, { responseType: 'blob' });
+                        await openOrDownloadBlob(res.data, parsed.attachmentName || 'assignment.pdf', { inline: true });
+                      } catch {
+                        window.open(parsed.attachmentUrl, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                    style={{
+                      marginTop: 10,
+                      padding: '8px 14px',
+                      borderRadius: 'var(--radius-pill)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--bg)',
+                      color: 'var(--accent)',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={15} /> {parsed.attachmentName || 'View Assignment PDF'}
+                  </button>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
 

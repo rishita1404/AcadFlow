@@ -656,16 +656,22 @@ export default function StudentHome() {
               <div style={{ borderTop: '1px solid var(--border)' }}>
                 {(dueSoonTasks.length > 0 ? dueSoonTasks : overdueTasks).slice(0, 5).map((t) => {
                   const isLate = t.days_remaining != null && t.days_remaining < 0;
+                  const targetPath = t.type === 'notice' ? '/student/notices' : `/student/assignments/${t.id}`;
                   return (
                     <div
-                      key={t.id}
+                      key={`${t.type}-${t.id}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => navigate(targetPath)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(targetPath); } }}
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        padding: '10px 0',
+                        padding: '10px 4px',
                         borderBottom: '1px solid var(--border)',
                         gap: 'var(--space-3)',
+                        cursor: 'pointer',
                       }}
                     >
                       <div>
@@ -675,8 +681,8 @@ export default function StudentHome() {
                           {isLate ? ` (${Math.abs(t.days_remaining)}d late)` : ''}
                         </div>
                       </div>
-                      <Button variant="primary" size="sm" onClick={() => navigate(`/student/assignments/${t.id}`)}>
-                        {isLate ? 'View' : 'Submit'}
+                      <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); navigate(targetPath); }}>
+                        {t.type === 'notice' ? 'View' : isLate ? 'View' : 'Submit'}
                       </Button>
                     </div>
                   );

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { courseApi, facultyApi, assignmentApi } from '../../api/endpoints.js';
+import { courseApi, facultyApi, assignmentApi, noticeApi } from '../../api/endpoints.js';
+import apiClient from '../../api/client.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import DeadlineCollisionWarning from '../../components/DeadlineCollisionWarning.jsx';
-import { formatSubmittedAt, formatShortDate } from '../../utils/format.js';
-import { Plus, Edit3, X } from 'lucide-react';
+import { formatSubmittedAt, formatShortDate, parseAssignmentAttachment, buildAssignmentDescription } from '../../utils/format.js';
+import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
+import { Plus, Edit3, X, FileText } from 'lucide-react';
 
 export default function FacultyAssignments() {
   const isMobile = useIsMobile();
@@ -31,6 +33,10 @@ export default function FacultyAssignments() {
   const [editingAssignmentId, setEditingAssignmentId] = useState(null);
   const [collisionWarning, setCollisionWarning] = useState(null);
   const [saveError, setSaveError] = useState('');
+  const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [attachmentName, setAttachmentName] = useState('');
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState('');
 
   // Fetch course info
   const { data: course } = useQuery({
@@ -132,6 +138,9 @@ export default function FacultyAssignments() {
     setTitle('');
     setKind('assignment');
     setDescription('');
+    setAttachmentUrl('');
+    setAttachmentName('');
+    setPdfError('');
     setDueDate('');
     setGraceHours(48);
     setWeight(10);
@@ -142,10 +151,14 @@ export default function FacultyAssignments() {
 
   function handleOpenEdit(assignment) {
     if (!assignment) return;
+    const parsed = parseAssignmentAttachment(assignment.description || '');
     setEditingAssignmentId(assignment.id);
     setTitle(assignment.title || '');
     setKind(assignment.kind || 'assignment');
-    setDescription(assignment.description || '');
+    setDescription(parsed.text);
+    setAttachmentName(parsed.attachmentName);
+    setAttachmentUrl(parsed.attachmentUrl);
+    setPdfError('');
     const rawDue = assignment.due_at || assignment.due_date;
     const dt = rawDue ? new Date(rawDue).toISOString().slice(0, 16) : '';
     setDueDate(dt);
@@ -156,6 +169,17 @@ export default function FacultyAssignments() {
     if (dt) checkCollision(dt, assignment.id);
   }
 
+  async function handleOpenAttachment(url, filename) {
+    try {
+      const cleanPath = url.startsWith('/api/v1') ? url.replace('/api/v1', '') : url;
+      const res = await apiClient.get(cleanPath, { responseType: 'blob' });
+      await openOrDownloadBlob(res.data, filename || 'assignment.pdf', { inline: true });
+    } catch {
+      // Fallback: open directly if blob fetch fails
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
   function handleSaveAssignment(e) {
     e.preventDefault();
     setSaveError('');
@@ -163,11 +187,12 @@ export default function FacultyAssignments() {
       setSaveError('Please provide both a title and a due date.');
       return;
     }
+    const finalDescription = buildAssignmentDescription(description, attachmentName, attachmentUrl);
     const payload = {
       course_id: courseId,
       title: title.trim(),
       kind,
-      description: description || null,
+      description: finalDescription || null,
       due_at: new Date(dueDate).toISOString(),
       grace_hours: Number(graceHours),
       is_published: true,
@@ -225,19 +250,44 @@ export default function FacultyAssignments() {
               ))}
             </div>
 
-            {activeAssignment && (
-              <div className="mob-action-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{activeAssignment.title}</div>
-                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-                    Due {formatShortDate(activeAssignment.due_at || activeAssignment.due_date)} · Grace {activeAssignment.grace_hours ?? 48}h
+            {activeAssignment && (() => {
+              const parsedActive = parseAssignmentAttachment(activeAssignment.description || '');
+              return (
+                <div className="mob-action-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{activeAssignment.title}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      Due {formatShortDate(activeAssignment.due_at || activeAssignment.due_date)} · Grace {activeAssignment.grace_hours ?? 48}h
+                    </div>
+                    {parsedActive.attachmentUrl && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenAttachment(parsedActive.attachmentUrl, parsedActive.attachmentName)}
+                        style={{
+                          marginTop: 6,
+                          padding: '4px 10px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1px solid var(--border)',
+                          background: 'var(--bg)',
+                          color: 'var(--accent)',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <FileText size={13} /> {parsedActive.attachmentName}
+                      </button>
+                    )}
                   </div>
+                  <button type="button" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} onClick={() => handleOpenEdit(activeAssignment)}>
+                    <Edit3 size={14} /> Edit
+                  </button>
                 </div>
-                <button type="button" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} onClick={() => handleOpenEdit(activeAssignment)}>
-                  <Edit3 size={14} /> Edit
-                </button>
-              </div>
-            )}
+              );
+            })()}
 
             <div style={{ margin: '8px 0' }}>
               <select
@@ -438,8 +488,33 @@ export default function FacultyAssignments() {
                       {activeAssignment.title}
                     </h2>
                     <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
-                      {activeAssignment.description || 'No additional description provided.'}
+                      {parseAssignmentAttachment(activeAssignment.description).text || 'No additional description provided.'}
                     </p>
+                    {parseAssignmentAttachment(activeAssignment.description).attachmentUrl && (() => {
+                      const { attachmentName: attName, attachmentUrl: attUrl } = parseAssignmentAttachment(activeAssignment.description);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAttachment(attUrl, attName)}
+                          style={{
+                            marginTop: 4,
+                            padding: '5px 12px',
+                            borderRadius: 'var(--radius-pill)',
+                            border: '1px solid var(--border)',
+                            background: 'var(--bg)',
+                            color: 'var(--accent)',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <FileText size={14} /> {attName}
+                        </button>
+                      );
+                    })()}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <button
@@ -604,6 +679,91 @@ export default function FacultyAssignments() {
                   onChange={e => setDescription(e.target.value)}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, boxSizing: 'border-box', fontFamily: 'var(--font-sans)' }}
                 />
+              </div>
+
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 6 }}>
+                  Assignment File / Brief (PDF, optional)
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <label
+                    style={{
+                      background: 'var(--bg)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-input)',
+                      padding: '8px 14px',
+                      fontSize: 13,
+                      color: 'var(--ink-900)',
+                      fontWeight: 600,
+                      cursor: uploadingPdf ? 'wait' : 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <FileText size={14} />
+                    {uploadingPdf ? 'Uploading PDF…' : attachmentName ? attachmentName : 'Upload PDF'}
+                    <input
+                      id="faculty-assignment-pdf-input"
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      disabled={uploadingPdf}
+                      style={{ display: 'none' }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setPdfError('');
+                        setUploadingPdf(true);
+                        try {
+                          const res = await noticeApi.uploadAttachment(file);
+                          setAttachmentUrl(res.data.url);
+                          setAttachmentName(res.data.filename || file.name);
+                        } catch (err) {
+                          const detail = err?.response?.data?.detail;
+                          setPdfError(typeof detail === 'string' ? detail : 'Failed to upload PDF.');
+                        } finally {
+                          setUploadingPdf(false);
+                          e.target.value = '';
+                        }
+                      }}
+                    />
+                  </label>
+                  {attachmentName && (
+                    <button
+                      type="button"
+                      aria-label="Remove file"
+                      onClick={() => {
+                        setAttachmentUrl('');
+                        setAttachmentName('');
+                        setPdfError('');
+                        const el = document.getElementById('faculty-assignment-pdf-input');
+                        if (el) el.value = '';
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '8px 12px',
+                        borderRadius: 'var(--radius-pill)',
+                        border: '1px solid var(--crit-fg)',
+                        background: 'var(--crit-bg)',
+                        color: 'var(--crit-fg)',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <X size={14} /> Remove
+                    </button>
+                  )}
+                </div>
+                {pdfError ? (
+                  <div style={{ fontSize: 12, color: 'var(--crit-fg)', marginTop: 4 }}>{pdfError}</div>
+                ) : (
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                    Attach a question paper, rubric, or assignment PDF (max 5 MB).
+                  </div>
+                )}
               </div>
 
               {/* Deadline collision warning banner */}

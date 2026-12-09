@@ -166,4 +166,31 @@ export function formatRelativeTime(value, nowMs = Date.now()) {
   return `${diffDay} day${diffDay === 1 ? '' : 's'} ago`;
 }
 
+const ATTACHMENT_MARKER_RE = /\n*\[Attachment:\s*([^\]]+)\]\(([^)\s]+)\)\s*$/;
+
+/**
+ * Extract an optional trailing `[Attachment: name](url)` marker from an assignment description.
+ */
+export function parseAssignmentAttachment(raw) {
+  const str = String(raw || '');
+  const match = str.match(ATTACHMENT_MARKER_RE);
+  if (!match) return { text: str, attachmentName: '', attachmentUrl: '' };
+  return {
+    text: str.slice(0, match.index).trimEnd(),
+    attachmentName: match[1].trim(),
+    attachmentUrl: match[2].trim(),
+  };
+}
+
+/**
+ * Append `[Attachment: name](url)` to an assignment description when an attachment URL is present.
+ */
+export function buildAssignmentDescription(text, attachmentName, attachmentUrl) {
+  const cleanText = String(text || '').trim();
+  if (!attachmentUrl) return cleanText;
+  const label = String(attachmentName || 'Attachment.pdf').trim();
+  const marker = `[Attachment: ${label}](${attachmentUrl})`;
+  return cleanText ? `${cleanText}\n\n${marker}` : marker;
+}
+
 

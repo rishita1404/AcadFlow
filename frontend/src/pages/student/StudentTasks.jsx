@@ -141,7 +141,10 @@ export default function StudentTasks() {
           <Button
             variant={task.submitted || isNotice ? 'secondary' : 'primary'}
             size="sm"
-            onClick={() => isNotice ? navigate('/student/notices') : navigate(`/student/assignments/${task.id}`)}
+            onClick={(e) => {
+              e.stopPropagation();
+              isNotice ? navigate('/student/notices') : navigate(`/student/assignments/${task.id}`);
+            }}
           >
             {isNotice ? 'View Notice' : task.submitted ? 'View' : 'Submit →'}
           </Button>
@@ -308,6 +311,7 @@ export default function StudentTasks() {
         searchPlaceholder="Search tasks or courses..."
         searchValue={searchQuery}
         onSearchChange={(val) => setParam('q', val)}
+        onRowClick={(task) => (task.type === 'notice' ? navigate('/student/notices') : navigate(`/student/assignments/${task.id}`))}
         emptyTitle="No tasks here"
         emptyMessage="You're all clear in this category."
       />
