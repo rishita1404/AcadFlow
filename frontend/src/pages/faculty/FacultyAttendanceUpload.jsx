@@ -5,7 +5,7 @@ import { courseApi, facultyApi, attendanceApi } from '../../api/endpoints.js';
 import { invalidateAttendanceQueries, getLocalDateStr } from '../../utils/format.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { openOrDownloadBlob } from '../../utils/nativeFiles.js';
-import { ArrowLeftRight, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, RotateCcw, X } from 'lucide-react';
 
 export default function FacultyAttendanceUpload() {
   const { id: courseIdParam } = useParams();
@@ -219,6 +219,14 @@ export default function FacultyAttendanceUpload() {
     } catch {
       alert('Failed to download CSV template.');
     }
+  }
+
+  function handleClearFile() {
+    handleFileSelected(null);
+    const deskInput = document.getElementById('faculty-file-input');
+    if (deskInput) deskInput.value = '';
+    const mobInput = document.getElementById('mobile-faculty-file-input');
+    if (mobInput) mobInput.value = '';
   }
 
   // File Selection and Automatic Preview Validation (Phase 5)
@@ -575,6 +583,7 @@ export default function FacultyAttendanceUpload() {
           <div style={{ paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink-900)' }}>Upload Attendance CSV / Excel</div>
             <input
+              id="mobile-faculty-file-input"
               type="file"
               accept=".csv,.xlsx,.xls"
               onChange={(e) => handleFileSelected(e.target.files?.[0] || null)}
@@ -582,14 +591,25 @@ export default function FacultyAttendanceUpload() {
               style={{ fontSize: 14 }}
             />
             {file && (
-              <button
-                type="button"
-                disabled={isUploadingFile}
-                onClick={() => handleConfirmUpload && handleConfirmUpload()}
-                className="mob-primary-btn"
-              >
-                {isUploadingFile ? 'Uploading…' : `Upload ${file.name}`}
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={isUploadingFile}
+                  onClick={() => handleConfirmUpload && handleConfirmUpload()}
+                  className="mob-primary-btn"
+                >
+                  {isUploadingFile ? 'Uploading…' : `Upload ${file.name}`}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearFile}
+                  aria-label="Remove uploaded file"
+                  className="mob-btn-secondary"
+                  style={{ color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                >
+                  <X size={16} /> Remove file
+                </button>
+              </>
             )}
           </div>
         )}
@@ -1322,6 +1342,30 @@ export default function FacultyAttendanceUpload() {
                     <div style={{ fontSize: 12, color: 'var(--ok-fg)', marginTop: 2 }}>
                       {(file.size / 1024).toFixed(1)} KB &bull; {isPreviewing ? 'Validating & checking warnings...' : 'Ready to save'}
                     </div>
+                    <button
+                      type="button"
+                      aria-label="Remove uploaded file"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleClearFile();
+                      }}
+                      style={{
+                        marginTop: 10,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '5px 12px',
+                        borderRadius: 'var(--radius-pill)',
+                        border: '1px solid var(--crit-fg)',
+                        background: 'var(--surface)',
+                        color: 'var(--crit-fg)',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <X size={14} /> Remove file
+                    </button>
                   </div>
                 ) : (
                   <div>
