@@ -9,7 +9,7 @@ const URGENCY_STYLE = {
   overdue:   { bg: 'var(--crit-bg)', border: 'var(--border)', text: 'var(--crit-fg)', badge: 'OVERDUE'  },
   soon:      { bg: 'var(--watch-bg)', border: 'var(--border)', text: 'var(--watch-fg)', badge: 'Due Soon'  },
   normal:    { bg: 'var(--surface)', border: 'var(--border)', text: 'var(--ink-900)', badge: 'Pending'  },
-  submitted: { bg: 'var(--ok-bg)', border: 'var(--border)', text: 'var(--ok-fg)', badge: 'Submitted' },
+  submitted: { bg: 'var(--ok-bg)', border: 'var(--border)', text: 'var(--on-dark)', badge: 'Submitted' },
 };
 
 function DeadlineCard({ item }) {

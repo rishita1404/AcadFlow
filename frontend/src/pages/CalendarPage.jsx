@@ -11,7 +11,7 @@ const MONTH_NAMES = [
 ];
 
 const STATUS_STYLE = {
-  present: { bg: 'var(--ok-bg)', color: 'var(--ok-fg)', icon: CheckCircle2 },
+  present: { bg: 'var(--ok-bg)', color: 'var(--on-dark)', icon: CheckCircle2 },
   absent:  { bg: 'var(--crit-bg)', color: 'var(--crit-fg)', icon: XCircle },
   late:    { bg: 'var(--watch-bg)', color: 'var(--watch-fg)', icon: Clock },
   partial: { bg: 'var(--risk-bg)', color: 'var(--risk-fg)', icon: Clock },

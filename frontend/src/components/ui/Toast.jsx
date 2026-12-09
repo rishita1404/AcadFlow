@@ -38,7 +38,7 @@ const TYPE_CONFIG = {
   success: {
     icon: CheckCircle2,
     bg: 'var(--ok-bg)',
-    fg: 'var(--ok-fg)',
+    fg: 'var(--on-dark)',
     border: 'rgba(119,141,122,0.4)',
   },
   error: {

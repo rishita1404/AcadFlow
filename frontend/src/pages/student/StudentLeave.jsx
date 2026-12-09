@@ -522,20 +522,53 @@ export default function StudentLeave() {
             {leaveType === 'medical' ? (
               <div style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 6 }}>Medical Document (required)</div>
-                <label className="mob-btn-secondary" style={{ width: '100%', boxSizing: 'border-box' }}>
-                  <Paperclip size={16} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {medicalFile ? medicalFile.name : 'Attach prescription or certificate'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) setMedicalFile(e.target.files[0]);
-                    }}
-                  />
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <label className="mob-btn-secondary" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }}>
+                    <Paperclip size={16} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {medicalFile ? medicalFile.name : 'Attach prescription or certificate'}
+                    </span>
+                    <input
+                      id={`${uid}-mobile-file`}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        if (e.target.files?.[0]) setMedicalFile(e.target.files[0]);
+                      }}
+                    />
+                  </label>
+                  {medicalFile && (
+                    <button
+                      type="button"
+                      aria-label="Remove file"
+                      onClick={() => {
+                        setMedicalFile(null);
+                        const el = document.getElementById(`${uid}-mobile-file`);
+                        if (el) el.value = '';
+                      }}
+                      style={{
+                        minHeight: 44,
+                        minWidth: 44,
+                        padding: '0 12px',
+                        borderRadius: 'var(--radius-input)',
+                        border: '1px solid var(--crit-fg)',
+                        background: 'var(--crit-bg)',
+                        color: 'var(--crit-fg)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 4,
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <XIcon size={16} /> Remove
+                    </button>
+                  )}
+                </div>
                 {submitted && fieldErrors.medicalFile && <div style={{ fontSize: 13, color: 'var(--crit-fg)', marginTop: 4 }}>{fieldErrors.medicalFile}</div>}
               </div>
             ) : (
@@ -626,7 +659,7 @@ export default function StudentLeave() {
                 display: 'flex', gap: 10, alignItems: 'flex-start',
                 background: 'var(--ok-bg)', borderRadius: 'var(--radius-input)',
                 padding: 'var(--space-3) var(--space-4)', marginBottom: 'var(--space-5)',
-                fontSize: 13, color: 'var(--ok-fg)',
+                fontSize: 13, color: 'var(--on-dark)',
               }}>
                 <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 1 }} />
                 {formSuccess}

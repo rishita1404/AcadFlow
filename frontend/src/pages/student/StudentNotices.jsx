@@ -300,7 +300,7 @@ export default function StudentNotices() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                 {notice.done && (
-                  <span style={{ color: 'var(--ok-fg)', background: 'var(--ok-bg)', fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontSize: 11 }}>
+                  <span style={{ color: 'var(--on-dark)', background: 'var(--ok-bg)', fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontSize: 11 }}>
                     Done
                   </span>
                 )}

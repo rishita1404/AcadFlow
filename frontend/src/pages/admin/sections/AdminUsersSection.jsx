@@ -265,7 +265,7 @@ export default function AdminUsersSection({ departments = [] }) {
 
       {/* One-time temp password banner */}
       {tempPwCreated && (
-        <div role="status" style={{ padding: 12, marginBottom: 14, background: 'var(--ok-bg)', border: '1px solid var(--ok-fg)', borderRadius: 'var(--radius-input)', fontSize: 13 }}>
+        <div role="status" style={{ padding: 12, marginBottom: 14, background: 'var(--ok-bg)', color: 'var(--on-dark)', border: '1px solid var(--ok-bg)', borderRadius: 'var(--radius-input)', fontSize: 13 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <KeyRound size={14} />

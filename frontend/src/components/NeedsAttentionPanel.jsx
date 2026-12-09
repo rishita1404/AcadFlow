@@ -155,7 +155,7 @@ export default function NeedsAttentionPanel({ courseId = null }) {
                 fontSize: 11,
                 fontWeight: 700,
                 background: attentionList.length > 0 ? 'var(--watch-bg)' : 'var(--ok-bg)',
-                color: attentionList.length > 0 ? 'var(--watch-fg)' : 'var(--ok-fg)',
+                color: attentionList.length > 0 ? 'var(--watch-fg)' : 'var(--on-dark)',
               }}
             >
               {`${attentionList.length} student${attentionList.length === 1 ? '' : 's'}`}

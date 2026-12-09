@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Sparkles, History, UploadCloud, CheckCircle2, AlertTriangle, Download, ArrowRight } from 'lucide-react';
+import { Shield, Sparkles, History, UploadCloud, CheckCircle2, AlertTriangle, Download, ArrowRight, X } from 'lucide-react';
 import BufferCard from '../components/BufferCard.jsx';
 import { attendanceApi, dashboardApi, courseApi } from '../api/endpoints.js';
 import { useAuth } from '../app/AuthContext.jsx';
@@ -136,7 +136,7 @@ export default function AttendancePage() {
                 const isShortfall = course.buffer != null && course.buffer < 0;
                 const isZero = course.buffer === 0;
                 const bufferBg = isShortfall ? 'var(--crit-bg)' : isZero ? 'var(--watch-bg)' : 'var(--ok-bg)';
-                const bufferColor = isShortfall ? 'var(--crit-fg)' : isZero ? 'var(--watch-fg)' : 'var(--ok-fg)';
+                const bufferColor = isShortfall ? 'var(--crit-fg)' : isZero ? 'var(--watch-fg)' : 'var(--on-dark)';
 
                 return (
                   <div
@@ -277,11 +277,11 @@ export default function AttendancePage() {
               border: '1px solid var(--border)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                <div style={{ color: simulationResult.is_recoverable ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                <div style={{ color: simulationResult.is_recoverable ? 'var(--on-dark)' : 'var(--crit-fg)' }}>
                   {simulationResult.is_recoverable ? <CheckCircle2 size={24} /> : <AlertTriangle size={24} />}
                 </div>
                 <div>
-                  <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, fontWeight: 600, color: simulationResult.is_recoverable ? 'var(--ok-fg)' : 'var(--crit-fg)', margin: 0 }}>
+                  <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 16, fontWeight: 600, color: simulationResult.is_recoverable ? 'var(--on-dark)' : 'var(--crit-fg)', margin: 0 }}>
                     {simulationResult.is_recoverable ? 'Eligibility Remains Reachable' : 'Not Recoverable by Attendance Alone'}
                   </h3>
                   <div style={{ fontSize: 12, color: 'var(--ink-900)', marginTop: 2 }}>
@@ -376,7 +376,7 @@ export default function AttendancePage() {
                               textTransform: 'uppercase',
                               letterSpacing: '0.04em',
                               background: rec.status === 'present' ? 'var(--ok-bg)' : rec.status === 'late' ? 'var(--watch-bg)' : 'var(--crit-bg)',
-                              color: rec.status === 'present' ? 'var(--ok-fg)' : rec.status === 'late' ? 'var(--watch-fg)' : 'var(--crit-fg)',
+                              color: rec.status === 'present' ? 'var(--on-dark)' : rec.status === 'late' ? 'var(--watch-fg)' : 'var(--crit-fg)',
                             }}>
                               {rec.status === 'present' ? 'Present' : rec.status === 'late' ? 'Late' : 'Absent'}
                             </span>
@@ -447,13 +447,43 @@ export default function AttendancePage() {
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink-900)', marginBottom: 6 }}>
                 Spreadsheet File (.csv, .xlsx)
               </label>
-              <input
-                type="file"
-                accept=".csv, .xlsx, .xls"
-                onChange={(e) => setUploadFile(e.target.files[0])}
-                style={{ ...inputStyle, padding: '10px' }}
-                required
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input
+                  id="legacy-attendance-file-input"
+                  type="file"
+                  accept=".csv, .xlsx, .xls"
+                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                  style={{ ...inputStyle, padding: '10px', flex: 1 }}
+                  required
+                />
+                {uploadFile && (
+                  <button
+                    type="button"
+                    aria-label="Remove file"
+                    onClick={() => {
+                      setUploadFile(null);
+                      const el = document.getElementById('legacy-attendance-file-input');
+                      if (el) el.value = '';
+                    }}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 'var(--radius-pill)',
+                      border: '1px solid var(--crit-fg)',
+                      background: 'var(--crit-bg)',
+                      color: 'var(--crit-fg)',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      flexShrink: 0,
+                    }}
+                  >
+                    <X size={14} /> Remove
+                  </button>
+                )}
+              </div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
                 Required headers: <code>roll_no, date, status</code> (Accepted statuses: present / absent / late or P / A / L)
               </div>

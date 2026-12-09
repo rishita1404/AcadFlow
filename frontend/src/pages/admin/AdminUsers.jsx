@@ -761,7 +761,7 @@ export default function AdminUsers() {
                           <span
                             style={{
                               background: 'var(--ok-bg)',
-                              color: 'var(--ok-fg)',
+                              color: 'var(--on-dark)',
                               padding: '2px 8px',
                               borderRadius: 'var(--radius-pill)',
                               fontWeight: 700,
@@ -952,7 +952,7 @@ export default function AdminUsers() {
                         onClick={() => enrolMutation.mutate({ courseId: activeCourseId, studentId: s.student_id })}
                         style={{
                           background: 'var(--ok-bg)',
-                          color: 'var(--ok-fg)',
+                          color: 'var(--on-dark)',
                           border: 'none',
                           padding: '6px 14px',
                           borderRadius: 'var(--radius-pill)',

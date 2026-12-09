@@ -5,7 +5,7 @@ import { assignmentApi, submissionApi } from '../../api/endpoints.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { formatSubmittedAt, formatRelativeTime, formatShortDate } from '../../utils/format.js';
-import { Upload, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { Upload, CheckCircle2, AlertCircle, Clock, X } from 'lucide-react';
 
 export default function StudentAssignmentDetail() {
   const isMobile = useIsMobile();
@@ -137,24 +137,56 @@ export default function StudentAssignmentDetail() {
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 700, color: 'var(--ink-900)', margin: '0 0 12px' }}>
               Upload & Submit
             </h2>
-            <label
-              htmlFor="mobile-assignment-file"
-              className="mob-btn-secondary"
-              style={{ width: '100%', justifyContent: 'center', marginBottom: 12, boxSizing: 'border-box' }}
-            >
-              <Upload size={16} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {selectedFile ? selectedFile.name : 'Choose PDF, ZIP, or TAR.GZ'}
-              </span>
-              <input
-                id="mobile-assignment-file"
-                type="file"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  if (e.target.files?.[0]) setSelectedFile(e.target.files[0]);
-                }}
-              />
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+              <label
+                htmlFor="mobile-assignment-file"
+                className="mob-btn-secondary"
+                style={{ flex: 1, minWidth: 0, justifyContent: 'center', boxSizing: 'border-box' }}
+              >
+                <Upload size={16} style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {selectedFile ? selectedFile.name : 'Choose PDF, ZIP, or TAR.GZ'}
+                </span>
+                <input
+                  id="mobile-assignment-file"
+                  type="file"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) setSelectedFile(e.target.files[0]);
+                  }}
+                />
+              </label>
+              {selectedFile && (
+                <button
+                  type="button"
+                  aria-label="Remove file"
+                  onClick={() => {
+                    setSelectedFile(null);
+                    const el = document.getElementById('mobile-assignment-file');
+                    if (el) el.value = '';
+                  }}
+                  style={{
+                    minHeight: 44,
+                    minWidth: 44,
+                    padding: '0 12px',
+                    borderRadius: 'var(--radius-input)',
+                    border: '1px solid var(--crit-fg)',
+                    background: 'var(--crit-bg)',
+                    color: 'var(--crit-fg)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <X size={16} /> Remove
+                </button>
+              )}
+            </div>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -342,6 +374,35 @@ export default function StudentAssignmentDetail() {
                 if (e.target.files?.[0]) setSelectedFile(e.target.files[0]);
               }}
             />
+            {selectedFile && (
+              <div style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  aria-label="Remove file"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedFile(null);
+                    const el = document.getElementById('assignment-file-input');
+                    if (el) el.value = '';
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: '1px solid var(--crit-fg)',
+                    background: 'var(--crit-bg)',
+                    color: 'var(--crit-fg)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={14} /> Remove file
+                </button>
+              </div>
+            )}
           </div>
 
           <div style={{ marginBottom: 16 }}>

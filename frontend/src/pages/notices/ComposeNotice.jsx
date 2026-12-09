@@ -839,7 +839,7 @@ export default function ComposeNotice() {
                 style={{
                   width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: isActive ? 'var(--accent)' : isDone ? 'var(--ok-bg)' : 'var(--bg)',
-                  color: isActive ? 'var(--on-dark)' : isDone ? 'var(--ok-fg)' : 'var(--text-muted)',
+                  color: isActive ? 'var(--on-dark)' : isDone ? 'var(--on-dark)' : 'var(--text-muted)',
                   border: isDone ? '1px solid var(--border)' : 'none',
                   fontSize: 12, fontWeight: 700,
                 }}

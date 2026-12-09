@@ -5,7 +5,7 @@ import { dashboardApi } from '../api/endpoints.js';
 import { formatPct } from '../utils/format.js';
 
 const BAND_COLOR = {
-  'Safe':     { bg: 'var(--ok-bg)', text: 'var(--ok-fg)', border: 'var(--border)' },
+  'Safe':     { bg: 'var(--ok-bg)', text: 'var(--on-dark)', border: 'var(--border)' },
   'Watch':    { bg: 'var(--watch-bg)', text: 'var(--watch-fg)', border: 'var(--border)' },
   'At risk':  { bg: 'var(--risk-bg)', text: 'var(--risk-fg)', border: 'var(--border)' },
   'Critical': { bg: 'var(--crit-bg)', text: 'var(--crit-fg)', border: 'var(--border)' },

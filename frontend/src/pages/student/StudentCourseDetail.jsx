@@ -405,7 +405,7 @@ export default function StudentCourseDetail() {
                         <span style={{
                           padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontSize: 11, fontWeight: 700,
                           background: (row.status === 'present' || row.status === 'attended' || row.leave_type) ? 'var(--ok-bg)' : 'var(--crit-bg)',
-                          color: (row.status === 'present' || row.status === 'attended' || row.leave_type) ? 'var(--ok-fg)' : 'var(--crit-fg)',
+                          color: (row.status === 'present' || row.status === 'attended' || row.leave_type) ? 'var(--on-dark)' : 'var(--crit-fg)',
                         }}>
                           {(row.status === 'present' || row.status === 'attended')
                             ? 'Present'

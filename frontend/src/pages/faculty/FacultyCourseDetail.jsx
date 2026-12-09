@@ -282,7 +282,7 @@ export default function FacultyCourseDetail() {
               <button
                 onClick={() => setShowAddSession(true)}
                 style={{
-                  padding: '8px 18px', background: 'var(--sage)', color: 'var(--ok-fg)',
+                  padding: '8px 18px', background: 'var(--sage)', color: 'var(--on-dark)',
                   border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                 }}
               >
@@ -335,7 +335,7 @@ export default function FacultyCourseDetail() {
               <button
                 onClick={() => setShowAddSession(true)}
                 style={{
-                  padding: '8px 18px', background: 'var(--sage)', color: 'var(--ok-fg)',
+                  padding: '8px 18px', background: 'var(--sage)', color: 'var(--on-dark)',
                   border: 'none', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                 }}
               >
@@ -443,7 +443,7 @@ export default function FacultyCourseDetail() {
               <button
                 onClick={() => addSessionMutation.mutate()}
                 disabled={addSessionMutation.isPending}
-                style={{ padding: '8px 18px', background: 'var(--sage)', color: 'var(--ok-fg)', border: 'none', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 700 }}
+                style={{ padding: '8px 18px', background: 'var(--sage)', color: 'var(--on-dark)', border: 'none', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 700 }}
               >
                 {addSessionMutation.isPending ? 'Saving...' : 'Confirm & Mark Session'}
               </button>

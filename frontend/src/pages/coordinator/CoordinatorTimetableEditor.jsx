@@ -532,8 +532,8 @@ export default function CoordinatorTimetableEditor() {
         <div style={{
           padding: '12px 20px', borderRadius: 8, marginBottom: 16, fontSize: 13, fontWeight: 600,
           background: notification.type === 'success' ? 'var(--ok-bg)' : 'var(--risk-bg)',
-          color: notification.type === 'success' ? 'var(--ok-fg)' : 'var(--risk-fg)',
-          border: `1px solid ${notification.type === 'success' ? 'var(--ok-fg)' : 'var(--risk-fg)'}`,
+          color: notification.type === 'success' ? 'var(--on-dark)' : 'var(--risk-fg)',
+          border: `1px solid ${notification.type === 'success' ? 'var(--ok-bg)' : 'var(--risk-fg)'}`,
         }}>
           {notification.message}
         </div>

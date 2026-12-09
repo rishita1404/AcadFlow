@@ -293,7 +293,7 @@ export default function CoordinatorTimetable() {
               {publishedVersion ? (
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', gap: 4,
-                  background: 'var(--ok-bg)', color: 'var(--ok-fg)',
+                  background: 'var(--ok-bg)', color: 'var(--on-dark)',
                   padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontWeight: 600, fontSize: 12,
                 }}>
                   <CheckCircle2 size={12} /> {publishedVersion.name || `v${publishedVersion.id}`} (Effective {publishedVersion.effective_from || 'Current'})
@@ -335,7 +335,7 @@ export default function CoordinatorTimetable() {
       {/* Success Notification Banner */}
       {publishSuccessMsg && (
         <div style={{
-          background: 'var(--ok-bg)', border: '1px solid var(--ok-fg)', color: 'var(--ok-fg)',
+          background: 'var(--ok-bg)', border: '1px solid var(--ok-bg)', color: 'var(--on-dark)',
           padding: '14px 20px', borderRadius: 'var(--radius-card)', marginBottom: 20,
           fontWeight: 600, fontSize: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
@@ -953,7 +953,7 @@ export default function CoordinatorTimetable() {
                 <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
                   Everything is ready. Create draft and proceed to the interactive grid editor.
                 </p>
-                <div style={{ background: 'var(--ok-bg)', border: '1px solid var(--ok-fg)', borderRadius: 'var(--radius-sm)', padding: 14, marginBottom: 20, color: 'var(--ok-fg)' }}>
+                <div style={{ background: 'var(--ok-bg)', border: '1px solid var(--ok-bg)', borderRadius: 'var(--radius-sm)', padding: 14, marginBottom: 20, color: 'var(--on-dark)' }}>
                   <div style={{ fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
                     <CheckCircle2 size={16} /> Configuration Complete
                   </div>

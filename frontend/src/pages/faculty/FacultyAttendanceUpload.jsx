@@ -746,7 +746,7 @@ export default function FacultyAttendanceUpload() {
               style={{
                 fontSize: 12,
                 fontWeight: 700,
-                color: 'var(--ok-fg)',
+                color: 'var(--on-dark)',
                 background: 'var(--ok-bg)',
                 padding: '4px 10px',
                 borderRadius: 'var(--radius-pill)',
@@ -861,7 +861,7 @@ export default function FacultyAttendanceUpload() {
                 style={{
                   padding: '6px 14px',
                   background: 'var(--ok-bg)',
-                  color: 'var(--ok-fg)',
+                  color: 'var(--on-dark)',
                   borderRadius: 'var(--radius-pill)',
                   fontSize: 13,
                   fontWeight: 700,
@@ -965,9 +965,9 @@ export default function FacultyAttendanceUpload() {
                 margin: '16px 24px 0 24px',
                 padding: '12px 16px',
                 background: 'var(--ok-bg)',
-                border: '1px solid var(--ok-fg)',
+                border: '1px solid var(--ok-bg)',
                 borderRadius: 'var(--radius-input)',
-                color: 'var(--ok-fg)',
+                color: 'var(--on-dark)',
                 fontSize: 13,
                 fontWeight: 600,
                 display: 'flex',
@@ -1114,8 +1114,8 @@ export default function FacultyAttendanceUpload() {
                               textTransform: 'uppercase',
                               letterSpacing: 0.5,
                               background: isPresent ? 'var(--ok-bg)' : 'var(--crit-bg)',
-                              color: isPresent ? 'var(--ok-fg)' : 'var(--crit-fg)',
-                              border: `1px solid ${isPresent ? 'var(--ok-fg)' : 'var(--crit-fg)'}`,
+                              color: isPresent ? 'var(--on-dark)' : 'var(--crit-fg)',
+                              border: `1px solid ${isPresent ? 'var(--ok-bg)' : 'var(--crit-fg)'}`,
                             }}
                           >
                             {isPresent ? 'Present' : 'Absent'}
@@ -1283,7 +1283,7 @@ export default function FacultyAttendanceUpload() {
                 background: 'var(--ok-bg)',
                 fontSize: 11,
                 fontWeight: 700,
-                color: 'var(--ok-fg)',
+                color: 'var(--on-dark)',
                 marginBottom: 12,
               }}
             >
@@ -1422,7 +1422,7 @@ export default function FacultyAttendanceUpload() {
                     <span style={{ fontSize: 11, fontWeight: 600, background: 'var(--surface)', border: '1px solid var(--border)', padding: '3px 10px', borderRadius: 'var(--radius-pill)', color: 'var(--text)' }}>
                       Total rows: {previewData.total_rows}
                     </span>
-                    <span style={{ fontSize: 11, fontWeight: 600, background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '3px 10px', borderRadius: 'var(--radius-pill)' }}>
+                    <span style={{ fontSize: 11, fontWeight: 600, background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '3px 10px', borderRadius: 'var(--radius-pill)' }}>
                       ✓ Valid: {previewData.valid_rows}
                     </span>
                     {previewData.quarantined_rows > 0 && (
@@ -1436,7 +1436,7 @@ export default function FacultyAttendanceUpload() {
                       </span>
                     )}
                     {previewData.leave_approved_count > 0 && (
-                      <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '3px 10px', borderRadius: 'var(--radius-pill)' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '3px 10px', borderRadius: 'var(--radius-pill)' }}>
                         {previewData.leave_approved_count} absent student{previewData.leave_approved_count === 1 ? ' has' : 's have'} approved leave and will count as present.
                       </span>
                     )}
@@ -1446,7 +1446,7 @@ export default function FacultyAttendanceUpload() {
                       {previewData.diffs.filter(d => d.leave_type).slice(0, 8).map((d, idx) => (
                         <div key={idx} style={{ fontSize: 12, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span>{d.roll_no} ({d.date})</span>
-                          <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '1px 8px', borderRadius: 'var(--radius-pill)' }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '1px 8px', borderRadius: 'var(--radius-pill)' }}>
                             {d.leave_type}
                           </span>
                         </div>
@@ -1539,9 +1539,9 @@ export default function FacultyAttendanceUpload() {
                   style={{
                     padding: '14px 16px',
                     background: 'var(--ok-bg)',
-                    border: '1px solid var(--ok-fg)',
+                    border: '1px solid var(--ok-bg)',
                     borderRadius: 'var(--radius-input)',
-                    color: 'var(--ok-fg)',
+                    color: 'var(--on-dark)',
                     fontSize: 13,
                     fontWeight: 600,
                     marginBottom: 16,

@@ -417,7 +417,7 @@ export default function FacultyAssignments() {
                         <span style={{ fontSize: 10, background: 'var(--bg)', color: 'var(--text-muted)', padding: '2px 6px', borderRadius: 'var(--radius-pill)', fontWeight: 700, border: '1px solid var(--border)' }}>
                           Weight: {a.weight || 10}%
                         </span>
-                        <span style={{ fontSize: 10, background: 'var(--ok-bg)', color: 'var(--ok-fg)', padding: '2px 6px', borderRadius: 'var(--radius-pill)', fontWeight: 700 }}>
+                        <span style={{ fontSize: 10, background: 'var(--ok-bg)', color: 'var(--on-dark)', padding: '2px 6px', borderRadius: 'var(--radius-pill)', fontWeight: 700 }}>
                           +{a.grace_hours || 48}h Grace
                         </span>
                       </div>
@@ -498,7 +498,7 @@ export default function FacultyAssignments() {
                       ) : (
                         filteredSubmissions.map(sub => {
                           const isExcused = sub.status === 'excused';
-                          const statusColor = sub.status === 'on_time' ? 'var(--ok-fg)' : sub.status === 'late' ? 'var(--watch-fg)' : isExcused ? 'var(--accent)' : 'var(--crit-fg)';
+                          const statusColor = sub.status === 'on_time' ? 'var(--on-dark)' : sub.status === 'late' ? 'var(--watch-fg)' : isExcused ? 'var(--accent)' : 'var(--crit-fg)';
                           const statusBg = sub.status === 'on_time' ? 'var(--ok-bg)' : sub.status === 'late' ? 'var(--watch-bg)' : isExcused ? 'var(--bg)' : 'var(--crit-bg)';
 
                           return (

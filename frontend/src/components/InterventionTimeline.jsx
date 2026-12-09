@@ -12,7 +12,7 @@ const KIND_META = {
 
 const OUTCOME_OPTIONS = [
   { value: 'open', label: 'Open / In Progress', icon: '⏳', bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
-  { value: 'recovered', label: 'Recovered (Eligible)', icon: '✅', bg: 'var(--ok-bg)', fg: 'var(--ok-fg)' },
+  { value: 'recovered', label: 'Recovered (Eligible)', icon: '✅', bg: 'var(--ok-bg)', fg: 'var(--on-dark)' },
   { value: 'not_recovered', label: 'Not Recovered', icon: '⚠️', bg: 'var(--risk-bg)', fg: 'var(--risk-fg)' },
   { value: 'escalated', label: 'Escalated to Dean', icon: '📢', bg: 'var(--crit-bg)', fg: 'var(--crit-fg)' },
 ];
@@ -284,7 +284,7 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
                         {scoreChange < 0 ? (
                           <span
                             style={{
-                              color: 'var(--ok-fg)',
+                              color: 'var(--on-dark)',
                               background: 'var(--ok-bg)',
                               padding: '2px 8px',
                               borderRadius: 'var(--radius-pill)',

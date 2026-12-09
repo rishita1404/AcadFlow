@@ -255,7 +255,7 @@ export default function CoordinatorTeachers() {
                   ))}
                 </div>
 
-                <div style={{ background: 'var(--ok-bg)', border: '1px solid var(--sand)', borderRadius: 'var(--radius-input)', padding: 12, fontSize: 12, color: 'var(--ok-fg)' }}>
+                <div style={{ background: 'var(--ok-bg)', border: '1px solid var(--sand)', borderRadius: 'var(--radius-input)', padding: 12, fontSize: 12, color: 'var(--on-dark)' }}>
                   ✓ Faculty credentials and personal profile protected under role-based confidentiality policy.
                 </div>
               </div>

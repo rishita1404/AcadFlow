@@ -651,8 +651,8 @@ export default function StudentCalendar() {
         <div
           style={{
             background: 'var(--ok-bg)',
-            color: 'var(--ok-fg)',
-            border: '1px solid var(--ok-fg)',
+            color: 'var(--on-dark)',
+            border: '1px solid var(--ok-bg)',
             borderRadius: 'var(--radius-input)',
             padding: '10px 16px',
             marginBottom: 16,
@@ -1089,9 +1089,9 @@ export default function StudentCalendar() {
                     badgeColor = 'var(--watch-fg)';
                   } else if (pressureScore > 0) {
                     bg = 'var(--ok-bg)';
-                    borderColor = 'var(--ok-fg)';
+                    borderColor = 'var(--ok-bg)';
                     badgeText = `Low (${pressureScore.toFixed(0)})`;
-                    badgeColor = 'var(--ok-fg)';
+                    badgeColor = 'var(--on-dark)';
                   } else if (dayData?.is_weekend) {
                     bg = 'var(--bg)';
                     borderColor = 'var(--border)';
@@ -1107,9 +1107,9 @@ export default function StudentCalendar() {
                   // Attendance View
                   if (attendedCount === heldCount) {
                     bg = 'var(--ok-bg)';
-                    borderColor = 'var(--ok-fg)';
+                    borderColor = 'var(--ok-bg)';
                     badgeText = `${ratioString} Present`;
-                    badgeColor = 'var(--ok-fg)';
+                    badgeColor = 'var(--on-dark)';
                   } else if (attendedCount === 0) {
                     bg = 'var(--crit-bg)';
                     borderColor = 'var(--crit-fg)';
@@ -1253,7 +1253,7 @@ export default function StudentCalendar() {
                               padding: '1px 6px',
                               borderRadius: 'var(--radius-pill)',
                               background: lv.badge === 'DL' ? 'var(--ok-bg)' : 'var(--watch-bg)',
-                              color: lv.badge === 'DL' ? 'var(--ok-fg)' : 'var(--watch-fg)',
+                              color: lv.badge === 'DL' ? 'var(--on-dark)' : 'var(--watch-fg)',
                               border: '1px solid var(--border)',
                             }}
                           >
@@ -1716,11 +1716,11 @@ export default function StudentCalendar() {
                       padding: '12px 14px',
                       background: 'var(--ok-bg)',
                       borderRadius: 'var(--radius-input)',
-                      border: '1px solid var(--ok-fg)',
+                      border: '1px solid var(--ok-bg)',
                       marginBottom: 14,
                     }}
                   >
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ok-fg)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-dark)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
                       Approved Leave
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -2109,8 +2109,8 @@ export default function StudentCalendar() {
                                     padding: '2px 8px',
                                     borderRadius: 'var(--radius-pill)',
                                     background: 'var(--ok-bg)',
-                                    color: 'var(--ok-fg)',
-                                    border: '1px solid var(--ok-fg)',
+                                    color: 'var(--on-dark)',
+                                    border: '1px solid var(--ok-bg)',
                                   }}
                                 >
                                   {c.leave_type} approved

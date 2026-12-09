@@ -639,7 +639,7 @@ export default function DeanTrends() {
                             <span
                               style={{
                                 background: isHighShare ? 'var(--crit-bg)' : 'var(--ok-bg)',
-                                color: isHighShare ? 'var(--crit-fg)' : 'var(--ok-fg)',
+                                color: isHighShare ? 'var(--crit-fg)' : 'var(--on-dark)',
                                 padding: '3px 10px',
                                 borderRadius: 'var(--radius-pill)',
                                 fontWeight: 700,

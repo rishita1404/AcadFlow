@@ -477,7 +477,7 @@ export default function StaffNotices() {
         {/* Nudge Alert Message */}
         {nudgeMessage && (
           <div style={{
-            background: 'var(--ok-bg)', border: '1px solid var(--border)', color: 'var(--ok-fg)',
+            background: 'var(--ok-bg)', border: '1px solid var(--border)', color: 'var(--on-dark)',
             padding: '10px 16px', borderRadius: 'var(--radius-input)', marginBottom: 18, fontSize: 13, fontWeight: 600,
             display: 'flex', alignItems: 'center', gap: 8,
           }}>
@@ -1025,7 +1025,7 @@ export default function StaffNotices() {
                           {isDone ? (
                             <span style={{
                               display: 'inline-flex', alignItems: 'center', gap: 4,
-                              color: 'var(--ok-fg)', background: 'var(--ok-bg)',
+                              color: 'var(--on-dark)', background: 'var(--ok-bg)',
                               padding: '2px 8px', borderRadius: 'var(--radius-pill)', fontWeight: 600, fontSize: 11,
                             }}>
                               <CheckCircle2 size={12} /> Done

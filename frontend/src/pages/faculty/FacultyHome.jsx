@@ -1214,13 +1214,13 @@ export default function FacultyHome({ defaultTab }) {
             </div>
 
             <div style={{ ...C.card, padding: 'var(--space-4)', textAlign: 'center', background: 'var(--ok-bg)' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ok-fg)', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-dark)', textTransform: 'uppercase' }}>
                 Safe (≥75%)
               </div>
-              <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--ok-fg)', margin: '4px 0 2px', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--on-dark)', margin: '4px 0 2px', fontVariantNumeric: 'tabular-nums' }}>
                 {stats.safe}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--ok-fg)', opacity: 0.85 }}>Regular attendance</div>
+              <div style={{ fontSize: 11, color: 'var(--on-dark)', opacity: 0.9 }}>Regular attendance</div>
             </div>
 
             <div style={{ ...C.card, padding: 'var(--space-4)', textAlign: 'center', background: 'var(--watch-bg)' }}>
