@@ -30,6 +30,7 @@ from app.core.authorization import (
 from app.core.deps import get_db
 from app.core.errors import NotFoundError
 from app.core.permissions import Role
+from app.core.storage import load_uploaded_file, save_uploaded_file
 from app.models import (
     CourseStaffModel,
     DeanAssignmentModel,
@@ -225,9 +226,9 @@ async def _create_leave_request(
     db.refresh(leave_req)
 
     if medical_bytes and medical_filename:
-        LEAVE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         safe_name = Path(medical_filename).name.replace(" ", "_")[:80] or "medical_doc.pdf"
-        (LEAVE_UPLOAD_DIR / f"leave_{leave_req.id}_{safe_name}").write_bytes(medical_bytes)
+        stored_name = f"leave_{leave_req.id}_{safe_name}"
+        save_uploaded_file(f"leave/{stored_name}", medical_bytes, LEAVE_UPLOAD_DIR / stored_name)
 
     # Notify approver (assigned mentor, or fallback dean of student's department)
     student_user = db.get(UserModel, user_id)
@@ -340,6 +341,18 @@ async def get_leave_document(
         return FileResponse(path=doc_path, filename=display_name)
 
     doc_name = _extract_doc_name_from_reason(leave_req.reason)
+    if doc_name:
+        safe_doc = Path(doc_name).name.replace(" ", "_")[:80] or "medical_doc.pdf"
+        stored_name = f"leave_{leave_req.id}_{safe_doc}"
+        remote_bytes = load_uploaded_file(f"leave/{stored_name}", LEAVE_UPLOAD_DIR / stored_name)
+        if remote_bytes is not None:
+            ext = Path(safe_doc).suffix.lower()
+            media = "application/pdf" if ext == ".pdf" else "image/png" if ext == ".png" else "image/jpeg" if ext in (".jpg", ".jpeg") else "application/octet-stream"
+            return Response(
+                content=remote_bytes,
+                media_type=media,
+                headers={"Content-Disposition": f'inline; filename="{safe_doc}"'},
+            )
     if leave_req.type == "medical" and doc_name:
         student_user = db.get(UserModel, leave_req.student_id)
         student_rec = db.get(StudentModel, leave_req.student_id)

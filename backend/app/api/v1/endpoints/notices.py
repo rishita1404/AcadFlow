@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
@@ -21,6 +21,7 @@ from app.api.deps import get_current_user_optional
 from app.core.authorization import Role
 from app.core.deps import get_db
 from app.core.errors import NotFoundError
+from app.core.storage import load_uploaded_file, save_uploaded_file
 from app.models import (
     AssignmentModel,
     CourseModel,
@@ -558,10 +559,9 @@ async def upload_notice_pdf(
     if len(data) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="PDF file must be 5 MB or smaller.")
 
-    NOTICE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     safe_base = "".join(ch for ch in Path(filename).stem if ch.isalnum() or ch in ("-", "_"))[:40] or "notice"
     stored_name = f"{uuid.uuid4().hex[:10]}_{safe_base}.pdf"
-    (NOTICE_UPLOAD_DIR / stored_name).write_bytes(data)
+    save_uploaded_file(f"notices/{stored_name}", data, NOTICE_UPLOAD_DIR / stored_name, "application/pdf")
     return {"url": f"/api/v1/notices/files/{stored_name}", "filename": filename}
 
 
@@ -569,9 +569,14 @@ async def upload_notice_pdf(
 def get_notice_pdf(filename: str):
     safe_name = Path(filename).name
     target = NOTICE_UPLOAD_DIR / safe_name
-    if not target.is_file():
+    data = load_uploaded_file(f"notices/{safe_name}", target)
+    if data is None:
         raise HTTPException(status_code=404, detail="Attachment not found.")
-    return FileResponse(path=target, media_type="application/pdf", filename=safe_name)
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    )
 
 
 @router.post("", status_code=201, summary="Publish new notice with targeted audience")
