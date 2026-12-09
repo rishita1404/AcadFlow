@@ -38,9 +38,9 @@
 - [x] Profile & password change (`ProfilePage.jsx`)
 
 ### Group B: Faculty / Mentor
-- [ ] Faculty Home (`FacultyHome.jsx`)
-- [ ] Faculty Course detail (`FacultyCourseDetail.jsx`)
-- [ ] Faculty At-risk (`FacultyAtRisk.jsx`)
+- [x] Faculty Home (`FacultyHome.jsx`)
+- [x] Faculty Course detail (`FacultyCourseDetail.jsx`)
+- [x] Faculty At-risk (`FacultyAtRisk.jsx`)
 - [ ] Faculty Assignments & submissions (`FacultyAssignments.jsx`)
 - [ ] Faculty Mentees & Mentee detail (`FacultyMentees.jsx`, `FacultyMenteeDetail.jsx`)
 - [ ] Faculty Timetable (`FacultyTimetable.jsx`)

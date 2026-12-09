@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { dashboardApi, timetableApi, facultyApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatPct } from '../../utils/format.js';
 import Button from '../../components/ui/Button.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -30,6 +31,7 @@ const C = {
 };
 
 export default function FacultyHome({ defaultTab }) {
+  const isMobile = useIsMobile();
   const { user, permissions } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -224,11 +226,395 @@ export default function FacultyHome({ defaultTab }) {
   if (isLoading) return <Skeleton lines={8} />;
 
   if (error) {
+    if (isMobile) {
     return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">{user?.name || 'Faculty Home'}</h1>
+          <div className="mob-reg-sub">
+            {courses.length} courses · {uniqueStudentsCount} students{isMentor ? ` · ${mentees.length} mentees` : ''}
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Faculty sections" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'overview'}
+            className={`mob-seg-btn ${activeMainTab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'assigned-students'}
+            className={`mob-seg-btn ${activeMainTab === 'assigned-students' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('assigned-students')}
+          >
+            Students ({uniqueStudentsCount})
+          </button>
+        </div>
+
+        {activeMainTab === 'overview' ? (
+          <>
+            <div className="mob-action-card" style={{ display: 'grid', gap: 8 }}>
+              <button
+                type="button"
+                className="mob-btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => navigate('/faculty/attendance')}
+              >
+                <CheckCircle2 size={16} /> Mark Attendance
+              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: isMentor ? '1fr 1fr' : '1fr', gap: 8 }}>
+                {isMentor && (
+                  <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/leave-inbox')}>
+                    Leave Inbox
+                  </button>
+                )}
+                <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/notices/compose')}>
+                  <Megaphone size={15} /> Compose Notice
+                </button>
+              </div>
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Today&apos;s Classes ({todayDayName})</h2>
+              <Link to="/faculty/timetable" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
+            </div>
+            <div className="mob-reg-list">
+              {todaySessions.length === 0 ? (
+                <div className="mob-empty">No classes scheduled today.</div>
+              ) : (
+                todaySessions.map((s, idx) => (
+                  <div
+                    key={s.id || idx}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/attendance?course_id=${s.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/attendance?course_id=${s.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                        {s.course_code || s.course_short_name} · {s.course_name}
+                      </div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : s.period_label} · {s.room_name || 'Room 101'}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Mark →</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">My Courses ({courses.length})</h2>
+            </div>
+            <div className="mob-reg-list">
+              {courses.length === 0 ? (
+                <div className="mob-empty">No courses assigned yet.</div>
+              ) : (
+                courses.map((c) => (
+                  <div
+                    key={c.course_id}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/courses/${c.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/courses/${c.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {(c.enrolled_students || []).length} students
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', flexShrink: 0 }}>
+                      {c.avg_attendance_pct != null ? formatPct(c.avg_attendance_pct) : 'Open →'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
+              <NeedsAttentionPanel />
+              {isMentor && <FollowUpsPanel />}
+            </div>
+          </>
+        ) : (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+              <select
+                aria-label="Filter by course"
+                value={selectedCourseId}
+                onChange={(e) => handleCourseTabChange(e.target.value)}
+                className="mob-select"
+              >
+                <option value="all">All courses ({allAssignedStudents.length})</option>
+                {courses.map((c) => (
+                  <option key={c.course_id} value={String(c.course_id)}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, roll no, or batch..."
+                aria-label="Search assigned students"
+                className="mob-input"
+              />
+            </div>
+
+            <div className="mob-segmented">
+              {[
+                { key: 'all', label: `All (${stats.total})` },
+                { key: 'safe', label: `Safe (${stats.safe})` },
+                { key: 'watch', label: `Watch (${stats.watch})` },
+                { key: 'risk', label: `At risk (${stats.risk})` },
+              ].map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`mob-seg-btn ${statusFilter === s.key ? 'is-active' : ''}`}
+                  onClick={() => setStatusFilter(s.key)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mob-reg-list">
+              {displayedStudents.length === 0 ? (
+                <div className="mob-empty">No students match your filters.</div>
+              ) : (
+                displayedStudents.map((st, idx) => (
+                  <div key={`${st.id}-${st.course_id}-${idx}`} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{st.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {st.roll_no || `S-${st.id}`} · {st.course_code} · {st.attended ?? 0} of {st.held ?? 0} attended
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: (st.attendance_pct ?? 0) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                        {formatPct(st.attendance_pct)}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{st.band || 'Safe'}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
       <div style={{ maxWidth: 1440, margin: '0 auto', padding: 32, textAlign: 'center', background: 'var(--surface)', borderRadius: 'var(--radius-card)', border: '1px solid var(--border)' }}>
         <h2 style={{ fontFamily: 'var(--font-serif)', color: 'var(--ink-900)' }}>Unable to load teaching dashboard</h2>
         <p style={{ color: 'var(--text-muted)' }}>{error?.response?.data?.detail || error.message}</p>
         <Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">{user?.name || 'Faculty Home'}</h1>
+          <div className="mob-reg-sub">
+            {courses.length} courses · {uniqueStudentsCount} students{isMentor ? ` · ${mentees.length} mentees` : ''}
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Faculty sections" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'overview'}
+            className={`mob-seg-btn ${activeMainTab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'assigned-students'}
+            className={`mob-seg-btn ${activeMainTab === 'assigned-students' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('assigned-students')}
+          >
+            Students ({uniqueStudentsCount})
+          </button>
+        </div>
+
+        {activeMainTab === 'overview' ? (
+          <>
+            <div className="mob-action-card" style={{ display: 'grid', gap: 8 }}>
+              <button
+                type="button"
+                className="mob-btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => navigate('/faculty/attendance')}
+              >
+                <CheckCircle2 size={16} /> Mark Attendance
+              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: isMentor ? '1fr 1fr' : '1fr', gap: 8 }}>
+                {isMentor && (
+                  <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/leave-inbox')}>
+                    Leave Inbox
+                  </button>
+                )}
+                <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/notices/compose')}>
+                  <Megaphone size={15} /> Compose Notice
+                </button>
+              </div>
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Today&apos;s Classes ({todayDayName})</h2>
+              <Link to="/faculty/timetable" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
+            </div>
+            <div className="mob-reg-list">
+              {todaySessions.length === 0 ? (
+                <div className="mob-empty">No classes scheduled today.</div>
+              ) : (
+                todaySessions.map((s, idx) => (
+                  <div
+                    key={s.id || idx}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/attendance?course_id=${s.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/attendance?course_id=${s.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                        {s.course_code || s.course_short_name} · {s.course_name}
+                      </div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : s.period_label} · {s.room_name || 'Room 101'}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Mark →</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">My Courses ({courses.length})</h2>
+            </div>
+            <div className="mob-reg-list">
+              {courses.length === 0 ? (
+                <div className="mob-empty">No courses assigned yet.</div>
+              ) : (
+                courses.map((c) => (
+                  <div
+                    key={c.course_id}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/courses/${c.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/courses/${c.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {(c.enrolled_students || []).length} students
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', flexShrink: 0 }}>
+                      {c.avg_attendance_pct != null ? formatPct(c.avg_attendance_pct) : 'Open →'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
+              <NeedsAttentionPanel />
+              {isMentor && <FollowUpsPanel />}
+            </div>
+          </>
+        ) : (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+              <select
+                aria-label="Filter by course"
+                value={selectedCourseId}
+                onChange={(e) => handleCourseTabChange(e.target.value)}
+                className="mob-select"
+              >
+                <option value="all">All courses ({allAssignedStudents.length})</option>
+                {courses.map((c) => (
+                  <option key={c.course_id} value={String(c.course_id)}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, roll no, or batch..."
+                aria-label="Search assigned students"
+                className="mob-input"
+              />
+            </div>
+
+            <div className="mob-segmented">
+              {[
+                { key: 'all', label: `All (${stats.total})` },
+                { key: 'safe', label: `Safe (${stats.safe})` },
+                { key: 'watch', label: `Watch (${stats.watch})` },
+                { key: 'risk', label: `At risk (${stats.risk})` },
+              ].map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`mob-seg-btn ${statusFilter === s.key ? 'is-active' : ''}`}
+                  onClick={() => setStatusFilter(s.key)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mob-reg-list">
+              {displayedStudents.length === 0 ? (
+                <div className="mob-empty">No students match your filters.</div>
+              ) : (
+                displayedStudents.map((st, idx) => (
+                  <div key={`${st.id}-${st.course_id}-${idx}`} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{st.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {st.roll_no || `S-${st.id}`} · {st.course_code} · {st.attended ?? 0} of {st.held ?? 0} attended
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: (st.attendance_pct ?? 0) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                        {formatPct(st.attendance_pct)}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{st.band || 'Safe'}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -528,7 +914,199 @@ export default function FacultyHome({ defaultTab }) {
               {courses.map(c => {
                 const isSelected = String(selectedCourseId) === String(c.course_id);
                 const count = c.enrolled_students?.length || 0;
-                return (
+                if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">{user?.name || 'Faculty Home'}</h1>
+          <div className="mob-reg-sub">
+            {courses.length} courses · {uniqueStudentsCount} students{isMentor ? ` · ${mentees.length} mentees` : ''}
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Faculty sections" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'overview'}
+            className={`mob-seg-btn ${activeMainTab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'assigned-students'}
+            className={`mob-seg-btn ${activeMainTab === 'assigned-students' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('assigned-students')}
+          >
+            Students ({uniqueStudentsCount})
+          </button>
+        </div>
+
+        {activeMainTab === 'overview' ? (
+          <>
+            <div className="mob-action-card" style={{ display: 'grid', gap: 8 }}>
+              <button
+                type="button"
+                className="mob-btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => navigate('/faculty/attendance')}
+              >
+                <CheckCircle2 size={16} /> Mark Attendance
+              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: isMentor ? '1fr 1fr' : '1fr', gap: 8 }}>
+                {isMentor && (
+                  <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/leave-inbox')}>
+                    Leave Inbox
+                  </button>
+                )}
+                <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/notices/compose')}>
+                  <Megaphone size={15} /> Compose Notice
+                </button>
+              </div>
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Today&apos;s Classes ({todayDayName})</h2>
+              <Link to="/faculty/timetable" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
+            </div>
+            <div className="mob-reg-list">
+              {todaySessions.length === 0 ? (
+                <div className="mob-empty">No classes scheduled today.</div>
+              ) : (
+                todaySessions.map((s, idx) => (
+                  <div
+                    key={s.id || idx}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/attendance?course_id=${s.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/attendance?course_id=${s.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                        {s.course_code || s.course_short_name} · {s.course_name}
+                      </div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : s.period_label} · {s.room_name || 'Room 101'}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Mark →</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">My Courses ({courses.length})</h2>
+            </div>
+            <div className="mob-reg-list">
+              {courses.length === 0 ? (
+                <div className="mob-empty">No courses assigned yet.</div>
+              ) : (
+                courses.map((c) => (
+                  <div
+                    key={c.course_id}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/courses/${c.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/courses/${c.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {(c.enrolled_students || []).length} students
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', flexShrink: 0 }}>
+                      {c.avg_attendance_pct != null ? formatPct(c.avg_attendance_pct) : 'Open →'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
+              <NeedsAttentionPanel />
+              {isMentor && <FollowUpsPanel />}
+            </div>
+          </>
+        ) : (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+              <select
+                aria-label="Filter by course"
+                value={selectedCourseId}
+                onChange={(e) => handleCourseTabChange(e.target.value)}
+                className="mob-select"
+              >
+                <option value="all">All courses ({allAssignedStudents.length})</option>
+                {courses.map((c) => (
+                  <option key={c.course_id} value={String(c.course_id)}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, roll no, or batch..."
+                aria-label="Search assigned students"
+                className="mob-input"
+              />
+            </div>
+
+            <div className="mob-segmented">
+              {[
+                { key: 'all', label: `All (${stats.total})` },
+                { key: 'safe', label: `Safe (${stats.safe})` },
+                { key: 'watch', label: `Watch (${stats.watch})` },
+                { key: 'risk', label: `At risk (${stats.risk})` },
+              ].map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`mob-seg-btn ${statusFilter === s.key ? 'is-active' : ''}`}
+                  onClick={() => setStatusFilter(s.key)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mob-reg-list">
+              {displayedStudents.length === 0 ? (
+                <div className="mob-empty">No students match your filters.</div>
+              ) : (
+                displayedStudents.map((st, idx) => (
+                  <div key={`${st.id}-${st.course_id}-${idx}`} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{st.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {st.roll_no || `S-${st.id}`} · {st.course_code} · {st.attended ?? 0} of {st.held ?? 0} attended
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: (st.attendance_pct ?? 0) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                        {formatPct(st.attendance_pct)}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{st.band || 'Safe'}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
                   <button
                     key={c.course_id}
                     type="button"
@@ -796,7 +1374,199 @@ export default function FacultyHome({ defaultTab }) {
                         .join('')
                         .toUpperCase();
 
-                      return (
+                      if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">{user?.name || 'Faculty Home'}</h1>
+          <div className="mob-reg-sub">
+            {courses.length} courses · {uniqueStudentsCount} students{isMentor ? ` · ${mentees.length} mentees` : ''}
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Faculty sections" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'overview'}
+            className={`mob-seg-btn ${activeMainTab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'assigned-students'}
+            className={`mob-seg-btn ${activeMainTab === 'assigned-students' ? 'is-active' : ''}`}
+            onClick={() => handleMainTabChange('assigned-students')}
+          >
+            Students ({uniqueStudentsCount})
+          </button>
+        </div>
+
+        {activeMainTab === 'overview' ? (
+          <>
+            <div className="mob-action-card" style={{ display: 'grid', gap: 8 }}>
+              <button
+                type="button"
+                className="mob-btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => navigate('/faculty/attendance')}
+              >
+                <CheckCircle2 size={16} /> Mark Attendance
+              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: isMentor ? '1fr 1fr' : '1fr', gap: 8 }}>
+                {isMentor && (
+                  <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/leave-inbox')}>
+                    Leave Inbox
+                  </button>
+                )}
+                <button type="button" className="mob-btn-secondary" onClick={() => navigate('/faculty/notices/compose')}>
+                  <Megaphone size={15} /> Compose Notice
+                </button>
+              </div>
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Today&apos;s Classes ({todayDayName})</h2>
+              <Link to="/faculty/timetable" style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Timetable →</Link>
+            </div>
+            <div className="mob-reg-list">
+              {todaySessions.length === 0 ? (
+                <div className="mob-empty">No classes scheduled today.</div>
+              ) : (
+                todaySessions.map((s, idx) => (
+                  <div
+                    key={s.id || idx}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/attendance?course_id=${s.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/attendance?course_id=${s.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                        {s.course_code || s.course_short_name} · {s.course_name}
+                      </div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : s.period_label} · {s.room_name || 'Room 101'}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Mark →</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">My Courses ({courses.length})</h2>
+            </div>
+            <div className="mob-reg-list">
+              {courses.length === 0 ? (
+                <div className="mob-empty">No courses assigned yet.</div>
+              ) : (
+                courses.map((c) => (
+                  <div
+                    key={c.course_id}
+                    role="button"
+                    tabIndex={0}
+                    className="mob-reg-row"
+                    onClick={() => navigate(`/faculty/courses/${c.course_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/courses/${c.course_id}`); } }}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {(c.enrolled_students || []).length} students
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', flexShrink: 0 }}>
+                      {c.avg_attendance_pct != null ? formatPct(c.avg_attendance_pct) : 'Open →'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
+              <NeedsAttentionPanel />
+              {isMentor && <FollowUpsPanel />}
+            </div>
+          </>
+        ) : (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+              <select
+                aria-label="Filter by course"
+                value={selectedCourseId}
+                onChange={(e) => handleCourseTabChange(e.target.value)}
+                className="mob-select"
+              >
+                <option value="all">All courses ({allAssignedStudents.length})</option>
+                {courses.map((c) => (
+                  <option key={c.course_id} value={String(c.course_id)}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, roll no, or batch..."
+                aria-label="Search assigned students"
+                className="mob-input"
+              />
+            </div>
+
+            <div className="mob-segmented">
+              {[
+                { key: 'all', label: `All (${stats.total})` },
+                { key: 'safe', label: `Safe (${stats.safe})` },
+                { key: 'watch', label: `Watch (${stats.watch})` },
+                { key: 'risk', label: `At risk (${stats.risk})` },
+              ].map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`mob-seg-btn ${statusFilter === s.key ? 'is-active' : ''}`}
+                  onClick={() => setStatusFilter(s.key)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mob-reg-list">
+              {displayedStudents.length === 0 ? (
+                <div className="mob-empty">No students match your filters.</div>
+              ) : (
+                displayedStudents.map((st, idx) => (
+                  <div key={`${st.id}-${st.course_id}-${idx}`} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{st.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {st.roll_no || `S-${st.id}`} · {st.course_code} · {st.attended ?? 0} of {st.held ?? 0} attended
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: (st.attendance_pct ?? 0) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                        {formatPct(st.attendance_pct)}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{st.band || 'Safe'}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
                         <tr
                           key={`${st.id}-${st.course_id}-${idx}`}
                           style={{

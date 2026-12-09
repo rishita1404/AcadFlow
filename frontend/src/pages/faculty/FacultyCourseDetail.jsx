@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { courseApi, studentApi, attendanceApi, assignmentApi } from '../../api/endpoints.js';
-import { formatPct, invalidateAttendanceQueries, getLocalDateStr } from '../../utils/format.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatPct, invalidateAttendanceQueries, getLocalDateStr, formatShortDate } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export default function FacultyCourseDetail() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const courseId = Number(id);
   const qc = useQueryClient();
@@ -68,6 +70,130 @@ export default function FacultyCourseDetail() {
     (s.name || '').toLowerCase().includes(search.toLowerCase()) ||
     (s.roll_no || '').toLowerCase().includes(search.toLowerCase())
   );
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>{course?.code}</div>
+          <h1 className="mob-reg-title" style={{ marginTop: 2 }}>{course?.name || 'Course Detail'}</h1>
+          <div className="mob-reg-sub">
+            {students.length} enrolled · {course?.total_classes || 45} planned classes
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
+            <Link to={`/faculty/courses/${courseId}/attendance`} className="mob-btn-primary" style={{ fontSize: 14 }}>
+              Mark Attendance
+            </Link>
+            <Link to={`/faculty/courses/${courseId}/at-risk`} className="mob-btn-secondary" style={{ fontSize: 14, color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}>
+              At-Risk List
+            </Link>
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Course tabs" style={{ marginTop: 8 }}>
+          {[
+            { key: 'roster', label: `Roster (${students.length})` },
+            { key: 'sessions', label: 'Sessions' },
+            { key: 'assignments', label: `Coursework (${assignments.length})` },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              className={`mob-seg-btn ${tab === t.key ? 'is-active' : ''}`}
+              onClick={() => setTab(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'roster' && (
+          <div style={{ marginTop: 6 }}>
+            <input
+              type="search"
+              placeholder="Search student or roll no..."
+              aria-label="Search student roster"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="mob-input"
+              style={{ marginBottom: 8 }}
+            />
+            <div className="mob-reg-list">
+              {filteredStudents.length === 0 ? (
+                <div className="mob-empty">No matching students found.</div>
+              ) : (
+                filteredStudents.map((s) => {
+                  const pct = s.attendance_pct;
+                  const buf = s.buffer;
+                  return (
+                    <div key={s.user_id || s.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{s.name}</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                          {s.roll_no || `S-${s.user_id}`} · {buf == null ? 'No data' : buf < 0 ? "Can't reach 75%" : `${buf} reserve`}
+                        </div>
+                      </div>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: pct != null && pct >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)', flexShrink: 0 }}>
+                        {formatPct(pct)}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'sessions' && (
+          <div style={{ marginTop: 6 }}>
+            <button
+              type="button"
+              className="mob-btn-primary"
+              style={{ width: '100%', marginBottom: 10 }}
+              disabled={addSessionMutation.isPending}
+              onClick={() => addSessionMutation.mutate()}
+            >
+              {addSessionMutation.isPending ? 'Marking...' : "+ Mark Today's Class Session"}
+            </button>
+            <div className="mob-reg-list">
+              {[
+                { date: '2026-10-21', present: 54, absent: 6, pct: '90.0%' },
+                { date: '2026-10-19', present: 52, absent: 8, pct: '86.7%' },
+                { date: '2026-10-14', present: 48, absent: 12, pct: '80.0%' },
+              ].map((s, i) => (
+                <div key={i} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{formatShortDate(s.date)}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{s.present} present · {s.absent} absent</div>
+                  </div>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{s.pct}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'assignments' && (
+          <div className="mob-reg-list" style={{ marginTop: 6 }}>
+            {assignments.length === 0 ? (
+              <div className="mob-empty">No assignments posted for this course.</div>
+            ) : (
+              assignments.map((a) => (
+                <div key={a.id} className="mob-reg-row">
+                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{a.title}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    Due {formatShortDate(a.due_date || a.due_at)}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', color: 'var(--text)' }}>

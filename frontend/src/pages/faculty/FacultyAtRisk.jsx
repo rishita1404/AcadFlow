@@ -2,13 +2,17 @@ import { useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { courseApi, facultyApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatPct } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import ScoreExpander from '../../components/ScoreExpander.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import InterventionModal from '../../components/InterventionModal.jsx';
 import InterventionTimeline from '../../components/InterventionTimeline.jsx';
+import { Download, AlertTriangle, CheckCircle2, Clock, X } from 'lucide-react';
 
 export default function FacultyAtRisk() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const courseId = Number(id);
 
@@ -95,11 +99,307 @@ export default function FacultyAtRisk() {
   }
 
   if (isLoading) {
+    if (isMobile) {
     return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">At-Risk Roster</h1>
+            <div className="mob-reg-sub">
+              {course?.code || 'Course'} · {filteredStudents.length} students
+            </div>
+          </div>
+          <button type="button" onClick={handleExportCSV} className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            <Download size={15} /> CSV
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 130px', gap: 8, margin: '12px 0 8px' }}>
+          <input
+            type="search"
+            placeholder="Search name or roll..."
+            aria-label="Search at-risk students"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="mob-input"
+          />
+          <select
+            aria-label="Filter by risk band"
+            value={bandFilter}
+            onChange={(e) => setBandFilter(e.target.value)}
+            className="mob-select"
+          >
+            <option value="ALL">All ({students.length})</option>
+            <option value="Critical">Critical</option>
+            <option value="At risk">At risk</option>
+            <option value="Watch">Watch</option>
+            <option value="Safe">Safe</option>
+          </select>
+        </div>
+
+        <div className="mob-reg-list">
+          {filteredStudents.length === 0 ? (
+            <div className="mob-empty">No students match the selected filter.</div>
+          ) : (
+            filteredStudents.map((s, idx) => {
+              const band = s.risk_band || s.band || 'Safe';
+              const pct = s.attendance_pct ?? s.attendance_rate;
+              const isCrit = band === 'Critical' || band === 'At risk' || (s.buffer != null && s.buffer < 0);
+              const Icon = isCrit ? AlertTriangle : band === 'Safe' ? CheckCircle2 : Clock;
+              const color = isCrit ? 'var(--crit-fg)' : band === 'Safe' ? 'var(--ok-fg)' : 'var(--watch-fg)';
+              return (
+                <div
+                  key={s.student_id || idx}
+                  role="button"
+                  tabIndex={0}
+                  className="mob-reg-row"
+                  onClick={() => setSelectedStudent(s)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedStudent(s); } }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{s.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {s.roll_no || `S-${s.student_id}`} · {s.buffer == null ? 'No buffer' : s.buffer < 0 ? "Can't reach 75%" : `${s.buffer} reserve`}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color }}>{formatPct(pct)}</div>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color }}>
+                      <Icon size={12} /> {band}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {selectedStudent && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedStudent(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedStudent.name} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0, color: 'var(--ink-900)' }}>
+                    {selectedStudent.name}
+                  </h2>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    {selectedStudent.roll_no || `S-${selectedStudent.student_id}`} · {formatPct(selectedStudent.attendance_pct ?? selectedStudent.attendance_rate)}
+                  </div>
+                </div>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedStudent(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <ScoreExpander
+                score={selectedStudent.risk_score ?? 0}
+                band={selectedStudent.risk_band || selectedStudent.band || 'Safe'}
+                formulaDetails={selectedStudent.factors || { margin: 0, trend: 0, deadlines: 0, missed: 0 }}
+                inputs={selectedStudent}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
+                <button type="button" className="mob-btn-secondary" onClick={() => setNudgeModalOpen(true)}>
+                  Send Nudge
+                </button>
+                <button type="button" className="mob-btn-primary" onClick={() => setInterventionModalOpen(true)}>
+                  Log Follow-up
+                </button>
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <InterventionTimeline studentId={selectedStudent.student_id || selectedStudent.user_id} courseId={courseId} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {nudgeModalOpen && selectedStudent && (
+          <div className="mob-sheet-backdrop" style={{ zIndex: 70 }} onClick={() => setNudgeModalOpen(false)}>
+            <div className="mob-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: '0 0 8px' }}>Nudge {selectedStudent.name}</h3>
+              <textarea
+                value={nudgeMessage}
+                onChange={(e) => setNudgeMessage(e.target.value)}
+                placeholder={`Reminder about attendance in ${course?.code || 'course'}...`}
+                className="mob-textarea"
+                style={{ marginBottom: 10 }}
+              />
+              {nudgeSent && <div style={{ fontSize: 14, color: 'var(--ok-fg)', fontWeight: 600, marginBottom: 8 }}>Notification sent.</div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setNudgeModalOpen(false)}>Cancel</button>
+                <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={handleSendNudge}>Send</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {interventionModalOpen && selectedStudent && (
+          <InterventionModal
+            isOpen={interventionModalOpen}
+            onClose={() => setInterventionModalOpen(false)}
+            studentId={selectedStudent.student_id || selectedStudent.user_id}
+            studentName={selectedStudent.name}
+            courseId={courseId}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
       <div style={{ maxWidth: 1440, margin: '0 auto' }}>
         <Skeleton height={100} style={{ marginBottom: 20 }} />
         <Skeleton height={60} style={{ marginBottom: 20 }} />
         <Skeleton height={400} />
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">At-Risk Roster</h1>
+            <div className="mob-reg-sub">
+              {course?.code || 'Course'} · {filteredStudents.length} students
+            </div>
+          </div>
+          <button type="button" onClick={handleExportCSV} className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            <Download size={15} /> CSV
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 130px', gap: 8, margin: '12px 0 8px' }}>
+          <input
+            type="search"
+            placeholder="Search name or roll..."
+            aria-label="Search at-risk students"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="mob-input"
+          />
+          <select
+            aria-label="Filter by risk band"
+            value={bandFilter}
+            onChange={(e) => setBandFilter(e.target.value)}
+            className="mob-select"
+          >
+            <option value="ALL">All ({students.length})</option>
+            <option value="Critical">Critical</option>
+            <option value="At risk">At risk</option>
+            <option value="Watch">Watch</option>
+            <option value="Safe">Safe</option>
+          </select>
+        </div>
+
+        <div className="mob-reg-list">
+          {filteredStudents.length === 0 ? (
+            <div className="mob-empty">No students match the selected filter.</div>
+          ) : (
+            filteredStudents.map((s, idx) => {
+              const band = s.risk_band || s.band || 'Safe';
+              const pct = s.attendance_pct ?? s.attendance_rate;
+              const isCrit = band === 'Critical' || band === 'At risk' || (s.buffer != null && s.buffer < 0);
+              const Icon = isCrit ? AlertTriangle : band === 'Safe' ? CheckCircle2 : Clock;
+              const color = isCrit ? 'var(--crit-fg)' : band === 'Safe' ? 'var(--ok-fg)' : 'var(--watch-fg)';
+              return (
+                <div
+                  key={s.student_id || idx}
+                  role="button"
+                  tabIndex={0}
+                  className="mob-reg-row"
+                  onClick={() => setSelectedStudent(s)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedStudent(s); } }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{s.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {s.roll_no || `S-${s.student_id}`} · {s.buffer == null ? 'No buffer' : s.buffer < 0 ? "Can't reach 75%" : `${s.buffer} reserve`}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color }}>{formatPct(pct)}</div>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color }}>
+                      <Icon size={12} /> {band}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {selectedStudent && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedStudent(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedStudent.name} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0, color: 'var(--ink-900)' }}>
+                    {selectedStudent.name}
+                  </h2>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    {selectedStudent.roll_no || `S-${selectedStudent.student_id}`} · {formatPct(selectedStudent.attendance_pct ?? selectedStudent.attendance_rate)}
+                  </div>
+                </div>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedStudent(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <ScoreExpander
+                score={selectedStudent.risk_score ?? 0}
+                band={selectedStudent.risk_band || selectedStudent.band || 'Safe'}
+                formulaDetails={selectedStudent.factors || { margin: 0, trend: 0, deadlines: 0, missed: 0 }}
+                inputs={selectedStudent}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
+                <button type="button" className="mob-btn-secondary" onClick={() => setNudgeModalOpen(true)}>
+                  Send Nudge
+                </button>
+                <button type="button" className="mob-btn-primary" onClick={() => setInterventionModalOpen(true)}>
+                  Log Follow-up
+                </button>
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <InterventionTimeline studentId={selectedStudent.student_id || selectedStudent.user_id} courseId={courseId} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {nudgeModalOpen && selectedStudent && (
+          <div className="mob-sheet-backdrop" style={{ zIndex: 70 }} onClick={() => setNudgeModalOpen(false)}>
+            <div className="mob-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: '0 0 8px' }}>Nudge {selectedStudent.name}</h3>
+              <textarea
+                value={nudgeMessage}
+                onChange={(e) => setNudgeMessage(e.target.value)}
+                placeholder={`Reminder about attendance in ${course?.code || 'course'}...`}
+                className="mob-textarea"
+                style={{ marginBottom: 10 }}
+              />
+              {nudgeSent && <div style={{ fontSize: 14, color: 'var(--ok-fg)', fontWeight: 600, marginBottom: 8 }}>Notification sent.</div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setNudgeModalOpen(false)}>Cancel</button>
+                <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={handleSendNudge}>Send</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {interventionModalOpen && selectedStudent && (
+          <InterventionModal
+            isOpen={interventionModalOpen}
+            onClose={() => setInterventionModalOpen(false)}
+            studentId={selectedStudent.student_id || selectedStudent.user_id}
+            studentName={selectedStudent.name}
+            courseId={courseId}
+          />
+        )}
       </div>
     );
   }
@@ -225,7 +525,155 @@ export default function FacultyAtRisk() {
                 const trendIcon = s.trend === 'down' ? '↓' : s.trend === 'up' ? '↑' : '→';
                 const trendColor = s.trend === 'down' ? 'var(--crit-fg)' : s.trend === 'up' ? 'var(--ok-fg)' : 'var(--text-muted)';
 
-                return (
+                if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">At-Risk Roster</h1>
+            <div className="mob-reg-sub">
+              {course?.code || 'Course'} · {filteredStudents.length} students
+            </div>
+          </div>
+          <button type="button" onClick={handleExportCSV} className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
+            <Download size={15} /> CSV
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 130px', gap: 8, margin: '12px 0 8px' }}>
+          <input
+            type="search"
+            placeholder="Search name or roll..."
+            aria-label="Search at-risk students"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="mob-input"
+          />
+          <select
+            aria-label="Filter by risk band"
+            value={bandFilter}
+            onChange={(e) => setBandFilter(e.target.value)}
+            className="mob-select"
+          >
+            <option value="ALL">All ({students.length})</option>
+            <option value="Critical">Critical</option>
+            <option value="At risk">At risk</option>
+            <option value="Watch">Watch</option>
+            <option value="Safe">Safe</option>
+          </select>
+        </div>
+
+        <div className="mob-reg-list">
+          {filteredStudents.length === 0 ? (
+            <div className="mob-empty">No students match the selected filter.</div>
+          ) : (
+            filteredStudents.map((s, idx) => {
+              const band = s.risk_band || s.band || 'Safe';
+              const pct = s.attendance_pct ?? s.attendance_rate;
+              const isCrit = band === 'Critical' || band === 'At risk' || (s.buffer != null && s.buffer < 0);
+              const Icon = isCrit ? AlertTriangle : band === 'Safe' ? CheckCircle2 : Clock;
+              const color = isCrit ? 'var(--crit-fg)' : band === 'Safe' ? 'var(--ok-fg)' : 'var(--watch-fg)';
+              return (
+                <div
+                  key={s.student_id || idx}
+                  role="button"
+                  tabIndex={0}
+                  className="mob-reg-row"
+                  onClick={() => setSelectedStudent(s)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedStudent(s); } }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{s.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {s.roll_no || `S-${s.student_id}`} · {s.buffer == null ? 'No buffer' : s.buffer < 0 ? "Can't reach 75%" : `${s.buffer} reserve`}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color }}>{formatPct(pct)}</div>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color }}>
+                      <Icon size={12} /> {band}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {selectedStudent && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedStudent(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={selectedStudent.name} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0, color: 'var(--ink-900)' }}>
+                    {selectedStudent.name}
+                  </h2>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    {selectedStudent.roll_no || `S-${selectedStudent.student_id}`} · {formatPct(selectedStudent.attendance_pct ?? selectedStudent.attendance_rate)}
+                  </div>
+                </div>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedStudent(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <ScoreExpander
+                score={selectedStudent.risk_score ?? 0}
+                band={selectedStudent.risk_band || selectedStudent.band || 'Safe'}
+                formulaDetails={selectedStudent.factors || { margin: 0, trend: 0, deadlines: 0, missed: 0 }}
+                inputs={selectedStudent}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
+                <button type="button" className="mob-btn-secondary" onClick={() => setNudgeModalOpen(true)}>
+                  Send Nudge
+                </button>
+                <button type="button" className="mob-btn-primary" onClick={() => setInterventionModalOpen(true)}>
+                  Log Follow-up
+                </button>
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <InterventionTimeline studentId={selectedStudent.student_id || selectedStudent.user_id} courseId={courseId} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {nudgeModalOpen && selectedStudent && (
+          <div className="mob-sheet-backdrop" style={{ zIndex: 70 }} onClick={() => setNudgeModalOpen(false)}>
+            <div className="mob-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: '0 0 8px' }}>Nudge {selectedStudent.name}</h3>
+              <textarea
+                value={nudgeMessage}
+                onChange={(e) => setNudgeMessage(e.target.value)}
+                placeholder={`Reminder about attendance in ${course?.code || 'course'}...`}
+                className="mob-textarea"
+                style={{ marginBottom: 10 }}
+              />
+              {nudgeSent && <div style={{ fontSize: 14, color: 'var(--ok-fg)', fontWeight: 600, marginBottom: 8 }}>Notification sent.</div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setNudgeModalOpen(false)}>Cancel</button>
+                <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={handleSendNudge}>Send</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {interventionModalOpen && selectedStudent && (
+          <InterventionModal
+            isOpen={interventionModalOpen}
+            onClose={() => setInterventionModalOpen(false)}
+            studentId={selectedStudent.student_id || selectedStudent.user_id}
+            studentName={selectedStudent.name}
+            courseId={courseId}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
                   <tr
                     key={s.student_id || idx}
                     onClick={() => setSelectedStudent(s)}
