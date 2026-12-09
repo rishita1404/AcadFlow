@@ -24,9 +24,15 @@ def create_app() -> FastAPI:
     # Security headers — must be added before CORS
     app.add_middleware(SecurityHeadersMiddleware)
 
+    raw_origins = (settings.ALLOWED_ORIGINS or "*").strip()
+    cors_origins = (
+        ["*"]
+        if raw_origins == "*"
+        else [o.strip() for o in raw_origins.split(",") if o.strip()]
+    )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],   # Restrict in production via ALLOWED_ORIGINS env var
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

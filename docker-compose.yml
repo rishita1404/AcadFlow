@@ -69,6 +69,8 @@ services:
     environment:
       ENVIRONMENT: development
       PORT: 8000
+      USE_POSTGRES: "true"
+      ALLOWED_ORIGINS: "*"
       SECRET_KEY: acadflow-dev-secret-key-for-local-docker-testing-only-32chars
       DATABASE_URL: postgresql+psycopg://acadflow_user:acadflow_password@postgres:5432/acadflow_db
       MONGO_URI: mongodb://mongo:27017

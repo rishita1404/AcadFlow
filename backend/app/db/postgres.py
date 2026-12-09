@@ -9,7 +9,14 @@ from app.core.config import settings
 logger = logging.getLogger("acadflow.db")
 
 # To minimize site startup latency, use local persistent SQLite by default unless USE_POSTGRES=true
-use_postgres_env = os.environ.get("USE_POSTGRES", "").lower() in ("true", "1", "yes")
+use_postgres_env = (
+    os.environ.get("USE_POSTGRES", "").lower() in ("true", "1", "yes")
+    or settings.USE_POSTGRES
+    or (
+        settings.ENVIRONMENT.lower() == "production"
+        and settings.DATABASE_URL.startswith("postgresql")
+    )
+)
 
 sync_database_url = settings.DATABASE_URL
 if sync_database_url.startswith("postgresql+asyncpg://"):

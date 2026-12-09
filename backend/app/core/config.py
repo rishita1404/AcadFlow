@@ -23,6 +23,8 @@ class Settings(BaseSettings):
         os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
     )
 
+    USE_POSTGRES: bool = os.getenv("USE_POSTGRES", "false").lower() in ("true", "1", "yes")
+    ALLOWED_ORIGINS: str = os.getenv("ALLOWED_ORIGINS", "*")
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
         "postgresql+psycopg://acadflow_user:acadflow_password@localhost:5432/acadflow_db",
