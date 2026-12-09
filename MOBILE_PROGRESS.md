@@ -1,6 +1,6 @@
 # AcadFlow Mobile Progress (`feature/mobile-capacitor`)
 
-**Last commit:** `2d4ad12` *(updated after every step)*
+**Last commit:** `778aac8` *(updated after every step)*
 
 ## Design Rules (Mobile `< 768px` Only)
 - **Desktop (`>= 768px`) untouched:** Same theme (Holst tokens, fonts, colours), features, permissions, and API calls.
