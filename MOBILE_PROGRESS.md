@@ -43,9 +43,9 @@
 - [x] Faculty At-risk (`FacultyAtRisk.jsx`)
 - [x] Faculty Assignments & submissions (`FacultyAssignments.jsx`)
 - [x] Faculty Mentees & Mentee detail (`FacultyMentees.jsx`, `FacultyMenteeDetail.jsx`)
-- [ ] Faculty Timetable (`FacultyTimetable.jsx`)
-- [ ] Faculty Leave inbox (`FacultyLeaveInbox.jsx` — approve/reject, view documents)
-- [ ] Compose notice (`ComposeNotice.jsx`)
+- [x] Faculty Timetable (`FacultyTimetable.jsx`)
+- [x] Faculty Leave inbox (`FacultyLeaveInbox.jsx` — approve/reject, view documents)
+- [x] Compose notice (`ComposeNotice.jsx`)
 
 ### Group C: Coordinator, Dean, Admin
 - [ ] Coordinator (`CoordinatorSummary.jsx`, `CoordinatorStudents.jsx`, `CoordinatorTeachers.jsx`, `CoordinatorDeadlines.jsx`, `CoordinatorTimetable.jsx`, `CoordinatorTimetableEditor.jsx`)

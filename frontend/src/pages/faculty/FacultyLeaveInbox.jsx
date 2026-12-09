@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { leaveApi } from '../../api/endpoints';
 import apiClient from '../../api/client';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatShortDate } from '../../utils/format.js';
 import Button from '../../components/ui/Button.jsx';
 import {
   Inbox,
@@ -296,6 +298,7 @@ function DecisionModal({ modal, decisionNote, onNoteChange, onCancel, onConfirm,
 
 // ── Main page ────────────────────────────────────────────────────────────────
 export default function FacultyLeaveInbox() {
+  const isMobile = useIsMobile();
   const qc = useQueryClient();
   const [filterStatus, setFilterStatus] = useState('pending');
   const [activeModal, setActiveModal]   = useState(null);
@@ -348,6 +351,128 @@ export default function FacultyLeaveInbox() {
       alert('Medical document file is not available for this request.');
     }
   };
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Leave Inbox</h1>
+          <div className="mob-reg-sub">Medical &amp; duty submissions from your mentees</div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Filter leave requests" style={{ marginTop: 8 }}>
+          {TAB_OPTIONS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={filterStatus === t.key}
+              className={`mob-seg-btn ${filterStatus === t.key ? 'is-active' : ''}`}
+              onClick={() => setFilterStatus(t.key)}
+            >
+              {t.icon} {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mob-reg-list">
+          {isLoading ? (
+            <div className="mob-empty">Loading leave requests...</div>
+          ) : requests.length === 0 ? (
+            <div className="mob-empty">
+              {filterStatus === 'pending' ? 'All pending leave requests have been processed.' : 'No requests matched this filter.'}
+            </div>
+          ) : (
+            requests.map((req) => {
+              const duty = parseDutyDetails(req);
+              const statusColor = req.status === 'approved' ? 'var(--ok-fg)' : req.status === 'rejected' ? 'var(--crit-fg)' : 'var(--watch-fg)';
+              return (
+                <div key={req.id} className="mob-reg-row">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{req.student_name}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize', color: statusColor }}>
+                      {req.status || 'pending'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {req.student_roll_no || ''} · {req.type === 'medical' ? 'Medical' : 'Duty / Event'} · {formatShortDate(req.date_from)}
+                    {req.date_to && req.date_to !== req.date_from ? ` – ${formatShortDate(req.date_to)}` : ''}
+                  </div>
+                  {(duty?.eventName || req.reason) && (
+                    <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 6 }}>
+                      {duty?.eventName || req.reason}
+                    </div>
+                  )}
+                  {(req.type === 'medical' || req.medical_file_name) && (
+                    <div style={{ marginTop: 8 }}>
+                      <button type="button" className="mob-btn-secondary" style={{ minHeight: 40, fontSize: 13 }} onClick={() => handleViewDocument(req)}>
+                        <FileText size={14} /> View Document
+                      </button>
+                    </div>
+                  )}
+                  {req.status === 'pending' && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
+                      <button
+                        type="button"
+                        className="mob-btn-primary"
+                        style={{ minHeight: 44 }}
+                        onClick={() => handleOpen(req, 'approved')}
+                      >
+                        <Check size={15} /> Approve
+                      </button>
+                      <button
+                        type="button"
+                        className="mob-btn-secondary"
+                        style={{ minHeight: 44, color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                        onClick={() => handleOpen(req, 'rejected')}
+                      >
+                        <X size={15} /> Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {activeModal && (
+          <div className="mob-sheet-backdrop" onClick={handleClose}>
+            <div className="mob-sheet" role="dialog" aria-label={activeModal.action === 'approved' ? 'Approve request' : 'Reject request'} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: '0 0 6px' }}>
+                {activeModal.action === 'approved' ? 'Approve request' : 'Reject request'}
+              </h2>
+              <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 10 }}>
+                {activeModal.req.student_name} · {formatShortDate(activeModal.req.date_from)}
+              </div>
+              {actionError && <div role="alert" style={{ fontSize: 13, color: 'var(--crit-fg)', marginBottom: 8 }}>{actionError}</div>}
+              <form onSubmit={handleConfirm} style={{ display: 'grid', gap: 10 }}>
+                <textarea
+                  value={decisionNote}
+                  onChange={(e) => setDecisionNote(e.target.value)}
+                  required={activeModal.action === 'rejected'}
+                  placeholder={activeModal.action === 'approved' ? 'Note (optional)' : 'Reason for rejection (required)'}
+                  className="mob-textarea"
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={handleClose}>Cancel</button>
+                  <button
+                    type="submit"
+                    className="mob-btn-primary"
+                    style={{ flex: 1, background: activeModal.action === 'approved' ? 'var(--accent)' : 'var(--crit-fg)' }}
+                    disabled={decideMutation.isPending}
+                  >
+                    {decideMutation.isPending ? 'Saving...' : 'Confirm'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>

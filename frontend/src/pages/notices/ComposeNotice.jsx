@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { noticeApi, facultyApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
+import useIsMobile from '../../hooks/useIsMobile.js';
 
 const STEPS = [
   { num: 1, title: 'Message' },
@@ -24,6 +25,7 @@ const CATEGORIES = [
 ];
 
 export default function ComposeNotice() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
@@ -107,7 +109,138 @@ export default function ComposeNotice() {
         .catch(() => {});
     }, 600);
 
-    return () => {
+    if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 20 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Compose Notice</h1>
+          <div className="mob-reg-sub">Step {currentStep} of 3 · {STEPS[currentStep - 1]?.title}</div>
+        </div>
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          {STEPS.map((st) => (
+            <button
+              key={st.num}
+              type="button"
+              className={`mob-seg-btn ${currentStep === st.num ? 'is-active' : ''}`}
+              onClick={() => setCurrentStep(st.num)}
+            >
+              {st.num}. {st.title}
+            </button>
+          ))}
+        </div>
+
+        {errorMessage && (
+          <div role="alert" className="mob-action-card" style={{ borderColor: 'var(--crit-fg)', color: 'var(--crit-fg)', fontSize: 14 }}>
+            {errorMessage}
+          </div>
+        )}
+
+        {currentStep === 1 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Title</label>
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Notice title..." className="mob-input" />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Category</label>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="mob-select">
+                  {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Priority</label>
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mob-select">
+                  <option value="normal">Normal</option>
+                  <option value="important">Urgent</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Message</label>
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your announcement..." className="mob-textarea" rows={5} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Link (optional)</label>
+              <input type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." className="mob-input" />
+            </div>
+            <button type="button" className="mob-btn-primary" onClick={() => setCurrentStep(2)}>
+              Next: Audience <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>QUICK PRESETS</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {['My course sections', 'My mentees', 'My course, needs support'].map((p) => (
+                <button key={p} type="button" className="mob-btn-secondary" style={{ minHeight: 40, fontSize: 13 }} onClick={() => applySystemPreset(p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Recipients</label>
+              <select value={recipientType} onChange={(e) => setRecipientType(e.target.value)} className="mob-select">
+                <option value="students">Students</option>
+                <option value="teachers">Teachers</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+            {recipientType !== 'teachers' && (
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Course</label>
+                <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="mob-select">
+                  <option value="">All courses</option>
+                  {courses.map((c) => <option key={c.id} value={String(c.id)}>{c.code} · {c.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)', padding: '8px 10px', background: 'var(--bg)', borderRadius: 8 }}>
+              Estimated reach: {audienceCount} recipient(s)
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(1)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={() => setCurrentStep(3)}>Review</button>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>TITLE</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-900)' }}>{title || 'Untitled'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>AUDIENCE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>{audienceSummary || `${audienceCount} recipient(s)`}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>MESSAGE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', whiteSpace: 'pre-wrap' }}>{body || '—'}</div>
+            </div>
+            {needsCohortConfirmation && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ink-900)' }}>
+                <input type="checkbox" checked={confirmedEveryone} onChange={(e) => setConfirmedEveryone(e.target.checked)} style={{ width: 18, height: 18 }} />
+                Confirm broadcast to whole cohort
+              </label>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(2)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} disabled={sendMutation.isPending} onClick={handleSendNotice}>
+                <Send size={15} /> {sendMutation.isPending ? 'Sending...' : 'Publish'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return () => {
       if (extractTimerRef.current) clearTimeout(extractTimerRef.current);
     };
   }, [body]);
@@ -158,7 +291,138 @@ export default function ComposeNotice() {
         });
     }, 400);
 
-    return () => {
+    if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 20 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Compose Notice</h1>
+          <div className="mob-reg-sub">Step {currentStep} of 3 · {STEPS[currentStep - 1]?.title}</div>
+        </div>
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          {STEPS.map((st) => (
+            <button
+              key={st.num}
+              type="button"
+              className={`mob-seg-btn ${currentStep === st.num ? 'is-active' : ''}`}
+              onClick={() => setCurrentStep(st.num)}
+            >
+              {st.num}. {st.title}
+            </button>
+          ))}
+        </div>
+
+        {errorMessage && (
+          <div role="alert" className="mob-action-card" style={{ borderColor: 'var(--crit-fg)', color: 'var(--crit-fg)', fontSize: 14 }}>
+            {errorMessage}
+          </div>
+        )}
+
+        {currentStep === 1 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Title</label>
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Notice title..." className="mob-input" />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Category</label>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="mob-select">
+                  {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Priority</label>
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mob-select">
+                  <option value="normal">Normal</option>
+                  <option value="important">Urgent</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Message</label>
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your announcement..." className="mob-textarea" rows={5} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Link (optional)</label>
+              <input type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." className="mob-input" />
+            </div>
+            <button type="button" className="mob-btn-primary" onClick={() => setCurrentStep(2)}>
+              Next: Audience <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>QUICK PRESETS</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {['My course sections', 'My mentees', 'My course, needs support'].map((p) => (
+                <button key={p} type="button" className="mob-btn-secondary" style={{ minHeight: 40, fontSize: 13 }} onClick={() => applySystemPreset(p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Recipients</label>
+              <select value={recipientType} onChange={(e) => setRecipientType(e.target.value)} className="mob-select">
+                <option value="students">Students</option>
+                <option value="teachers">Teachers</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+            {recipientType !== 'teachers' && (
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Course</label>
+                <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="mob-select">
+                  <option value="">All courses</option>
+                  {courses.map((c) => <option key={c.id} value={String(c.id)}>{c.code} · {c.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)', padding: '8px 10px', background: 'var(--bg)', borderRadius: 8 }}>
+              Estimated reach: {audienceCount} recipient(s)
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(1)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={() => setCurrentStep(3)}>Review</button>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>TITLE</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-900)' }}>{title || 'Untitled'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>AUDIENCE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>{audienceSummary || `${audienceCount} recipient(s)`}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>MESSAGE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', whiteSpace: 'pre-wrap' }}>{body || '—'}</div>
+            </div>
+            {needsCohortConfirmation && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ink-900)' }}>
+                <input type="checkbox" checked={confirmedEveryone} onChange={(e) => setConfirmedEveryone(e.target.checked)} style={{ width: 18, height: 18 }} />
+                Confirm broadcast to whole cohort
+              </label>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(2)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} disabled={sendMutation.isPending} onClick={handleSendNotice}>
+                <Send size={15} /> {sendMutation.isPending ? 'Sending...' : 'Publish'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return () => {
       if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
     };
   }, [
@@ -270,6 +534,137 @@ export default function ComposeNotice() {
     sendMutation.mutate(payload);
   };
 
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 20 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Compose Notice</h1>
+          <div className="mob-reg-sub">Step {currentStep} of 3 · {STEPS[currentStep - 1]?.title}</div>
+        </div>
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          {STEPS.map((st) => (
+            <button
+              key={st.num}
+              type="button"
+              className={`mob-seg-btn ${currentStep === st.num ? 'is-active' : ''}`}
+              onClick={() => setCurrentStep(st.num)}
+            >
+              {st.num}. {st.title}
+            </button>
+          ))}
+        </div>
+
+        {errorMessage && (
+          <div role="alert" className="mob-action-card" style={{ borderColor: 'var(--crit-fg)', color: 'var(--crit-fg)', fontSize: 14 }}>
+            {errorMessage}
+          </div>
+        )}
+
+        {currentStep === 1 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Title</label>
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Notice title..." className="mob-input" />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Category</label>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="mob-select">
+                  {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Priority</label>
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mob-select">
+                  <option value="normal">Normal</option>
+                  <option value="important">Urgent</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Message</label>
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your announcement..." className="mob-textarea" rows={5} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Link (optional)</label>
+              <input type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." className="mob-input" />
+            </div>
+            <button type="button" className="mob-btn-primary" onClick={() => setCurrentStep(2)}>
+              Next: Audience <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>QUICK PRESETS</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {['My course sections', 'My mentees', 'My course, needs support'].map((p) => (
+                <button key={p} type="button" className="mob-btn-secondary" style={{ minHeight: 40, fontSize: 13 }} onClick={() => applySystemPreset(p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Recipients</label>
+              <select value={recipientType} onChange={(e) => setRecipientType(e.target.value)} className="mob-select">
+                <option value="students">Students</option>
+                <option value="teachers">Teachers</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+            {recipientType !== 'teachers' && (
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Course</label>
+                <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="mob-select">
+                  <option value="">All courses</option>
+                  {courses.map((c) => <option key={c.id} value={String(c.id)}>{c.code} · {c.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)', padding: '8px 10px', background: 'var(--bg)', borderRadius: 8 }}>
+              Estimated reach: {audienceCount} recipient(s)
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(1)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={() => setCurrentStep(3)}>Review</button>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>TITLE</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-900)' }}>{title || 'Untitled'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>AUDIENCE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>{audienceSummary || `${audienceCount} recipient(s)`}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>MESSAGE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', whiteSpace: 'pre-wrap' }}>{body || '—'}</div>
+            </div>
+            {needsCohortConfirmation && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ink-900)' }}>
+                <input type="checkbox" checked={confirmedEveryone} onChange={(e) => setConfirmedEveryone(e.target.checked)} style={{ width: 18, height: 18 }} />
+                Confirm broadcast to whole cohort
+              </label>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(2)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} disabled={sendMutation.isPending} onClick={handleSendNotice}>
+                <Send size={15} /> {sendMutation.isPending ? 'Sending...' : 'Publish'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', paddingBottom: 60 }}>
       {/* Top Header */}
@@ -299,7 +694,138 @@ export default function ComposeNotice() {
         {STEPS.map((s) => {
           const isActive = currentStep === s.num;
           const isDone = currentStep > s.num;
-          return (
+          if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 20 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Compose Notice</h1>
+          <div className="mob-reg-sub">Step {currentStep} of 3 · {STEPS[currentStep - 1]?.title}</div>
+        </div>
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          {STEPS.map((st) => (
+            <button
+              key={st.num}
+              type="button"
+              className={`mob-seg-btn ${currentStep === st.num ? 'is-active' : ''}`}
+              onClick={() => setCurrentStep(st.num)}
+            >
+              {st.num}. {st.title}
+            </button>
+          ))}
+        </div>
+
+        {errorMessage && (
+          <div role="alert" className="mob-action-card" style={{ borderColor: 'var(--crit-fg)', color: 'var(--crit-fg)', fontSize: 14 }}>
+            {errorMessage}
+          </div>
+        )}
+
+        {currentStep === 1 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Title</label>
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Notice title..." className="mob-input" />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Category</label>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="mob-select">
+                  {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Priority</label>
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mob-select">
+                  <option value="normal">Normal</option>
+                  <option value="important">Urgent</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Message</label>
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your announcement..." className="mob-textarea" rows={5} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Link (optional)</label>
+              <input type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." className="mob-input" />
+            </div>
+            <button type="button" className="mob-btn-primary" onClick={() => setCurrentStep(2)}>
+              Next: Audience <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>QUICK PRESETS</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {['My course sections', 'My mentees', 'My course, needs support'].map((p) => (
+                <button key={p} type="button" className="mob-btn-secondary" style={{ minHeight: 40, fontSize: 13 }} onClick={() => applySystemPreset(p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Recipients</label>
+              <select value={recipientType} onChange={(e) => setRecipientType(e.target.value)} className="mob-select">
+                <option value="students">Students</option>
+                <option value="teachers">Teachers</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+            {recipientType !== 'teachers' && (
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Course</label>
+                <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="mob-select">
+                  <option value="">All courses</option>
+                  {courses.map((c) => <option key={c.id} value={String(c.id)}>{c.code} · {c.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)', padding: '8px 10px', background: 'var(--bg)', borderRadius: 8 }}>
+              Estimated reach: {audienceCount} recipient(s)
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(1)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} onClick={() => setCurrentStep(3)}>Review</button>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className="mob-action-card" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>TITLE</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-900)' }}>{title || 'Untitled'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>AUDIENCE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>{audienceSummary || `${audienceCount} recipient(s)`}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>MESSAGE</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', whiteSpace: 'pre-wrap' }}>{body || '—'}</div>
+            </div>
+            {needsCohortConfirmation && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ink-900)' }}>
+                <input type="checkbox" checked={confirmedEveryone} onChange={(e) => setConfirmedEveryone(e.target.checked)} style={{ width: 18, height: 18 }} />
+                Confirm broadcast to whole cohort
+              </label>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setCurrentStep(2)}>Back</button>
+              <button type="button" className="mob-btn-primary" style={{ flex: 1 }} disabled={sendMutation.isPending} onClick={handleSendNotice}>
+                <Send size={15} /> {sendMutation.isPending ? 'Sending...' : 'Publish'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
             <div
               key={s.num}
               onClick={() => { if (isDone || (s.num === 2 && title && body)) setCurrentStep(s.num); }}
