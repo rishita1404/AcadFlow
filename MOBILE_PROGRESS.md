@@ -48,8 +48,8 @@
 - [x] Compose notice (`ComposeNotice.jsx`)
 
 ### Group C: Coordinator, Dean, Admin
-- [ ] Coordinator (`CoordinatorSummary.jsx`, `CoordinatorStudents.jsx`, `CoordinatorTeachers.jsx`, `CoordinatorDeadlines.jsx`, `CoordinatorTimetable.jsx`, `CoordinatorTimetableEditor.jsx`)
-- [ ] Dean (`DeanCondonationQueue.jsx`, `DeanTrends.jsx`)
+- [x] Coordinator (`CoordinatorSummary.jsx`, `CoordinatorStudents.jsx`, `CoordinatorTeachers.jsx`, `CoordinatorDeadlines.jsx`, `CoordinatorTimetable.jsx`, `CoordinatorTimetableEditor.jsx`)
+- [x] Dean (`DeanCondonationQueue.jsx`, `DeanTrends.jsx`)
 - [ ] Admin (`AdminDashboard.jsx`, `AdminConsolePage.jsx`, `AdminUsers.jsx`, `AdminRiskConfig.jsx`, `AdminAuditLog.jsx`, `AdminML.jsx`)
 - [ ] Notices / Staff (`StaffNotices.jsx`, `CircularsFeedPage.jsx`, `CircularRegisterPage.jsx`)
 

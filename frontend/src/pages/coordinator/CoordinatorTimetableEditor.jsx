@@ -7,6 +7,7 @@ import {
   Copy, Eye, ChevronRight, CornerDownRight, Check
 } from 'lucide-react';
 import { timetableApi, coordinatorApi, courseApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { getLocalDateStr } from '../../utils/format.js';
 import Button from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -30,6 +31,8 @@ const DEFAULT_PERIODS = [
 ];
 
 export default function CoordinatorTimetableEditor() {
+  const isMobile = useIsMobile();
+  const [mobileDayId, setMobileDayId] = useState(0);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const qc = useQueryClient();
@@ -369,6 +372,80 @@ export default function CoordinatorTimetableEditor() {
       if (!hasSlot) emptySlotsCount++;
     });
   });
+
+  if (isMobile) {
+    const daySlots = visibleSlots.filter((s) => s.day === mobileDayId);
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Timetable Grid</h1>
+          <div className="mob-reg-sub">
+            {versionData?.name || 'Draft'} · {visibleSlots.length} slots · {clashes.length} clash(es)
+          </div>
+        </div>
+
+        <div className="mob-action-card" style={{ fontSize: 14, color: 'var(--ink-900)' }}>
+          <strong>Note:</strong> Full editing is easier on a laptop. You can inspect slots by day and section below.
+        </div>
+
+        <div style={{ margin: '8px 0' }}>
+          <select
+            aria-label="Filter by section"
+            value={selectedSection}
+            onChange={(e) => setSelectedSection(e.target.value)}
+            className="mob-select"
+          >
+            <option value="all">All sections ({slots.length})</option>
+            {['A', 'B', 'C', 'D', 'E'].map((sec) => (
+              <option key={sec} value={sec}>Section {sec}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Select day">
+          {DAYS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              role="tab"
+              aria-selected={mobileDayId === d.id}
+              className={`mob-seg-btn ${mobileDayId === d.id ? 'is-active' : ''}`}
+              onClick={() => setMobileDayId(d.id)}
+            >
+              {d.name.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+
+        <div className="mob-reg-list">
+          {DEFAULT_PERIODS.map((p) => {
+            const pSlots = daySlots.filter((s) => s.period_label === p.id);
+            if (pSlots.length === 0) {
+              return (
+                <div key={p.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 14, fontFamily: 'var(--font-mono)' }}>{p.id} · {p.time}</span>
+                  <span style={{ fontSize: 14 }}>Empty</span>
+                </div>
+              );
+            }
+            return pSlots.map((s, idx) => (
+              <div key={s.id || idx} className="mob-reg-row">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                    {s.course_code || s.course_short_name} · Sec {s.section || 'A'}
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)' }}>{s.kind || 'lecture'}</span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {p.time} · {s.room_name || 'Room 101'} · {s.teacher_name || 'Faculty'}
+                </div>
+              </div>
+            ));
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 48, color: 'var(--text)' }}>

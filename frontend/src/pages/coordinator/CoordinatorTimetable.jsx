@@ -7,10 +7,12 @@ import {
   Calendar, Check, AlertCircle, X, Eye
 } from 'lucide-react';
 import { timetableApi, coordinatorApi, courseApi } from '../../api/endpoints.js';
-import { getLocalDateStr } from '../../utils/format.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { getLocalDateStr, formatShortDate } from '../../utils/format.js';
 import Skeleton from '../../components/Skeleton.jsx';
 
 export default function CoordinatorTimetable() {
+  const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -174,6 +176,101 @@ export default function CoordinatorTimetable() {
           <Skeleton variant="card" height={200} />
           <Skeleton variant="card" height={200} />
         </div>
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Timetable Manager</h1>
+          <div className="mob-reg-sub">{versions.length} version(s) · {rooms.length} room(s)</div>
+        </div>
+
+        {publishSuccessMsg && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {publishSuccessMsg}
+          </div>
+        )}
+        {publishErrorMsg && (
+          <div className="mob-action-card" style={{ borderColor: 'var(--crit-fg)', color: 'var(--crit-fg)', fontSize: 14, fontWeight: 600 }}>
+            {publishErrorMsg}
+          </div>
+        )}
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'overview' ? 'is-active' : ''}`} onClick={() => setActiveTab('overview')}>
+            Versions ({versions.length})
+          </button>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'rooms' ? 'is-active' : ''}`} onClick={() => setActiveTab('rooms')}>
+            Rooms ({rooms.length})
+          </button>
+        </div>
+
+        {activeTab === 'overview' ? (
+          <div className="mob-reg-list">
+            {versions.length === 0 ? (
+              <div className="mob-empty">No timetable versions yet.</div>
+            ) : (
+              versions.map((v) => (
+                <div key={v.id} className="mob-reg-row">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{v.name || `Version #${v.id}`}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: v.status === 'published' ? 'var(--ok-fg)' : 'var(--watch-fg)' }}>
+                      {v.status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {v.effective_from ? `Effective ${formatShortDate(v.effective_from)}` : 'Draft'} · {v.slots_count ?? 0} slots
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                    <Link to={`/coordinator/timetable/grid?version_id=${v.id}`} className="mob-btn-secondary" style={{ flex: 1, minHeight: 40, fontSize: 13 }}>
+                      <Edit3 size={14} /> View Grid
+                    </Link>
+                    {v.status === 'draft' ? (
+                      <button
+                        type="button"
+                        className="mob-btn-primary"
+                        style={{ flex: 1, minHeight: 40, fontSize: 13 }}
+                        disabled={publishMutation.isPending}
+                        onClick={() => publishMutation.mutate({ version_id: v.id, effective_from: effectiveDate, allow_conflicts: true })}
+                      >
+                        Publish
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="mob-btn-secondary"
+                        style={{ flex: 1, minHeight: 40, fontSize: 13 }}
+                        disabled={restoreMutation.isPending}
+                        onClick={() => restoreMutation.mutate(v.id)}
+                      >
+                        Restore Draft
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="mob-reg-list">
+            {rooms.length === 0 ? (
+              <div className="mob-empty">No rooms configured.</div>
+            ) : (
+              rooms.map((r) => (
+                <div key={r.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{r.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'capitalize' }}>{r.room_type || 'classroom'}</div>
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)' }}>Cap {r.capacity}</span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     );
   }

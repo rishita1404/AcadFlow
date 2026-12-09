@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { departmentApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import Button from '../../components/ui/Button.jsx';
 import {
   ResponsiveContainer,
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 
 export default function DeanTrends() {
+  const isMobile = useIsMobile();
   const { user } = useAuth();
   const departmentId = user?.department_id || 1;
 
@@ -112,6 +114,114 @@ export default function DeanTrends() {
   };
 
   const hotspots = trends?.top_hotspots || [];
+
+  if (isMobile) {
+    const mentors = Array.isArray(mentorLoad) ? mentorLoad : (mentorLoad?.mentors || []);
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Department Trends</h1>
+            <div className="mob-reg-sub">Last {weeks} weeks</div>
+          </div>
+          <button type="button" onClick={handleExportExcel} className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} disabled={exporting}>
+            <Download size={15} /> {exporting ? 'Exporting...' : 'Excel'}
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '10px 0' }}>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'trends' ? 'is-active' : ''}`} style={{ justifyContent: 'center' }} onClick={() => setActiveTab('trends')}>
+            Risk Trends
+          </button>
+          <button type="button" className={`mob-seg-btn ${activeTab === 'mentors' ? 'is-active' : ''}`} style={{ justifyContent: 'center' }} onClick={() => setActiveTab('mentors')}>
+            Mentor Load
+          </button>
+        </div>
+
+        {activeTab === 'trends' ? (
+          <>
+            <div style={{ marginBottom: 10 }}>
+              <select aria-label="Time window" value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className="mob-select">
+                <option value={4}>Last 4 weeks</option>
+                <option value={8}>Last 8 weeks</option>
+                <option value={12}>Last 12 weeks</option>
+              </select>
+            </div>
+
+            <div className="mob-stat-grid" style={{ marginBottom: 12 }}>
+              <div className="mob-stat-tile">
+                <div className="mob-stat-val">{funnel.flagged}</div>
+                <div className="mob-stat-lbl">Flagged</div>
+              </div>
+              <div className="mob-stat-tile">
+                <div className="mob-stat-val">{funnel.contacted}</div>
+                <div className="mob-stat-lbl">Contacted</div>
+              </div>
+              <div className="mob-stat-tile">
+                <div className="mob-stat-val">{funnel.recovered}</div>
+                <div className="mob-stat-lbl">Recovered</div>
+              </div>
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Top Hotspots ({hotspots.length})</h2>
+            </div>
+            <div className="mob-reg-list">
+              {hotspots.length === 0 ? (
+                <div className="mob-empty">No hotspots flagged.</div>
+              ) : (
+                hotspots.map((h, i) => (
+                  <div key={i} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{h.course_code || h.label}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{h.course_name || h.detail || 'Risk hotspot'}</div>
+                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--crit-fg)' }}>{h.at_risk_count ?? h.count ?? 0} at risk</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Weekly Breakdown</h2>
+            </div>
+            <div className="mob-reg-list">
+              {chartData.map((w) => (
+                <div key={w.name} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{w.name}</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    Safe {w.Safe} · Watch {w.Watch} · Risk {w['At risk'] + w['Needs support']}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="mob-reg-list">
+            {mentorsLoading ? (
+              <div className="mob-empty">Loading mentor workload...</div>
+            ) : mentorsError ? (
+              <div className="mob-empty" style={{ color: 'var(--crit-fg)' }}>Could not load mentor workload.</div>
+            ) : mentors.length === 0 ? (
+              <div className="mob-empty">No mentor load data available.</div>
+            ) : (
+              mentors.map((m, i) => (
+                <div key={m.mentor_id || i} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{m.mentor_name || m.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{m.mentee_count ?? 0} mentees</div>
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: (m.at_risk_count ?? 0) > 0 ? 'var(--crit-fg)' : 'var(--ok-fg)' }}>
+                    {m.at_risk_count ?? 0} at risk
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 60, color: 'var(--text)' }}>
