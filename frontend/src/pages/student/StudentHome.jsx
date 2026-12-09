@@ -231,7 +231,9 @@ export default function StudentHome() {
             {dash?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'Student'}
           </h1>
           <div className="mob-reg-sub">
-            {dash?.roll_no || '—'} · Overall {formatPct(dash?.overall_attendance_pct)} · {dueSoonTasks.length} due
+            {dash?.roll_no || '—'} · Overall {formatPct(dash?.overall_attendance_pct)}
+            {overdueTasks.length > 0 ? ` · ${overdueTasks.length} overdue` : ''}
+            {dueSoonTasks.length > 0 ? ` · ${dueSoonTasks.length} due soon` : ''}
           </div>
         </div>
 

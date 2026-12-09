@@ -347,21 +347,47 @@ export default function FacultyAttendanceUpload() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 6 }}>
-            <select
-              aria-label="Select course"
-              value={activeCourseId || ''}
-              onChange={(e) => setSelectedCourseId(e.target.value)}
-              className="mob-tap"
+            <div
               style={{
-                width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                padding: '8px 10px', borderRadius: 8,
-                border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 14, fontWeight: 600,
+                position: 'relative',
+                minWidth: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--ink-900)',
+                fontSize: 14,
+                fontWeight: 600,
               }}
+              className="mob-tap"
             >
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
-              ))}
-            </select>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                {selectedCourse ? `${selectedCourse.code} · ${selectedCourse.name}` : 'Select course'}
+              </span>
+              <span aria-hidden="true" style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>▾</span>
+              <select
+                aria-label="Select course"
+                value={activeCourseId || ''}
+                onChange={(e) => setSelectedCourseId(e.target.value)}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  opacity: 0,
+                  cursor: 'pointer',
+                  fontSize: 15,
+                }}
+              >
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+            </div>
             <input
               type="date"
               aria-label="Session date"
