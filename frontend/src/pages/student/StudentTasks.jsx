@@ -59,11 +59,13 @@ export default function StudentTasks() {
   );
 
   let currentList = upcomingTasks;
-  if (tab === 'this_week') currentList = thisWeekTasks;
+  if (tab === 'all') currentList = filtered;
+  else if (tab === 'this_week') currentList = thisWeekTasks;
   else if (tab === 'submitted') currentList = submittedTasks;
   else if (tab === 'missed') currentList = missedTasks;
 
   const emptyMessageByTab = {
+    all: 'No tasks or deadlines found.',
     upcoming: 'No upcoming tasks scheduled right now.',
     this_week: 'Nothing due in the next 7 days.',
     submitted: 'No submitted tasks recorded yet.',
@@ -154,6 +156,7 @@ export default function StudentTasks() {
   ];
 
   const TABS = [
+    { key: 'all', label: 'All', badge: filtered.length, content: null },
     { key: 'missed', label: 'Overdue', badge: missedTasks.length, content: null },
     { key: 'upcoming', label: 'Upcoming', badge: upcomingTasks.length, content: null },
     { key: 'this_week', label: 'This Week', badge: thisWeekTasks.length, content: null },
@@ -206,7 +209,7 @@ export default function StudentTasks() {
               role="tab"
               aria-selected={tab === t.key}
               className={`mob-seg-btn ${tab === t.key ? 'is-active' : ''}`}
-              onClick={() => setParam('tab', t.key, 'upcoming')}
+              onClick={() => setParam('tab', t.key)}
             >
               {t.label} ({t.badge})
             </button>
@@ -300,7 +303,7 @@ export default function StudentTasks() {
       <Tabs
         tabs={TABS}
         value={tab}
-        onChange={(k) => setParam('tab', k, 'upcoming')}
+        onChange={(k) => setParam('tab', k)}
         style={{ marginBottom: 'var(--space-4)' }}
       />
 
