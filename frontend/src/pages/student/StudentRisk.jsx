@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { dashboardApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatAttendanceAdvice } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
@@ -9,6 +11,7 @@ import Section, { ShowMore } from '../../components/ui/Section.jsx';
 import { FormField } from '../../components/ui/FormSection.jsx';
 import { Skeleton, ErrorState, EmptyState } from '../../components/ui/Skeleton.jsx';
 import Button from '../../components/ui/Button.jsx';
+import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 
 const COMPONENT_COLORS = {
   margin: 'var(--sage)',
@@ -18,6 +21,7 @@ const COMPONENT_COLORS = {
 };
 
 export default function StudentRisk() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlCourseId = searchParams.get('course_id');
@@ -95,6 +99,107 @@ export default function StudentRisk() {
       detail: 'No missed submission penalties incurred.',
     },
   ];
+
+  if (isMobile) {
+    const score = activeCourse?.risk_score != null ? Math.round(activeCourse.risk_score) : null;
+    const isUnrec = activeCourse && !activeCourse.insufficient_data && activeCourse.buffer != null && activeCourse.buffer < 0;
+    const StatusIcon = isUnrec ? AlertTriangle : (activeCourse?.risk_band === 'Safe' ? CheckCircle2 : Clock);
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Risk Radar</h1>
+          <div className="mob-reg-sub">Decision support, not a penalty</div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Select subject" style={{ marginTop: 8 }}>
+          {courses.map((c) => {
+            const sel = c.course_id === activeCourse?.course_id;
+            return (
+              <button
+                key={c.course_id}
+                type="button"
+                role="tab"
+                aria-selected={sel}
+                className={`mob-seg-btn ${sel ? 'is-active' : ''}`}
+                onClick={() => selectCourse(c.course_id)}
+              >
+                {c.code}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeCourse && (
+          <>
+            <div className="mob-action-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-900)' }}>
+                  {activeCourse.code} · {activeCourse.name}
+                </div>
+                <span style={{ fontSize: 18, fontWeight: 800, color: score != null && score > 54 ? 'var(--crit-fg)' : 'var(--ok-fg)', flexShrink: 0 }}>
+                  {score ?? '—'}/100
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: isUnrec ? 'var(--crit-fg)' : 'var(--ink-900)', marginTop: 8 }}>
+                <StatusIcon size={16} />
+                <span>{formatAttendanceAdvice(activeCourse, dash?.attendance_threshold ?? 75)}</span>
+              </div>
+            </div>
+
+            <div className="mob-reg-section-head">
+              <h2 className="mob-reg-section-title">Risk Factors</h2>
+            </div>
+            <div className="mob-reg-list">
+              {components.map(({ label, value, detail }) => (
+                <div key={label} className="mob-reg-row">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{label}</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', textAlign: 'right' }}>{value}</span>
+                  </div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>{detail}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mob-action-card">
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, margin: '0 0 6px', color: 'var(--ink-900)' }}>
+                Impact Preview
+              </h3>
+              <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 12px' }}>
+                See how missing upcoming classes affects your attendance.
+              </p>
+              <form onSubmit={handleSimulate} style={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: 10, alignItems: 'center' }}>
+                <input
+                  id="sim-miss-count-mob"
+                  aria-label="Classes to miss"
+                  type="number"
+                  min="1"
+                  max="15"
+                  value={missCount}
+                  onChange={(e) => setMissCount(Number(e.target.value))}
+                  className="mob-input"
+                />
+                <button type="submit" className="mob-btn-primary" disabled={simulateMutation.isPending}>
+                  {simulateMutation.isPending ? 'Checking...' : 'Preview Impact'}
+                </button>
+              </form>
+              {simResult && (
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: simResult.is_recoverable ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
+                    {simResult.is_recoverable ? 'Target stays reachable' : "Can't reach 75% this semester"}
+                  </div>
+                  <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 4 }}>
+                    Attendance: {simResult.current_attendance_pct}% → {simResult.simulated_attendance_pct}% · Reserve: {simResult.current_buffer ?? 0} → {simResult.simulated_buffer ?? 0}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto', paddingBottom: 'var(--space-8)' }}>

@@ -9,7 +9,8 @@ import {
   dashboardApi,
 } from '../../api/endpoints.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import { getLocalDateStr } from '../../utils/format.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { getLocalDateStr, formatShortDate } from '../../utils/format.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import PressureHeatmap, {
   PressureLegend,
@@ -21,6 +22,7 @@ import {
   BookOpen,
   AlertCircle,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   X,
   Trash2,
@@ -31,6 +33,7 @@ import {
 } from 'lucide-react';
 
 export default function StudentCalendar() {
+  const isMobile = useIsMobile();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -83,6 +86,7 @@ export default function StudentCalendar() {
   const monthStr = `${year}-${String(month).padStart(2, '0')}`;
   const lastPressureTriggerRef = useRef(null);
   const [selectedPressureDate, setSelectedPressureDate] = useState(null);
+  const todayLocalStr = getLocalDateStr();
 
   // PRD Module F forecast query (for Pressure Heatmap mode)
   const { data: forecastData, isLoading: loadingForecast, error: forecastError } = useQuery({
@@ -352,6 +356,282 @@ export default function StudentCalendar() {
   const calendarCells = [];
   for (let i = 0; i < firstDayOfWeek; i++) calendarCells.push(null);
   for (let d = 1; d <= totalDays; d++) calendarCells.push(d);
+
+  if (isMobile) {
+    const mobileDays = [];
+    for (let i = 0; i < firstDayOfWeek; i++) mobileDays.push(null);
+    for (let d = 1; d <= totalDays; d++) mobileDays.push(d);
+
+    const monthHolidays = (studentHolidays || []).filter((h) => String(h.holiday_date || h.date || '').startsWith(monthStr));
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <h1 className="mob-reg-title">Calendar</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button type="button" onClick={handlePrevMonth} aria-label="Previous month" className="mob-icon-btn" style={{ minWidth: 40, minHeight: 40 }}>
+                <ChevronLeft size={18} />
+              </button>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', minWidth: 100, textAlign: 'center' }}>
+                {monthName.slice(0, 3)} {year}
+              </span>
+              <button type="button" onClick={handleNextMonth} aria-label="Next month" className="mob-icon-btn" style={{ minWidth: 40, minHeight: 40 }}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, marginTop: 10 }}>
+            <select
+              aria-label="Filter by course"
+              value={courseFilter}
+              onChange={(e) => handleCourseFilterChange(e.target.value)}
+              className="mob-select"
+            >
+              <option value="all">All courses</option>
+              {enrolledCourses.map((c) => (
+                <option key={c.course_id} value={String(c.course_id)}>{c.code} · {c.name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setPlanMode((p) => !p)}
+              className={`mob-seg-btn ${planMode ? 'is-active' : ''}`}
+            >
+              {planMode ? 'Done' : 'Plan Leave'}
+            </button>
+          </div>
+        </div>
+
+        {actionMessage && (
+          <div role="status" className="mob-action-card" style={{ borderColor: 'var(--ok-fg)', color: 'var(--ok-fg)', fontSize: 14, fontWeight: 600 }}>
+            {actionMessage}
+          </div>
+        )}
+
+        <div className="mob-segmented" style={{ marginTop: 8 }}>
+          <button type="button" className={`mob-seg-btn ${mode === 'attendance' ? 'is-active' : ''}`} onClick={() => setMode('attendance')}>
+            Attendance
+          </button>
+          <button type="button" className={`mob-seg-btn ${mode === 'pressure' ? 'is-active' : ''}`} onClick={() => setMode('pressure')}>
+            Pressure
+          </button>
+        </div>
+
+        {planMode && (
+          <div className="mob-action-card" style={{ marginTop: 4 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)' }}>
+              {plannedDates.length === 0 ? 'Tap future dates to preview leave impact' : `${plannedDates.length} date(s) selected`}
+            </div>
+            {planProjection && plannedDates.length > 0 && (
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                {planProjection.summary || `Projected attendance updated for ${plannedDates.length} day(s).`}
+              </div>
+            )}
+            {plannedDates.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="mob-btn-primary"
+                  style={{ flex: 1 }}
+                  disabled={savePlannedAbsences.isPending}
+                  onClick={() => savePlannedAbsences.mutate(plannedDates)}
+                >
+                  {savePlannedAbsences.isPending ? 'Saving...' : 'Save Plan'}
+                </button>
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  onClick={() => { setPlannedDates([]); computeProjection([]); }}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {mode === 'pressure' ? (
+          <div style={{ marginTop: 8 }}>
+            {loadingForecast ? (
+              <Skeleton lines={6} />
+            ) : forecastError ? (
+              <div className="mob-empty">Could not load pressure forecast.</div>
+            ) : (
+              <>
+                <PressureLegend />
+                <div style={{ marginTop: 8, overflowX: 'auto' }}>
+                  <PressureHeatmap
+                    days={forecastData?.days || []}
+                    monthStr={monthStr}
+                    selectedDate={selectedPressureDate}
+                    onSelectDay={(dStr, el) => {
+                      lastPressureTriggerRef.current = el;
+                      setSelectedPressureDate(dStr);
+                    }}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', paddingBottom: 6 }}>
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}
+            </div>
+            {loadingCal ? (
+              <Skeleton lines={6} />
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+                {mobileDays.map((d, idx) => {
+                  if (!d) return <div key={`e-${idx}`} />;
+                  const dStr = getCellDateStr(d);
+                  const info = dayMap[dStr] || {};
+                  const isToday = dStr === todayLocalStr;
+                  const isPlanned = plannedDates.includes(dStr);
+                  const sessions = info.sessions || [];
+                  const hasAbsent = sessions.some(s => s.status === 'absent' && !s.leave_type);
+                  const hasPresent = sessions.some(s => s.status === 'present' || s.status === 'attended' || s.leave_type);
+                  const hasDue = (info.assignments_due || []).length > 0;
+                  const dotColor = isPlanned
+                    ? 'var(--accent)'
+                    : hasAbsent
+                      ? 'var(--crit-fg)'
+                      : hasPresent
+                        ? 'var(--ok-fg)'
+                        : info.is_holiday || info.is_student_planned_holiday
+                          ? 'var(--watch-fg)'
+                          : null;
+
+                  return (
+                    <button
+                      key={dStr}
+                      type="button"
+                      onClick={() => {
+                        if (planMode && dStr >= todayLocalStr) {
+                          togglePlannedDate(dStr);
+                        } else {
+                          setSelectedDay(info);
+                        }
+                      }}
+                      style={{
+                        minHeight: 44,
+                        borderRadius: 8,
+                        border: isPlanned ? '2px solid var(--accent)' : isToday ? '2px solid var(--ink-900)' : '1px solid var(--border)',
+                        background: isPlanned ? 'var(--bg)' : 'var(--surface)',
+                        color: info.is_weekend ? 'var(--text-muted)' : 'var(--ink-900)',
+                        fontSize: 14,
+                        fontWeight: isToday || isPlanned ? 800 : 600,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 3,
+                        cursor: 'pointer',
+                        padding: 2,
+                      }}
+                    >
+                      <span>{d}</span>
+                      <span style={{ display: 'flex', gap: 3, height: 5 }}>
+                        {dotColor && <span style={{ width: 5, height: 5, borderRadius: '50%', background: dotColor }} />}
+                        {hasDue && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--watch-fg)' }} />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Planned Leaves ({monthHolidays.length})</h2>
+          {monthHolidays.length > 0 && (
+            <button type="button" onClick={handleResetLeaves} style={{ background: 'none', border: 'none', color: 'var(--crit-fg)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              Reset all
+            </button>
+          )}
+        </div>
+        <div className="mob-reg-list">
+          {monthHolidays.length === 0 ? (
+            <div className="mob-empty">No planned leaves in {monthName}.</div>
+          ) : (
+            monthHolidays.map((h) => {
+              const dStr = String(h.holiday_date || h.date || '');
+              return (
+                <div key={h.id || dStr} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{formatShortDate(dStr) || dStr}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{h.label || h.reason || 'Planned leave'}</div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove planned leave for ${dStr}`}
+                    onClick={() => deleteSingleHoliday(dStr)}
+                    className="mob-icon-btn"
+                    style={{ color: 'var(--crit-fg)' }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {selectedDay && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedDay(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={`Details for ${selectedDay.date}`} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 19, margin: 0, color: 'var(--ink-900)' }}>
+                  {formatShortDate(selectedDay.date) || selectedDay.date}
+                </h3>
+                <button type="button" onClick={() => setSelectedDay(null)} className="mob-icon-btn" aria-label="Close">
+                  <X size={18} />
+                </button>
+              </div>
+              {selectedDay.holiday_label && (
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--watch-fg)', marginBottom: 10 }}>
+                  Holiday: {selectedDay.holiday_label}
+                </div>
+              )}
+              <div className="mob-reg-list">
+                {(selectedDay.sessions || []).length === 0 ? (
+                  <div className="mob-empty">No classes scheduled on this date.</div>
+                ) : (
+                  (selectedDay.sessions || []).map((s, idx) => (
+                    <div key={idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{s.course_code || s.course_name}</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{s.topic || s.period_label || 'Session'}</div>
+                      </div>
+                      <span style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize', color: s.status === 'absent' && !s.leave_type ? 'var(--crit-fg)' : 'var(--ok-fg)' }}>
+                        {s.leave_type ? `Absent (${s.leave_type})` : (s.status || 'Scheduled')}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedPressureDate && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedPressureDate(null)}>
+            <div className="mob-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <PressureDayDrawer
+                day={forecastData?.days?.find((d) => d.date === selectedPressureDate)}
+                onClose={() => setSelectedPressureDate(null)}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', color: 'var(--text)' }}>
