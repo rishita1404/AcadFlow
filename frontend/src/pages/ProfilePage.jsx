@@ -18,6 +18,7 @@ import {
 import { profileApi } from '../api/endpoints.js';
 import { useAuth } from '../app/AuthContext.jsx';
 import useIsMobile from '../hooks/useIsMobile.js';
+import { formatPct } from '../utils/format.js';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SummaryStrip from '../components/ui/SummaryStrip.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
@@ -301,7 +302,7 @@ export default function ProfilePage() {
               </div>
               <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                 <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Department</span>
-                <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{profile.department || '—'}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{profile.department_name || profile.department || '—'}</span>
               </div>
               {sp && (
                 <>
@@ -315,7 +316,7 @@ export default function ProfilePage() {
                   </div>
                   <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                     <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Mentor</span>
-                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{sp.mentor_name || '—'}</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{sp.mentor?.name || sp.mentor_name || '—'}</span>
                   </div>
                 </>
               )}
@@ -347,7 +348,7 @@ export default function ProfilePage() {
                         </div>
                       </div>
                       <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>
-                        {c.attendance_pct != null ? `${c.attendance_pct}%` : c.status}
+                        {c.attendance_pct != null ? formatPct(c.attendance_pct) : c.status}
                       </span>
                     </Link>
                   ))}

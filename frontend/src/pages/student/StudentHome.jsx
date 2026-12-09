@@ -360,7 +360,13 @@ export default function StudentHome() {
             const pct = c.attendance_pct != null ? Math.max(0, Math.min(100, Number(c.attendance_pct))) : 0;
             const belowTarget = c.attendance_pct != null && c.attendance_pct < targetPct;
             const advice = formatAttendanceAdvice(c, targetPct);
-            const isUnrec = c.buffer != null && c.buffer < 0;
+            const isUnrec = !c.insufficient_data && c.buffer != null && c.buffer < 0;
+            const isSafe = !c.insufficient_data && !belowTarget;
+            const barColor = isUnrec ? 'var(--crit-fg)' : isSafe ? 'var(--ok-fg)' : 'var(--watch-fg)';
+            const leaveParts = [];
+            if (c.dl_counted > 0) leaveParts.push(`${c.dl_counted} DL`);
+            if (c.ml_counted > 0) leaveParts.push(`${c.ml_counted} ML`);
+            const attendedText = `${c.attended ?? 0} of ${c.held ?? 0} attended${leaveParts.length ? ` (${leaveParts.join(', ')} included)` : ''}`;
             return (
               <div
                 key={c.course_id}
@@ -375,7 +381,7 @@ export default function StudentHome() {
                   <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
                     {c.code} · {c.name}
                   </span>
-                  <span style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: belowTarget ? 'var(--crit-fg)' : 'var(--ink-900)', flexShrink: 0 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: barColor, flexShrink: 0 }}>
                     {formatPct(c.attendance_pct)}
                   </span>
                 </div>
@@ -385,14 +391,14 @@ export default function StudentHome() {
                     className="mob-att-bar-fill"
                     style={{
                       width: `${pct}%`,
-                      background: belowTarget ? 'var(--crit-fg)' : 'var(--ok-bg)',
+                      background: barColor,
                     }}
                   />
                   <div className="mob-att-bar-marker" style={{ left: `${targetPct}%` }} title={`${targetPct}% target`} />
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                  <span style={{ color: 'var(--text-muted)' }}>{c.attended ?? 0}/{c.held ?? 0} attended</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{attendedText}</span>
                   <span style={{ fontWeight: 700, color: isUnrec ? 'var(--crit-fg)' : (belowTarget || c.buffer === 0) ? 'var(--risk-fg)' : 'var(--ink-900)' }}>
                     {advice}
                   </span>

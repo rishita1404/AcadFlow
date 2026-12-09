@@ -16,7 +16,7 @@ export default function StudentTasks() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get('tab') || 'upcoming';
+  const urlTab = searchParams.get('tab');
   const selectedCourse = searchParams.get('course') || 'all';
   const searchQuery = searchParams.get('q') || '';
 
@@ -50,10 +50,25 @@ export default function StudentTasks() {
   const submittedTasks = filtered.filter(t => t.submitted);
   const missedTasks = filtered.filter(t => !t.submitted && t.days_remaining !== null && t.days_remaining < 0);
 
+  const tab = urlTab || (
+    missedTasks.length > 0 ? 'missed'
+      : upcomingTasks.length > 0 ? 'upcoming'
+      : thisWeekTasks.length > 0 ? 'this_week'
+      : submittedTasks.length > 0 ? 'submitted'
+      : 'upcoming'
+  );
+
   let currentList = upcomingTasks;
   if (tab === 'this_week') currentList = thisWeekTasks;
   else if (tab === 'submitted') currentList = submittedTasks;
   else if (tab === 'missed') currentList = missedTasks;
+
+  const emptyMessageByTab = {
+    upcoming: 'No upcoming tasks scheduled right now.',
+    this_week: 'Nothing due in the next 7 days.',
+    submitted: 'No submitted tasks recorded yet.',
+    missed: "You're up to date — nothing overdue.",
+  };
 
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
@@ -136,10 +151,10 @@ export default function StudentTasks() {
   ];
 
   const TABS = [
+    { key: 'missed', label: 'Overdue', badge: missedTasks.length, content: null },
     { key: 'upcoming', label: 'Upcoming', badge: upcomingTasks.length, content: null },
     { key: 'this_week', label: 'This Week', badge: thisWeekTasks.length, content: null },
     { key: 'submitted', label: 'Submitted', badge: submittedTasks.length, content: null },
-    { key: 'missed', label: 'Missed', badge: missedTasks.length, content: null },
   ];
 
   if (isMobile) {
@@ -197,7 +212,7 @@ export default function StudentTasks() {
 
         <div className="mob-reg-list">
           {visibleList.length === 0 ? (
-            <div className="mob-empty">No tasks in this category.</div>
+            <div className="mob-empty">{emptyMessageByTab[tab] || 'No tasks here.'}</div>
           ) : (
             visibleList.map((task) => {
               const isNotice = task.type === 'notice';

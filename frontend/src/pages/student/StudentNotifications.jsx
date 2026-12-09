@@ -5,7 +5,61 @@ import { notificationApi } from '../../api/endpoints.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { getLocalDateStr, formatShortDate } from '../../utils/format.js';
 import { Skeleton, EmptyState } from '../../components/ui/Skeleton.jsx';
-import { Check, AlertCircle } from 'lucide-react';
+import { Check, AlertCircle, Bell, Calendar, FileWarning, Clock } from 'lucide-react';
+
+function stripEmojis(text = '') {
+  return String(text).replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, '').trim();
+}
+
+function getNotificationIcon(type = '') {
+  const t = String(type).toLowerCase();
+  if (t.includes('missed') || t.includes('risk') || t.includes('buffer')) return AlertCircle;
+  if (t.includes('assignment') || t.includes('deadline')) return FileWarning;
+  if (t.includes('timetable')) return Calendar;
+  if (t.includes('reminder')) return Clock;
+  return Bell;
+}
+
+function groupMobileNotifications(items) {
+  const out = [];
+  const missedGroups = new Map();
+  for (const n of items) {
+    const isMissed = (n.type || '').includes('missed') || /missed submission/i.test(n.title || '');
+    if (isMissed) {
+      const courseMatch = String(n.message || '').match(/\bin\s+([A-Z]{2,}\d{2,}[A-Z0-9]*)/i);
+      const courseCode = n.course_code || (courseMatch ? courseMatch[1] : 'Course');
+      if (!missedGroups.has(courseCode)) {
+        const groupObj = {
+          ...n,
+          _groupKey: `missed-${courseCode}`,
+          _count: 1,
+          _courseCode: courseCode,
+        };
+        missedGroups.set(courseCode, groupObj);
+        out.push(groupObj);
+      } else {
+        const grp = missedGroups.get(courseCode);
+        grp._count += 1;
+        if (!n.is_read) grp.is_read = false;
+      }
+    } else {
+      out.push(n);
+    }
+  }
+  return out.map((item) => {
+    if (item._count && item._count > 1) {
+      return {
+        ...item,
+        title: `${item._count} missed submissions in ${item._courseCode}`,
+        message: 'Tap to review missed and pending tasks.',
+      };
+    }
+    return {
+      ...item,
+      title: stripEmojis(item.title),
+    };
+  });
+}
 
 export default function StudentNotifications() {
   const isMobile = useIsMobile();
@@ -79,36 +133,42 @@ export default function StudentNotifications() {
 
   if (isMobile) {
     const unreadCount = notifications.filter(n => !n.is_read).length;
+    const mobToday = groupMobileNotifications(todayList);
+    const mobEarlier = groupMobileNotifications(earlierList);
     const renderMobRow = (n) => {
       const isUnread = !n.is_read;
       const isUrgent = n.priority === 'urgent' || n.priority === 'high';
+      const TypeIcon = getNotificationIcon(n.type);
       return (
         <div
-          key={n.id}
+          key={n._groupKey || n.id}
           role="button"
           tabIndex={0}
           className={`mob-reg-row ${isUnread ? 'is-highlight' : ''}`}
           onClick={() => handleDeepLink(n)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleDeepLink(n); } }}
-          style={{ cursor: 'pointer' }}
+          style={{ cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 10 }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 15, fontWeight: isUnread ? 700 : 600, color: 'var(--ink-900)' }}>
-              {n.title}
-            </span>
-            {isUrgent && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, color: 'var(--crit-fg)', flexShrink: 0 }}>
-                <AlertCircle size={13} /> Urgent
+          <TypeIcon size={18} style={{ color: isUrgent ? 'var(--crit-fg)' : 'var(--accent)', marginTop: 2, flexShrink: 0 }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+              <span style={{ fontSize: 15, fontWeight: isUnread ? 700 : 600, color: 'var(--ink-900)' }}>
+                {n.title}
               </span>
-            )}
-          </div>
-          {n.message && (
-            <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
-              {n.message}
+              {isUrgent && (
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--crit-fg)', flexShrink: 0 }}>
+                  Urgent
+                </span>
+              )}
             </div>
-          )}
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
-            {formatShortDate(n.created_at) || 'Recent'}{isUnread ? ' · Unread' : ''}
+            {n.message && (
+              <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
+                {n.message}
+              </div>
+            )}
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
+              {formatShortDate(n.created_at) || 'Recent'}{isUnread ? ' · Unread' : ''}
+            </div>
           </div>
         </div>
       );
@@ -148,20 +208,20 @@ export default function StudentNotifications() {
           <div className="mob-empty">You are all caught up.</div>
         ) : (
           <>
-            {todayList.length > 0 && (
+            {mobToday.length > 0 && (
               <>
                 <div className="mob-reg-section-head">
                   <h2 className="mob-reg-section-title">Today</h2>
                 </div>
-                <div className="mob-reg-list">{todayList.map(renderMobRow)}</div>
+                <div className="mob-reg-list">{mobToday.map(renderMobRow)}</div>
               </>
             )}
-            {earlierList.length > 0 && (
+            {mobEarlier.length > 0 && (
               <>
                 <div className="mob-reg-section-head">
                   <h2 className="mob-reg-section-title">Earlier</h2>
                 </div>
-                <div className="mob-reg-list">{earlierList.map(renderMobRow)}</div>
+                <div className="mob-reg-list">{mobEarlier.map(renderMobRow)}</div>
               </>
             )}
           </>

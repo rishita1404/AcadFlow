@@ -477,6 +477,20 @@ export default function StudentCalendar() {
           </div>
         ) : (
           <div style={{ marginTop: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--ok-fg)' }} /> Present
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--crit-fg)' }} /> Absent
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)' }} /> Leave
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--watch-fg)' }} /> Holiday
+              </span>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', paddingBottom: 6 }}>
               {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}
             </div>
@@ -487,27 +501,21 @@ export default function StudentCalendar() {
                 {mobileDays.map((d, idx) => {
                   if (!d) return <div key={`e-${idx}`} />;
                   const dStr = getCellDateStr(d);
-                  const info = dayMap[dStr] || {};
+                  const info = dayMap[dStr] || { date: dStr, sessions: [] };
                   const isToday = dStr === todayLocalStr;
                   const isPlanned = plannedDates.includes(dStr);
                   const sessions = info.sessions || [];
                   const hasAbsent = sessions.some(s => s.status === 'absent' && !s.leave_type);
-                  const hasPresent = sessions.some(s => s.status === 'present' || s.status === 'attended' || s.leave_type);
+                  const hasLeave = isPlanned || info.is_student_planned_holiday || sessions.some(s => Boolean(s.leave_type));
+                  const hasPresent = sessions.some(s => s.status === 'present' || s.status === 'attended');
+                  const hasHoliday = Boolean(info.is_institution_holiday || info.is_holiday);
                   const hasDue = (info.assignments_due || []).length > 0;
-                  const dotColor = isPlanned
-                    ? 'var(--accent)'
-                    : hasAbsent
-                      ? 'var(--crit-fg)'
-                      : hasPresent
-                        ? 'var(--ok-fg)'
-                        : info.is_holiday || info.is_student_planned_holiday
-                          ? 'var(--watch-fg)'
-                          : null;
 
                   return (
                     <button
                       key={dStr}
                       type="button"
+                      aria-label={`Calendar ${dStr}`}
                       onClick={() => {
                         if (planMode && dStr >= todayLocalStr) {
                           togglePlannedDate(dStr);
@@ -516,7 +524,7 @@ export default function StudentCalendar() {
                         }
                       }}
                       style={{
-                        minHeight: 44,
+                        minHeight: 46,
                         borderRadius: 8,
                         border: isPlanned ? '2px solid var(--accent)' : isToday ? '2px solid var(--ink-900)' : '1px solid var(--border)',
                         background: isPlanned ? 'var(--bg)' : 'var(--surface)',
@@ -533,9 +541,12 @@ export default function StudentCalendar() {
                       }}
                     >
                       <span>{d}</span>
-                      <span style={{ display: 'flex', gap: 3, height: 5 }}>
-                        {dotColor && <span style={{ width: 5, height: 5, borderRadius: '50%', background: dotColor }} />}
-                        {hasDue && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--watch-fg)' }} />}
+                      <span style={{ display: 'flex', gap: 3, height: 6, alignItems: 'center' }}>
+                        {hasPresent && <span title="Present" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--ok-fg)' }} />}
+                        {hasAbsent && <span title="Absent" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--crit-fg)' }} />}
+                        {hasLeave && <span title="Leave" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} />}
+                        {hasHoliday && !hasLeave && <span title="Holiday" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--watch-fg)' }} />}
+                        {hasDue && <span title="Deadline" style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--ink-900)' }} />}
                       </span>
                     </button>
                   );

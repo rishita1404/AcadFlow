@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { courseApi, attendanceApi, assignmentApi, riskApi } from '../../api/endpoints.js';
+import { courseApi, attendanceApi, assignmentApi, riskApi, timetableApi } from '../../api/endpoints.js';
 import { useAuth } from '../../app/AuthContext.jsx';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatPct, formatShortDate, formatAttendanceAdvice } from '../../utils/format.js';
@@ -11,7 +11,7 @@ import ScoreExpander from '../../components/ScoreExpander.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
-import { ArrowLeft, Calendar, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
+import { Calendar, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
 
 export default function StudentCourseDetail() {
   const isMobile = useIsMobile();
@@ -47,6 +47,26 @@ export default function StudentCourseDetail() {
     queryFn: () => riskApi.getStudentRisk(studentId).then(r => r.data).catch(() => null),
   });
 
+  const { data: myTimetable = [] } = useQuery({
+    queryKey: ['student-timetable'],
+    queryFn: () => timetableApi.getMyTimetable().then(r => r.data || []).catch(() => []),
+  });
+
+  const scheduleSummary = useMemo(() => {
+    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const matching = (Array.isArray(myTimetable) ? myTimetable : []).filter(
+      (s) => s.course_id === courseId || (course?.code && s.course_code === course.code)
+    );
+    if (matching.length === 0) return 'See Weekly Timetable';
+    return matching
+      .map((s) => {
+        const d = s.day_name ? s.day_name.slice(0, 3) : (dayNames[s.day] || '');
+        const time = s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : (s.period_label || '');
+        return `${d} ${time}`.trim();
+      })
+      .join(', ');
+  }, [myTimetable, courseId, course?.code]);
+
   if (loadingCourse) {
     return (
       <div style={{ maxWidth: 1280, margin: '0 auto' }}>
@@ -77,10 +97,7 @@ export default function StudentCourseDetail() {
     return (
       <div style={{ paddingBottom: 16 }}>
         <div className="mob-reg-header">
-          <Link to="/student/attendance" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 40 }}>
-            <ArrowLeft size={16} /> All subjects
-          </Link>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', marginTop: 2 }}>{course?.code}</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>{course?.code}</div>
           <h1 className="mob-reg-title" style={{ marginTop: 2 }}>{course?.name || 'Course Detail'}</h1>
           <div className="mob-reg-sub">
             {course?.department_name || 'CSE AI'} · {course?.total_classes || 60} planned classes
@@ -117,7 +134,7 @@ export default function StudentCourseDetail() {
             </div>
             <div className="mob-reg-row">
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>SCHEDULE</div>
-              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>Mon 09:00 – 10:00, Wed 11:15 – 12:15</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>{scheduleSummary}</div>
             </div>
             <div className="mob-reg-row">
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>OFFICE HOURS</div>
@@ -318,7 +335,7 @@ export default function StudentCourseDetail() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
               <div style={infoBoxStyle}>
                 <div style={{ fontWeight: 600, color: 'var(--ink-900)', fontSize: 13 }}>Schedule</div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>Mon 09:00 - 10:00, Wed 11:15 - 12:15</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>{scheduleSummary}</div>
               </div>
               <div style={infoBoxStyle}>
                 <div style={{ fontWeight: 600, color: 'var(--ink-900)', fontSize: 13 }}>Office Hours</div>

@@ -5,7 +5,7 @@ import { assignmentApi, submissionApi } from '../../api/endpoints.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { formatSubmittedAt, formatRelativeTime, formatShortDate } from '../../utils/format.js';
-import { ArrowLeft, Upload, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { Upload, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 
 export default function StudentAssignmentDetail() {
   const isMobile = useIsMobile();
@@ -102,10 +102,7 @@ export default function StudentAssignmentDetail() {
     return (
       <div style={{ paddingBottom: 16 }}>
         <div className="mob-reg-header">
-          <Link to="/student/tasks" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 40 }}>
-            <ArrowLeft size={16} /> Back to Tasks
-          </Link>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>Assignment #{assignment?.id}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 700, color: statusColor }}>
               <StatusIcon size={14} /> {statusLabel}

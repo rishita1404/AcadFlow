@@ -72,16 +72,14 @@ export default function StudentRisk() {
   const components = [
     {
       label: '1. Attendance Buffer & Cushion',
-      value: activeCourse.buffer != null
-        ? (activeCourse.buffer < 0 ? 'Not recoverable by attendance alone' : `${activeCourse.buffer} classes cushion`)
-        : 'N/A',
+      value: formatAttendanceAdvice(activeCourse, dash?.attendance_threshold ?? 75),
       detail: activeCourse.buffer == null
         ? 'Awaiting session records.'
         : activeCourse.buffer < 0
-        ? 'Attendance is below the required 75% limit.'
+        ? "Can't reach 75% this semester by attendance alone."
         : activeCourse.buffer >= 3
-        ? `Healthy cushion of ${activeCourse.buffer} classes kept in reserve for illness and emergencies.`
-        : `Close to margin. Your cushion is ${activeCourse.buffer} classes in reserve.`,
+        ? `Healthy reserve of ${activeCourse.buffer} classes for illness and emergencies.`
+        : `Close to margin. ${activeCourse.buffer} classes of reserve left.`,
     },
     {
       label: '2. Attendance Trend Trajectory',
@@ -350,7 +348,7 @@ export default function StudentRisk() {
                   borderTop: '1px solid var(--border)',
                 }}>
                   <div style={{ fontWeight: 700, fontSize: 13, color: simResult.is_recoverable ? 'var(--ok-fg)' : 'var(--crit-fg)' }}>
-                    {simResult.is_recoverable ? 'Target Remains Reachable' : 'Not Recoverable by Attendance Alone'}
+                    {simResult.is_recoverable ? 'Target Remains Reachable' : "Can't reach 75% this semester"}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 'var(--space-2)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)', fontVariantNumeric: 'tabular-nums' }}>
                     <div>Reserve Cushion: <strong>{simResult.current_buffer ?? 0} → {simResult.simulated_buffer ?? 0}</strong></div>

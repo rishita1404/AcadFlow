@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { dashboardApi } from '../../api/endpoints.js';
@@ -10,12 +11,20 @@ import Section from '../../components/ui/Section.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
-import { Calendar, CalendarDays, Search, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
+import { Calendar, CalendarDays, Search, AlertTriangle, CheckCircle2, Clock, MoreHorizontal, X } from 'lucide-react';
+
+function formatAttendedLabel(c) {
+  const parts = [];
+  if (c.dl_counted > 0) parts.push(`${c.dl_counted} DL`);
+  if (c.ml_counted > 0) parts.push(`${c.ml_counted} ML`);
+  return `${c.attended ?? 0} of ${c.held ?? 0} attended${parts.length ? ` (${parts.join(', ')} included)` : ''}`;
+}
 
 export default function StudentAttendance() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [actionCourse, setActionCourse] = useState(null);
   const searchTerm = searchParams.get('q') || '';
 
   const { data: dash, isLoading, error, dataUpdatedAt } = useQuery({
@@ -46,10 +55,11 @@ export default function StudentAttendance() {
   }
 
   const courses = dash?.courses || [];
+  const targetPct = dash?.attendance_threshold ?? 75;
   const overallPct = dash?.overall_attendance_pct != null ? Number(dash.overall_attendance_pct).toFixed(1) : '—';
-  const safeCount = courses.filter(c => c.risk_band === 'Safe').length;
-  const watchCount = courses.filter(c => c.risk_band === 'Watch').length;
-  const atRiskCount = courses.filter(c => c.risk_band === 'At risk' || c.risk_band === 'Critical').length;
+  const onTrackCount = courses.filter(c => !c.insufficient_data && c.attendance_pct != null && Number(c.attendance_pct) >= targetPct).length;
+  const recoverableBelowCount = courses.filter(c => !c.insufficient_data && c.attendance_pct != null && Number(c.attendance_pct) < targetPct && (c.buffer == null || c.buffer >= 0)).length;
+  const unrecoverableCount = courses.filter(c => !c.insufficient_data && c.buffer != null && c.buffer < 0).length;
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
 
   const columns = [
@@ -81,18 +91,11 @@ export default function StudentAttendance() {
     },
     {
       key: 'attended',
-      label: 'Attended / Held',
+      label: 'Attended',
       sortValue: (c) => c.attended ?? 0,
       render: (_, c) => (
-        <div>
-          <div>
-            <strong>{c.attended ?? 0}</strong> of <strong>{c.held ?? 0}</strong> held
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            {c.present_count ?? c.attended ?? 0} present
-            {c.dl_counted > 0 && ` + ${c.dl_counted} DL`}
-            {c.ml_counted > 0 && ` + ${c.ml_counted} ML`}
-          </div>
+        <div style={{ fontSize: 13, color: 'var(--ink-900)', fontWeight: 600 }}>
+          {formatAttendedLabel(c)}
         </div>
       ),
     },
@@ -101,23 +104,10 @@ export default function StudentAttendance() {
       label: 'Eligibility & Cushion',
       sortValue: (c) => c.buffer ?? -999,
       render: (_, c) => {
-        if (c.insufficient_data) return <span style={{ color: 'var(--text-muted)' }}>Not enough data yet</span>;
-        if (c.still_need > 0 && (c.buffer == null || c.buffer < 0)) {
-          return (
-            <div>
-              <div style={{ fontWeight: 700, color: 'var(--crit-fg)' }}>Attend {c.still_need} classes</div>
-              <div style={{ fontSize: 11, color: 'var(--crit-fg)' }}>Not recoverable by attendance alone</div>
-            </div>
-          );
-        }
+        const isUnrec = !c.insufficient_data && c.buffer != null && c.buffer < 0;
         return (
-          <div>
-            <div style={{ fontWeight: 600, color: 'var(--ink-900)' }}>
-              {c.still_need > 0 ? `Attend ${c.still_need} to reach 75%` : '75% target met'}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              {c.buffer > 0 ? `Your cushion: ${c.buffer} classes, kept in reserve for illness and emergencies` : 'No reserve cushion left'}
-            </div>
+          <div style={{ fontWeight: 600, color: isUnrec ? 'var(--crit-fg)' : 'var(--ink-900)' }}>
+            {formatAttendanceAdvice(c, targetPct)}
           </div>
         );
       },
@@ -153,7 +143,6 @@ export default function StudentAttendance() {
     },
   ];
 
-  const targetPct = dash?.attendance_threshold ?? 75;
   const filteredCourses = searchTerm.trim()
     ? courses.filter(c => `${c.code} ${c.name}`.toLowerCase().includes(searchTerm.trim().toLowerCase()))
     : courses;
@@ -165,8 +154,7 @@ export default function StudentAttendance() {
           <div>
             <h1 className="mob-reg-title">Attendance</h1>
             <div className="mob-reg-sub">
-              Overall {overallPct}% · {courses.length} subjects
-              {atRiskCount > 0 ? ` · ${atRiskCount} at risk` : ''}
+              Overall {overallPct}% · {onTrackCount} on track · {recoverableBelowCount} recoverable · {unrecoverableCount} can&apos;t reach
             </div>
           </div>
           <Link to="/student/calendar" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}>
@@ -201,13 +189,13 @@ export default function StudentAttendance() {
               const barColor = isUnrec ? 'var(--crit-fg)' : isSafe ? 'var(--ok-fg)' : 'var(--watch-fg)';
               const StatusIcon = isUnrec ? AlertTriangle : isSafe ? CheckCircle2 : Clock;
               return (
-                <div key={c.course_id} className="mob-reg-row">
+                <div key={c.course_id} className="mob-reg-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <div
                     role="button"
                     tabIndex={0}
                     onClick={() => navigate(`/student/courses/${c.course_id}`)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/student/courses/${c.course_id}`); } }}
-                    style={{ cursor: 'pointer' }}
+                    style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
                       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
@@ -222,38 +210,64 @@ export default function StudentAttendance() {
                       <div className="mob-att-bar-fill" style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: barColor }} />
                       <div className="mob-att-bar-marker" style={{ left: `${targetPct}%` }} title={`${targetPct}% target`} />
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14, color: 'var(--text-muted)' }}>
-                      <span>
-                        {c.attended ?? 0}/{c.held ?? 0} held
-                        {c.dl_counted > 0 ? ` + ${c.dl_counted} DL` : ''}
-                        {c.ml_counted > 0 ? ` + ${c.ml_counted} ML` : ''}
-                      </span>
-                      <span style={{ fontWeight: 600, color: isUnrec ? 'var(--crit-fg)' : 'var(--ink-900)', textAlign: 'right' }}>
-                        {advice}
-                      </span>
+                    <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>
+                      {formatAttendedLabel(c)}
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: isUnrec ? 'var(--crit-fg)' : 'var(--ink-900)', marginTop: 2 }}>
+                      {advice}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                    <Link
-                      to={`/student/calendar?course_id=${c.course_id}&course_code=${c.code}`}
-                      className="mob-btn-secondary"
-                      style={{ flex: 1, minHeight: 40, fontSize: 13 }}
-                    >
-                      <Calendar size={14} /> Calendar
-                    </Link>
-                    <Link
-                      to={`/student/calendar?course_id=${c.course_id}&course_code=${c.code}&plan=1`}
-                      className="mob-btn-secondary"
-                      style={{ flex: 1, minHeight: 40, fontSize: 13 }}
-                    >
-                      Impact Preview
-                    </Link>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Actions for ${c.code}`}
+                    className="mob-icon-btn"
+                    onClick={() => setActionCourse(c)}
+                    style={{ flexShrink: 0 }}
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
                 </div>
               );
             })
           )}
         </div>
+
+        {actionCourse && (
+          <div className="mob-sheet-backdrop" onClick={() => setActionCourse(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={`${actionCourse.code} actions`} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0, color: 'var(--ink-900)' }}>
+                  {actionCourse.code} · {actionCourse.name}
+                </h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setActionCourse(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <button
+                type="button"
+                className="mob-sheet-item"
+                onClick={() => { navigate(`/student/courses/${actionCourse.course_id}`); setActionCourse(null); }}
+              >
+                Open Course Detail
+              </button>
+              <button
+                type="button"
+                className="mob-sheet-item"
+                onClick={() => { navigate(`/student/calendar?course_id=${actionCourse.course_id}&course_code=${actionCourse.code}`); setActionCourse(null); }}
+              >
+                <Calendar size={16} /> Open Subject Calendar
+              </button>
+              <button
+                type="button"
+                className="mob-sheet-item"
+                onClick={() => { navigate(`/student/calendar?course_id=${actionCourse.course_id}&course_code=${actionCourse.code}&plan=1`); setActionCourse(null); }}
+              >
+                <CalendarDays size={16} /> Impact Preview
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -281,10 +295,10 @@ export default function StudentAttendance() {
 
       <SummaryStrip
         items={[
-          { label: 'Overall Attendance', value: `${overallPct}%`, color: Number(overallPct) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)' },
-          { label: 'Enrolled Subjects', value: courses.length },
-          { label: 'On Track', value: safeCount, color: 'var(--ok-fg)' },
-          { label: 'Watch / Needs Attention', value: watchCount + atRiskCount, color: atRiskCount > 0 ? 'var(--crit-fg)' : 'var(--watch-fg)' },
+          { label: 'Overall Attendance', value: `${overallPct}%`, color: Number(overallPct) >= targetPct ? 'var(--ok-fg)' : 'var(--crit-fg)' },
+          { label: `On Track (≥ ${targetPct}%)`, value: onTrackCount, color: 'var(--ok-fg)' },
+          { label: 'Below Target (Recoverable)', value: recoverableBelowCount, color: recoverableBelowCount > 0 ? 'var(--watch-fg)' : 'var(--text)' },
+          { label: `Can't Reach ${targetPct}%`, value: unrecoverableCount, color: unrecoverableCount > 0 ? 'var(--crit-fg)' : 'var(--text)' },
         ]}
       />
 

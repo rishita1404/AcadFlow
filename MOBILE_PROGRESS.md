@@ -68,7 +68,9 @@
 
 ## Decisions Made
 - **Mobile detection:** `useIsMobile()` (`(max-width: 767px)`) paired with `@media (max-width: 767px)` rules in `frontend/src/styles/mobile.css` so desktop (`>= 768px`) remains completely untouched.
-- **Attendance recoverability:** `buffer < 0` is the sole condition for unrecoverable (`"Can't reach 75% this semester"`). Below 75% with `buffer >= 0` uses `"Attend X of the Y classes left"`. Above target uses `"Can miss X of the Y classes left"`.
+- **Attendance recoverability & summary:** `buffer < 0` is the sole condition for unrecoverable (`"Can't reach 75% this semester"`). Below 75% with `buffer >= 0` uses `"Attend X of the Y classes left"`. Above target uses `"Can miss X of the Y classes left"`. Both laptop and mobile Attendance summary tiles count: On track (`>= target`), Below target recoverable (`< target && buffer >= 0`), and Can't reach target (`buffer < 0`).
+- **Attended wording & percentage format:** All courses use `"X of Y attended (Z ML/DL included)"` and `formatPct()` (`68.0%`).
+- **Detail back button:** `AppShell.jsx` already renders `<PageBackButton />` on mobile, so detail pages (`StudentAssignmentDetail`, `StudentCourseDetail`) do not render a duplicate back link.
 - **No database/schema changes:** All UI/API fixes preserve existing database schema and demo data.
 
 ---
