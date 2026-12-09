@@ -8,7 +8,7 @@ import json
 import secrets
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
@@ -24,7 +24,6 @@ from app.core.rate_limit import RateLimiter
 from app.core.security import get_password_hash
 from app.models import (
     AuditLogModel,
-    CircularDepartmentModel,
     CircularModel,
     CourseModel,
     CourseStaffModel,

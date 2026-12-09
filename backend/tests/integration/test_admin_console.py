@@ -7,11 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.security import get_password_hash
 from app.core.tokens import create_access_token
 from app.models import (
-    AuditLogModel,
-    CourseModel,
     DepartmentModel,
-    RiskConfigModel,
-    SemesterModel,
     UserModel,
 )
 

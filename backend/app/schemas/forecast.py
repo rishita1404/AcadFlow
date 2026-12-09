@@ -1,6 +1,7 @@
 """Pydantic schemas for Academic Pressure Forecast (Module F)."""
 
 from typing import List, Optional
+
 from pydantic import BaseModel
 
 

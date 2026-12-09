@@ -16,10 +16,7 @@ Covers all 11 PRD test cases:
 """
 
 from datetime import date, datetime, timezone
-from unittest.mock import patch
 
-from fastapi.testclient import TestClient
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.tokens import create_access_token
@@ -30,13 +27,10 @@ from app.models import (
     CourseModel,
     EnrolmentModel,
     RiskSnapshotModel,
-    StudentModel,
     SubmissionModel,
-    UserModel,
 )
 from app.models.notice import NoticeDeadlineModel, NoticeModel, NoticeRecipientModel
 from app.services.pressure_forecast import compute_forecast
-from app.services.risk import RiskConfig, compute_risk_score
 
 
 def _auth_headers(user_id: int, role: str = "student", email: str = "student1@acadflow.edu"):
@@ -305,6 +299,7 @@ def test_8_breakdown_sums_to_score_every_day(db_session: Session):
 
 def test_9_forecast_never_writes_risk_snapshots_or_clears_dash_cache(db_session: Session):
     import inspect
+
     import app.services.pressure_forecast as pf_mod
 
     before_snaps = db_session.query(RiskSnapshotModel).count()
@@ -353,6 +348,7 @@ def test_10_notice_deadline_adds_1_to_forecast_and_zero_to_risk_score(db_session
 def test_11_another_student_id_returns_403_and_endpoint_returns_own_data(db_session: Session):
     import pytest
     from fastapi import HTTPException
+
     from app.api.v1.endpoints.me import get_monthly_forecast
 
     caller = {"sub": "1", "role": "student", "email": "student1@acadflow.edu"}

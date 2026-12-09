@@ -6,7 +6,6 @@ debounced deadline extraction with opt-in, unread tracking, and correction notic
 """
 
 import json
-import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path

@@ -49,7 +49,6 @@ from app.models.user import StudentModel, UserModel
 from app.services.buffer import DEFAULT_THRESHOLD, compute_attendance_buffer
 from app.services.risk_data import get_attendance_inputs, load_risk_config
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Configuration (not hard-coded)
 # ─────────────────────────────────────────────────────────────────────────────

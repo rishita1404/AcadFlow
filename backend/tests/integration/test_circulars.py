@@ -1,6 +1,5 @@
 """Integration tests for department-wise Official Circulars (/circulars)."""
 
-from datetime import date
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session

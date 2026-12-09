@@ -28,6 +28,7 @@ from app.core.authorization import (
     verify_access,
 )
 from app.core.deps import get_db
+from app.core.errors import NotFoundError
 from app.core.permissions import Role
 from app.models import (
     CourseStaffModel,

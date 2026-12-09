@@ -444,7 +444,7 @@ def create_circular(
         rev_count = 1
         pub_at = now
 
-    links_json = json.dumps([l.model_dump() for l in payload.links]) if payload.links else None
+    links_json = json.dumps([lnk.model_dump() for lnk in payload.links]) if payload.links else None
     circular = CircularModel(
         circular_number=circ_num,
         number_scope=scope_code,
@@ -754,7 +754,7 @@ def update_circular(
     if payload.expires_at is not None:
         circular.expires_at = payload.expires_at
     if payload.links is not None:
-        circular.links_json = json.dumps([l.model_dump() for l in payload.links])
+        circular.links_json = json.dumps([lnk.model_dump() for lnk in payload.links])
 
     now = datetime.now(timezone.utc)
     if circular.status == "draft" and payload.publish_now:

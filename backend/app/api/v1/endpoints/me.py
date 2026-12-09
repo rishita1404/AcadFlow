@@ -42,10 +42,10 @@ from app.models import (
     SubmissionModel,
     UserModel,
 )
+from app.schemas.forecast import MonthlyForecastOut
 from app.services.attendance_stats import get_course_attendance_summary
 from app.services.buffer import compute_attendance_buffer
 from app.services.calendar_service import build_attendance_calendar
-from app.schemas.forecast import MonthlyForecastOut
 from app.services.pressure_forecast import compute_forecast, compute_monthly_pressure
 from app.services.reminders import dispatch_deadline_reminders
 from app.services.risk_data import (
@@ -2071,7 +2071,9 @@ def update_my_preferences(
 # ──────────────────────────────────────────────────────────────────────────────
 
 import re as _re
+
 from pydantic import ConfigDict
+
 from app.core.rate_limit import RateLimiter
 from app.core.security import get_password_hash, verify_password
 from app.core.tokens import create_access_token

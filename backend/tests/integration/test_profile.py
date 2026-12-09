@@ -1,8 +1,9 @@
 """Integration tests for /me/profile, /me/change-password, and /me/sign-out-all."""
 
 from datetime import date
-from sqlalchemy import select
+
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash, verify_password
@@ -18,7 +19,6 @@ from app.models import (
     MentorAssignmentModel,
     OrganizationModel,
     SemesterModel,
-    StudentModel,
     UserModel,
 )
 

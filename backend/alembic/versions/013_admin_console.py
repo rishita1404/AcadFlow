@@ -6,9 +6,10 @@ Create Date: 2026-12-08 21:05:00.000000
 """
 
 from typing import Sequence, Union
-from alembic import op
+
 import sqlalchemy as sa
 
+from alembic import op
 
 revision: str = "013_admin_console"
 down_revision: Union[str, None] = "012_circulars"
