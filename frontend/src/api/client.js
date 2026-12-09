@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 export function resolveApiBaseUrl() {
-  const envUrl = (import.meta.env.VITE_API_URL || '').trim();
+  const envUrl = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '').trim();
   const isCapacitorNative =
     typeof window !== 'undefined' &&
     Boolean(window.Capacitor?.isNativePlatform?.());

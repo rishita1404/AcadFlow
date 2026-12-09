@@ -11,8 +11,11 @@ const DEMO_ACCOUNTS = [
   { email: 'admin@acadflow.edu',       label: 'Admin',              password: 'AcadFlow@123' },
 ];
 
-// Visible only in local dev or test mode — never in production/release builds
-const SHOW_DEMO = import.meta.env.DEV || import.meta.env.MODE === 'test';
+// Visible in local dev, test mode, or when VITE_DEMO_MODE=true is explicitly set
+const SHOW_DEMO =
+  import.meta.env.DEV ||
+  import.meta.env.MODE === 'test' ||
+  import.meta.env.VITE_DEMO_MODE === 'true';
 
 export default function SignInCard({
   onLogin,
