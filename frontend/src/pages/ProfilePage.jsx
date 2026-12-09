@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { profileApi } from '../api/endpoints.js';
 import { useAuth } from '../app/AuthContext.jsx';
+import useIsMobile from '../hooks/useIsMobile.js';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SummaryStrip from '../components/ui/SummaryStrip.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
@@ -78,6 +79,7 @@ function DetailRow({ label, value }) {
 }
 
 export default function ProfilePage() {
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'account' ? 'account' : 'overview';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -246,6 +248,184 @@ export default function ProfilePage() {
     { key: 'name', label: 'Course' },
     { key: 'role', label: 'Assignment' },
   ];
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 20 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{
+            width: 48, height: 48, borderRadius: '50%',
+            background: 'var(--ink-900)', color: 'var(--on-dark)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, flexShrink: 0,
+          }}>
+            {getInitials(profile.name)}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="mob-reg-title" style={{ fontSize: 20 }}>{profile.name}</h1>
+            <div className="mob-reg-sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {profile.email}
+            </div>
+          </div>
+        </div>
+
+        <div className="mob-segmented" role="tablist" aria-label="Profile sections" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'overview'}
+            className={`mob-seg-btn ${activeTab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => handleTabChange('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'account'}
+            className={`mob-seg-btn ${activeTab === 'account' ? 'is-active' : ''}`}
+            onClick={() => handleTabChange('account')}
+          >
+            Account & Password
+          </button>
+        </div>
+
+        {activeTab === 'overview' ? (
+          <>
+            <div className="mob-reg-list">
+              <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Role</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>
+                  {duties.map(d => DUTY_META[d]?.label || d).join(', ')}
+                </span>
+              </div>
+              <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Department</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{profile.department || '—'}</span>
+              </div>
+              {sp && (
+                <>
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Roll No</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{sp.roll_no || '—'}</span>
+                  </div>
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Semester / Section</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{sp.semester || '—'} · {sp.section || '—'}</span>
+                  </div>
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Mentor</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{sp.mentor_name || '—'}</span>
+                  </div>
+                </>
+              )}
+              {fp && (
+                <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                  <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Employee ID</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{fp.employee_id || '—'}</span>
+                </div>
+              )}
+            </div>
+
+            {sp?.courses?.length > 0 && (
+              <>
+                <div className="mob-reg-section-head">
+                  <h2 className="mob-reg-section-title">Enrolled Courses ({sp.courses.length})</h2>
+                </div>
+                <div className="mob-reg-list">
+                  {sp.courses.map((c) => (
+                    <Link
+                      key={c.code}
+                      to="/student/attendance"
+                      className="mob-reg-row"
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textDecoration: 'none' }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                          {c.present} present{c.dl > 0 ? ` · ${c.dl} DL` : ''}{c.ml > 0 ? ` · ${c.ml} ML` : ''}
+                        </div>
+                      </div>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>
+                        {c.attendance_pct != null ? `${c.attendance_pct}%` : c.status}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <div style={{ marginTop: 18 }}>
+              <button
+                type="button"
+                className="mob-btn-secondary"
+                style={{ width: '100%', color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                onClick={async () => { await logout(); navigate('/login'); }}
+              >
+                <LogOut size={16} /> Sign Out
+              </button>
+            </div>
+          </>
+        ) : (
+          <div style={{ display: 'grid', gap: 12, marginTop: 8 }}>
+            <form onSubmit={handlePhoneSubmit} className="mob-action-card" style={{ margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, margin: '0 0 10px', color: 'var(--ink-900)' }}>Contact Phone</h2>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="mob-input"
+                style={{ marginBottom: 10 }}
+              />
+              <button type="submit" className="mob-btn-primary" style={{ width: '100%' }} disabled={phoneMutation.isPending}>
+                {phoneMutation.isPending ? 'Saving...' : 'Save Phone'}
+              </button>
+            </form>
+
+            <form onSubmit={handlePasswordSubmit} className="mob-action-card" style={{ margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, margin: '0 0 10px', color: 'var(--ink-900)' }}>Change Password</h2>
+              <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+                <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="Current password" className="mob-input" />
+                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password (8+ chars, upper/lower/digit)" className="mob-input" />
+                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm new password" className="mob-input" />
+              </div>
+              {pwError && <div role="alert" style={{ fontSize: 13, color: 'var(--crit-fg)', marginBottom: 10 }}>{pwError}</div>}
+              <button type="submit" className="mob-btn-primary" style={{ width: '100%' }} disabled={passwordMutation.isPending}>
+                {passwordMutation.isPending ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+
+            <div className="mob-action-card" style={{ margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, margin: '0 0 10px', color: 'var(--ink-900)' }}>Notification Preferences</h2>
+              <PreferencesPanel />
+            </div>
+
+            <div className="mob-action-card" style={{ margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, margin: '0 0 8px', color: 'var(--ink-900)' }}>Sessions</h2>
+              {!confirmSignOutAll ? (
+                <button
+                  type="button"
+                  className="mob-btn-secondary"
+                  style={{ width: '100%', color: 'var(--crit-fg)', borderColor: 'var(--crit-fg)' }}
+                  onClick={() => setConfirmSignOutAll(true)}
+                >
+                  <LogOut size={16} /> Sign Out All Devices
+                </button>
+              ) : (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setConfirmSignOutAll(false)}>Cancel</button>
+                  <button type="button" className="mob-btn-primary" style={{ flex: 1, background: 'var(--crit-fg)' }} disabled={signOutAllMutation.isPending} onClick={() => signOutAllMutation.mutate()}>
+                    Confirm Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', color: 'var(--text)' }}>

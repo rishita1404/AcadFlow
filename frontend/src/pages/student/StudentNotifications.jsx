@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { notificationApi } from '../../api/endpoints.js';
-import { getLocalDateStr } from '../../utils/format.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { getLocalDateStr, formatShortDate } from '../../utils/format.js';
 import { Skeleton, EmptyState } from '../../components/ui/Skeleton.jsx';
+import { Check, AlertCircle } from 'lucide-react';
 
 export default function StudentNotifications() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [filterType, setFilterType] = useState('all');
@@ -73,6 +76,99 @@ export default function StudentNotifications() {
       navigate('/student/home');
     }
   };
+
+  if (isMobile) {
+    const unreadCount = notifications.filter(n => !n.is_read).length;
+    const renderMobRow = (n) => {
+      const isUnread = !n.is_read;
+      const isUrgent = n.priority === 'urgent' || n.priority === 'high';
+      return (
+        <div
+          key={n.id}
+          role="button"
+          tabIndex={0}
+          className={`mob-reg-row ${isUnread ? 'is-highlight' : ''}`}
+          onClick={() => handleDeepLink(n)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleDeepLink(n); } }}
+          style={{ cursor: 'pointer' }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+            <span style={{ fontSize: 15, fontWeight: isUnread ? 700 : 600, color: 'var(--ink-900)' }}>
+              {n.title}
+            </span>
+            {isUrgent && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, color: 'var(--crit-fg)', flexShrink: 0 }}>
+                <AlertCircle size={13} /> Urgent
+              </span>
+            )}
+          </div>
+          {n.message && (
+            <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
+              {n.message}
+            </div>
+          )}
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
+            {formatShortDate(n.created_at) || 'Recent'}{isUnread ? ' · Unread' : ''}
+          </div>
+        </div>
+      );
+    };
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Notifications</h1>
+          <div className="mob-reg-sub">{unreadCount} unread</div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, margin: '12px 0 8px' }}>
+          <select
+            aria-label="Filter notifications"
+            value={filterType}
+            onChange={(e) => setFilterType(e.target.value)}
+            className="mob-select"
+          >
+            <option value="all">All alerts</option>
+            <option value="buffer_warning">Buffer warnings</option>
+            <option value="assignment_reminder">Assignment reminders</option>
+            <option value="notice_new">Notices</option>
+            <option value="timetable_updated">Timetable changes</option>
+          </select>
+          <button
+            type="button"
+            className="mob-btn-secondary"
+            disabled={markAllReadMutation.isPending}
+            onClick={() => markAllReadMutation.mutate()}
+          >
+            <Check size={15} /> Read all
+          </button>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="mob-empty">You are all caught up.</div>
+        ) : (
+          <>
+            {todayList.length > 0 && (
+              <>
+                <div className="mob-reg-section-head">
+                  <h2 className="mob-reg-section-title">Today</h2>
+                </div>
+                <div className="mob-reg-list">{todayList.map(renderMobRow)}</div>
+              </>
+            )}
+            {earlierList.length > 0 && (
+              <>
+                <div className="mob-reg-section-head">
+                  <h2 className="mob-reg-section-title">Earlier</h2>
+                </div>
+                <div className="mob-reg-list">{earlierList.map(renderMobRow)}</div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', color: 'var(--text)' }}>

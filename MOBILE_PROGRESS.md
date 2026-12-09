@@ -33,9 +33,9 @@
 - [x] Timetable (`StudentTimetable.jsx`)
 - [x] Risk (`StudentRisk.jsx`)
 - [x] Notices (`StudentNotices.jsx`)
-- [ ] Notifications (`StudentNotifications.jsx`)
-- [ ] Preferences (`StudentPreferences.jsx`)
-- [ ] Profile & password change (`ProfilePage.jsx`)
+- [x] Notifications (`StudentNotifications.jsx`)
+- [x] Preferences (`StudentPreferences.jsx`)
+- [x] Profile & password change (`ProfilePage.jsx`)
 
 ### Group B: Faculty / Mentor
 - [ ] Faculty Home (`FacultyHome.jsx`)
