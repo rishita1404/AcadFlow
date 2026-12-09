@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { facultyApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatPct } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -11,8 +12,10 @@ import Button from '../../components/ui/Button.jsx';
 import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 import InterventionModal from '../../components/InterventionModal.jsx';
 import { selectStyle } from '../../styles/pageStyles.js';
+import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 
 export default function FacultyMentees() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const bandFilter = searchParams.get('band') || 'ALL';
@@ -55,6 +58,104 @@ export default function FacultyMentees() {
   const watchCount = menteeList.filter(m => m.worst_risk_band === 'Watch').length;
   const riskCount = menteeList.filter(m => m.worst_risk_band === 'At risk' || m.worst_risk_band === 'Critical').length;
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined;
+
+  if (isMobile) {
+    const mobileFiltered = filteredMentees.filter((m) => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.trim().toLowerCase();
+      return `${m.name || ''} ${m.roll_no || ''}`.toLowerCase().includes(q);
+    });
+
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">My Mentees ({menteeList.length})</h1>
+            <div className="mob-reg-sub">{safeCount} on track · {riskCount} needs attention</div>
+          </div>
+          <button type="button" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} onClick={() => navigate('/faculty/leave-inbox')}>
+            Leave Inbox
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 130px', gap: 8, margin: '12px 0 8px' }}>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setParam('q', e.target.value)}
+            placeholder="Search name or roll no..."
+            aria-label="Search mentees"
+            className="mob-input"
+          />
+          <select
+            aria-label="Filter by risk band"
+            value={bandFilter}
+            onChange={(e) => setParam('band', e.target.value, 'ALL')}
+            className="mob-select"
+          >
+            <option value="ALL">All ({menteeList.length})</option>
+            <option value="Critical">Needs support</option>
+            <option value="At risk">Needs attention</option>
+            <option value="Watch">Keep an eye</option>
+            <option value="Safe">On track</option>
+          </select>
+        </div>
+
+        <div className="mob-reg-list">
+          {mobileFiltered.length === 0 ? (
+            <div className="mob-empty">No mentees match your filter.</div>
+          ) : (
+            mobileFiltered.map((m) => {
+              const band = m.worst_risk_band || 'Safe';
+              const isCrit = band === 'Critical' || band === 'At risk';
+              const Icon = isCrit ? AlertTriangle : band === 'Safe' ? CheckCircle2 : Clock;
+              const color = isCrit ? 'var(--crit-fg)' : band === 'Safe' ? 'var(--ok-fg)' : 'var(--watch-fg)';
+              return (
+                <div
+                  key={m.student_id}
+                  className="mob-reg-row"
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
+                >
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/faculty/mentees/${m.student_id}`)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/mentees/${m.student_id}`); } }}
+                    style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
+                  >
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{m.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {m.roll_no} · {formatPct(m.overall_attendance_pct)} ·{' '}
+                      <span style={{ color, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                        <Icon size={12} /> {band}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="mob-btn-secondary"
+                    style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}
+                    onClick={() => { setSelectedMentee(m); setInterventionModalOpen(true); }}
+                  >
+                    Log
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {interventionModalOpen && selectedMentee && (
+          <InterventionModal
+            isOpen={interventionModalOpen}
+            onClose={() => { setInterventionModalOpen(false); setSelectedMentee(null); }}
+            studentId={selectedMentee.student_id}
+            studentName={selectedMentee.name}
+          />
+        )}
+      </div>
+    );
+  }
 
   const columns = [
     {

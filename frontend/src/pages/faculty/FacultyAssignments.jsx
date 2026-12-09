@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { courseApi, facultyApi, assignmentApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import DeadlineCollisionWarning from '../../components/DeadlineCollisionWarning.jsx';
-import { formatSubmittedAt } from '../../utils/format.js';
+import { formatSubmittedAt, formatShortDate } from '../../utils/format.js';
+import { Plus, Edit3, X } from 'lucide-react';
 
 export default function FacultyAssignments() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const courseId = Number(id);
   const queryClient = useQueryClient();
@@ -189,6 +192,157 @@ export default function FacultyAssignments() {
     if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
     return true;
   });
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+          <div>
+            <h1 className="mob-reg-title">Assignments</h1>
+            <div className="mob-reg-sub">{course?.code || 'Course'} · {assignments.length} posted</div>
+          </div>
+          <button type="button" className="mob-btn-primary" style={{ minHeight: 40, padding: '0 14px', flexShrink: 0 }} onClick={handleOpenCreate}>
+            <Plus size={16} /> New
+          </button>
+        </div>
+
+        {assignments.length === 0 ? (
+          <div className="mob-empty" style={{ marginTop: 12 }}>No assignments posted yet.</div>
+        ) : (
+          <>
+            <div className="mob-segmented" role="tablist" aria-label="Select assignment" style={{ marginTop: 8 }}>
+              {assignments.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeAssignment?.id === a.id}
+                  className={`mob-seg-btn ${activeAssignment?.id === a.id ? 'is-active' : ''}`}
+                  onClick={() => setSelectedAssignment(a)}
+                >
+                  {a.title}
+                </button>
+              ))}
+            </div>
+
+            {activeAssignment && (
+              <div className="mob-action-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{activeAssignment.title}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    Due {formatShortDate(activeAssignment.due_at || activeAssignment.due_date)} · Grace {activeAssignment.grace_hours ?? 48}h
+                  </div>
+                </div>
+                <button type="button" className="mob-btn-secondary" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} onClick={() => handleOpenEdit(activeAssignment)}>
+                  <Edit3 size={14} /> Edit
+                </button>
+              </div>
+            )}
+
+            <div style={{ margin: '8px 0' }}>
+              <select
+                aria-label="Filter submissions by status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="mob-select"
+              >
+                <option value="ALL">All submissions ({submissions.length})</option>
+                <option value="submitted">Submitted</option>
+                <option value="late">Late</option>
+                <option value="missed">Missed</option>
+                <option value="excused">Excused</option>
+              </select>
+            </div>
+
+            <div className="mob-reg-list">
+              {filteredSubmissions.length === 0 ? (
+                <div className="mob-empty">No submissions match this status.</div>
+              ) : (
+                filteredSubmissions.map((s) => (
+                  <div key={s.id} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>
+                        {s.student_name || `Student #${s.student_id}`}
+                      </div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {s.roll_no || ''} · {s.status} {s.submitted_at ? `· ${formatSubmittedAt(s.submitted_at)}` : ''}
+                      </div>
+                    </div>
+                    {(s.status === 'missed' || s.status === 'late') && (
+                      <button
+                        type="button"
+                        className="mob-btn-secondary"
+                        style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}
+                        onClick={() => { setSelectedSubmission(s); setExcuseModalOpen(true); }}
+                      >
+                        Excuse
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
+
+        {createModalOpen && (
+          <div className="mob-sheet-backdrop" onClick={() => setCreateModalOpen(false)}>
+            <div className="mob-sheet" role="dialog" aria-label="Assignment form" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>
+                  {editingAssignmentId ? 'Edit Assignment' : 'New Assignment'}
+                </h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setCreateModalOpen(false)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleSaveAssignment} style={{ display: 'grid', gap: 10 }}>
+                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Assignment title" className="mob-input" required />
+                <select value={kind} onChange={(e) => setKind(e.target.value)} className="mob-select">
+                  <option value="assignment">Assignment</option>
+                  <option value="lab">Lab File</option>
+                  <option value="quiz">Quiz / Review</option>
+                  <option value="project">Project</option>
+                </select>
+                <input
+                  type="datetime-local"
+                  value={dueDate}
+                  onChange={(e) => { setDueDate(e.target.value); checkCollision(e.target.value, editingAssignmentId); }}
+                  className="mob-input"
+                  required
+                />
+                {collisionWarning && <DeadlineCollisionWarning warning={collisionWarning} />}
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Instructions (optional)" className="mob-textarea" />
+                {saveError && <div style={{ fontSize: 13, color: 'var(--crit-fg)' }}>{saveError}</div>}
+                <button type="submit" className="mob-btn-primary" disabled={createMutation.isPending || updateMutation.isPending}>
+                  {editingAssignmentId ? 'Save Changes' : 'Publish Assignment'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {excuseModalOpen && selectedSubmission && (
+          <div className="mob-sheet-backdrop" onClick={() => setExcuseModalOpen(false)}>
+            <div className="mob-sheet" role="dialog" aria-label="Excuse submission" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: '0 0 10px' }}>
+                Excuse {selectedSubmission.student_name || `Student #${selectedSubmission.student_id}`}
+              </h2>
+              <form onSubmit={handleExcuseSubmit} style={{ display: 'grid', gap: 10 }}>
+                <textarea value={excuseReason} onChange={(e) => setExcuseReason(e.target.value)} placeholder="Reason for excuse..." className="mob-textarea" required />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="mob-btn-secondary" style={{ flex: 1 }} onClick={() => setExcuseModalOpen(false)}>Cancel</button>
+                  <button type="submit" className="mob-btn-primary" style={{ flex: 1 }} disabled={excuseMutation.isPending}>Confirm Excuse</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 40, color: 'var(--text)' }}>

@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { facultyApi } from '../../api/endpoints.js';
-import { formatPct } from '../../utils/format.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
+import { formatPct, formatShortDate } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import InterventionModal from '../../components/InterventionModal.jsx';
 import InterventionTimeline from '../../components/InterventionTimeline.jsx';
+import { X } from 'lucide-react';
 
 export default function FacultyMenteeDetail() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const studentId = Number(id);
   const queryClient = useQueryClient();
@@ -86,6 +89,99 @@ export default function FacultyMenteeDetail() {
       <div style={{ maxWidth: 1440, margin: '0 auto' }}>
         <Skeleton height={100} style={{ marginBottom: 20 }} />
         <Skeleton height={350} />
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">{mentee?.name}</h1>
+          <div className="mob-reg-sub">
+            {mentee?.roll_no} · Overall {formatPct(mentee?.overall_attendance_pct)}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
+            <button type="button" className="mob-btn-primary" onClick={() => setInterventionModalOpen(true)}>
+              + Log Action
+            </button>
+            <button type="button" className="mob-btn-secondary" onClick={() => setNoteModalOpen(true)}>
+              + Mentor Note
+            </button>
+          </div>
+        </div>
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Courses ({courses.length})</h2>
+        </div>
+        <div className="mob-reg-list">
+          {courses.length === 0 ? (
+            <div className="mob-empty">No course records found.</div>
+          ) : (
+            courses.map((c, idx) => (
+              <div key={c.course_id || idx} className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {c.buffer == null ? 'No buffer' : c.buffer < 0 ? "Can't reach 75%" : `${c.buffer} reserve`} · {c.risk_band || 'Safe'}
+                  </div>
+                </div>
+                <span style={{ fontSize: 15, fontWeight: 700, color: (c.attendance_pct ?? 0) >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)', flexShrink: 0 }}>
+                  {formatPct(c.attendance_pct)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Mentor Notes ({notes.length})</h2>
+        </div>
+        <div className="mob-reg-list">
+          {notes.length === 0 ? (
+            <div className="mob-empty">No mentor notes yet.</div>
+          ) : (
+            notes.map((n, idx) => (
+              <div key={n.id || idx} className="mob-reg-row">
+                <div style={{ fontSize: 15, color: 'var(--ink-900)' }}>{n.note || n.text}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{formatShortDate(n.created_at)}</div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <InterventionTimeline studentId={studentId} />
+        </div>
+
+        {noteModalOpen && (
+          <div className="mob-sheet-backdrop" onClick={() => setNoteModalOpen(false)}>
+            <div className="mob-sheet" role="dialog" aria-label="Add mentor note" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>Add Mentor Note</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setNoteModalOpen(false)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleAddNote} style={{ display: 'grid', gap: 10 }}>
+                <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Write a confidential mentor note..." className="mob-textarea" required />
+                <button type="submit" className="mob-btn-primary" disabled={addNoteMutation.isPending}>
+                  {addNoteMutation.isPending ? 'Saving...' : 'Save Note'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {interventionModalOpen && (
+          <InterventionModal
+            isOpen={interventionModalOpen}
+            onClose={() => setInterventionModalOpen(false)}
+            studentId={studentId}
+            studentName={mentee?.name}
+          />
+        )}
       </div>
     );
   }
