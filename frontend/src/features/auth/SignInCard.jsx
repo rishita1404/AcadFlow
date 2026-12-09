@@ -310,7 +310,7 @@ export default function SignInCard({
                     aria-label={`Fill credentials for ${label}`}
                     title={IS_PROD_DEMO ? `Use ${demoEmail}` : `Fill ${demoEmail}`}
                   >
-                    {IS_PROD_DEMO ? `${label}: ${demoEmail}` : label}
+                    {label}
                   </button>
                 ))}
               </div>
