@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { coordinatorApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatPct } from '../../utils/format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { X } from 'lucide-react';
 
 export default function CoordinatorStudents() {
+  const isMobile = useIsMobile();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState(null);
 
@@ -36,6 +39,92 @@ export default function CoordinatorStudents() {
         <Skeleton height={100} style={{ marginBottom: 20 }} />
         <Skeleton height={60} style={{ marginBottom: 20 }} />
         <Skeleton height={400} />
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Students Directory</h1>
+          <div className="mob-reg-sub">Showing {filtered.length} of {students.length} · Access is audited</div>
+        </div>
+
+        <div style={{ margin: '12px 0 8px' }}>
+          <input
+            type="search"
+            placeholder="Search name, roll no, or email..."
+            aria-label="Search students"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="mob-input"
+          />
+        </div>
+
+        <div className="mob-reg-list">
+          {filtered.length === 0 ? (
+            <div className="mob-empty">No students found.</div>
+          ) : (
+            filtered.map((s) => (
+              <div
+                key={s.student_id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedStudentId(s.student_id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedStudentId(s.student_id); } }}
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{s.name}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {s.roll_no || `S-${s.student_id}`} · {s.batch || '2023-2027'}
+                  </div>
+                </div>
+                <span style={{ fontSize: 15, fontWeight: 700, color: s.attendance_percentage != null && s.attendance_percentage >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)', flexShrink: 0 }}>
+                  {formatPct(s.attendance_percentage)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedStudentId && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedStudentId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label="Student record" onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>
+                  {studentDetail?.name || 'Student Record'}
+                </h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedStudentId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              {detailLoading ? (
+                <div className="mob-empty">Loading record...</div>
+              ) : detailError ? (
+                <div className="mob-empty" style={{ color: 'var(--crit-fg)' }}>Could not load student record.</div>
+              ) : studentDetail && (
+                <div className="mob-reg-list">
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Roll No</span>
+                    <span style={{ fontSize: 15, fontWeight: 600 }}>{studentDetail.roll_no || '—'}</span>
+                  </div>
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Email</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{studentDetail.email || '—'}</span>
+                  </div>
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Attendance</span>
+                    <span style={{ fontSize: 15, fontWeight: 700 }}>{formatPct(studentDetail.attendance_percentage)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   }

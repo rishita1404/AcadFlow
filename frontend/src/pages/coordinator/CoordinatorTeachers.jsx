@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { coordinatorApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { X } from 'lucide-react';
 
 export default function CoordinatorTeachers() {
+  const isMobile = useIsMobile();
   const [selectedTeacherId, setSelectedTeacherId] = useState(null);
 
   // Fetch teachers list
@@ -31,6 +34,77 @@ export default function CoordinatorTeachers() {
   }
 
   const activeTeacher = teachers.find(t => t.teacher_id === selectedTeacherId);
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Faculty Directory</h1>
+          <div className="mob-reg-sub">{teachers.length} faculty · Access is audited</div>
+        </div>
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {teachers.length === 0 ? (
+            <div className="mob-empty">No faculty records found.</div>
+          ) : (
+            teachers.map((t) => (
+              <div
+                key={t.teacher_id}
+                role="button"
+                tabIndex={0}
+                className="mob-reg-row"
+                onClick={() => setSelectedTeacherId(t.teacher_id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTeacherId(t.teacher_id); } }}
+                style={{ cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{t.name}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', flexShrink: 0 }}>{t.role}</span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {(t.courses_taught || []).join(', ') || 'No courses assigned'}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {selectedTeacherId && (
+          <div className="mob-sheet-backdrop" onClick={() => setSelectedTeacherId(null)}>
+            <div className="mob-sheet" role="dialog" aria-label={activeTeacher?.name || 'Faculty Profile'} onClick={(e) => e.stopPropagation()}>
+              <div className="mob-sheet-handle" />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, margin: 0 }}>{activeTeacher?.name}</h2>
+                <button type="button" className="mob-icon-btn" aria-label="Close" onClick={() => setSelectedTeacherId(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              {detailLoading ? (
+                <div className="mob-empty">Loading profile...</div>
+              ) : (
+                <div className="mob-reg-list">
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Email</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{activeTeacher?.email}</span>
+                  </div>
+                  <div className="mob-reg-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Department</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{activeTeacher?.department_name || 'CSE AI'}</span>
+                  </div>
+                  <div className="mob-reg-row">
+                    <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>Courses</div>
+                    <div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>
+                      {(teacherDetail?.courses_taught || activeTeacher?.courses_taught || []).map(c => typeof c === 'string' ? c : `${c.code} · ${c.name}`).join(', ') || '—'}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 40, color: 'var(--text)' }}>

@@ -2,9 +2,11 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { coordinatorApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export default function CoordinatorDeadlines() {
+  const isMobile = useIsMobile();
   const { data: loadData, isLoading } = useQuery({
     queryKey: ['coordinator-deadline-load'],
     queryFn: () => coordinatorApi.getDeadlineLoad().then(r => r.data),
@@ -33,6 +35,39 @@ export default function CoordinatorDeadlines() {
     if (count === 1) return { bg: 'var(--heat-1)', text: 'var(--ink-900)' };
     if (count === 2) return { bg: 'var(--heat-2)', text: 'var(--on-dark)' };
     return { bg: 'var(--heat-3)', text: 'var(--on-dark)' };
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Deadline Load</h1>
+          <div className="mob-reg-sub">Weekly submission density across courses</div>
+        </div>
+
+        <div className="mob-reg-list" style={{ marginTop: 8 }}>
+          {grid.map((row) => (
+            <div key={row.course_code} className="mob-reg-row">
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
+                {row.course_code} · {row.course_name}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, weeks.length)}, 1fr)`, gap: 6, marginTop: 8 }}>
+                {weeks.map((w) => {
+                  const count = row.weeks[w] || 0;
+                  const colors = getHeatColor(count);
+                  return (
+                    <div key={w} style={{ padding: '6px 4px', borderRadius: 6, background: colors.bg, color: colors.text, textAlign: 'center', border: '1px solid var(--border)' }}>
+                      <div style={{ fontSize: 11, opacity: 0.85 }}>{w}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{count > 0 ? `${count} due` : '—'}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   return (

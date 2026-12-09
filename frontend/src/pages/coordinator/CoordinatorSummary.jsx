@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { coordinatorApi, facultyApi } from '../../api/endpoints.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import { formatPct } from '../../utils/format.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SummaryStrip from '../../components/ui/SummaryStrip.jsx';
@@ -11,6 +12,7 @@ import { Skeleton, ErrorState } from '../../components/ui/Skeleton.jsx';
 import { selectStyle } from '../../styles/pageStyles.js';
 
 export default function CoordinatorSummary() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedBatch = searchParams.get('batch') || 'ALL';
@@ -110,6 +112,80 @@ export default function CoordinatorSummary() {
       ),
     },
   ];
+
+  if (isMobile) {
+    return (
+      <div style={{ paddingBottom: 16 }}>
+        <div className="mob-reg-header">
+          <h1 className="mob-reg-title">Coordinator</h1>
+          <div className="mob-reg-sub">
+            {overview?.department_name || 'Computer Science & Engineering'} · {totalStudents} students
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
+          {BAND_BLOCKS.map((b) => (
+            <div key={b.label} className="mob-stat-tile">
+              <div className="mob-stat-val">{b.count}</div>
+              <div className="mob-stat-lbl">{b.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Tools</h2>
+        </div>
+        <div className="mob-reg-list">
+          {TOOLS.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to}
+              className="mob-reg-row"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textDecoration: 'none' }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{t.label}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>{t.desc}</div>
+              </div>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>Open →</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mob-reg-section-head">
+          <h2 className="mob-reg-section-title">Courses ({courses.length})</h2>
+        </div>
+        <div className="mob-reg-list">
+          {courses.length === 0 ? (
+            <div className="mob-empty">No courses found.</div>
+          ) : (
+            courses.map((c) => {
+              const avg = c.avg_attendance ?? c.avg_attendance_pct;
+              return (
+                <div
+                  key={c.id}
+                  role="button"
+                  tabIndex={0}
+                  className="mob-reg-row"
+                  onClick={() => navigate(`/faculty/courses/${c.id}/sections`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/faculty/courses/${c.id}/sections`); } }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{c.code} · {c.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>{c.enrolled_count ?? c.enrolled ?? 0} enrolled</div>
+                  </div>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: avg != null && avg >= 75 ? 'var(--ok-fg)' : 'var(--crit-fg)', flexShrink: 0 }}>
+                    {formatPct(avg)}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 'var(--space-8)' }}>
