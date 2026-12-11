@@ -91,7 +91,18 @@ export const assignmentApi = {
 // ── Submissions ──────────────────────────────────────────────────────────────
 export const submissionApi = {
   list: (params = {}) => apiClient.get('/submissions', { params }),
+  uploadFile: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiClient.post('/submissions/upload', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
   submit: (payload) => apiClient.post('/submissions', payload),
+  grade: (submissionId, payload) =>
+    apiClient.post(`/submissions/${submissionId}/grade`, payload),
+  getFileBlob: (submissionId) =>
+    apiClient.get(`/submissions/${submissionId}/file`, { responseType: 'blob' }),
 };
 
 // ── Notifications ────────────────────────────────────────────────────────────

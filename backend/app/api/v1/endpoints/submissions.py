@@ -10,10 +10,15 @@ Implements assignment submissions with:
 """
 
 import hashlib
+import json
+import mimetypes
+import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,10 +27,51 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user_optional
 from app.core.deps import can_access, get_db
 from app.core.errors import ConflictError, NotFoundError
-from app.models import AssignmentModel, StudentModel, SubmissionModel
+from app.core.storage import load_uploaded_file, save_uploaded_file
+from app.models import AssignmentModel, StudentModel, SubmissionModel, UserModel
 from app.services.risk_data import persist_risk_snapshot
 
 router = APIRouter()
+SUBMISSION_UPLOAD_DIR = Path("uploads/submissions")
+ALLOWED_EXTENSIONS = {".pdf", ".zip", ".docx", ".doc", ".png", ".jpg", ".jpeg", ".txt"}
+
+
+def _display_filename(file_key: Optional[str]) -> Optional[str]:
+    if not file_key:
+        return None
+    name = Path(file_key).name
+    # Strip 10-char hex uuid prefix if present (e.g. "a1b2c3d4e5_lab1.pdf" -> "lab1.pdf")
+    if len(name) > 11 and name[10] == "_":
+        prefix = name[:10]
+        if all(c in "0123456789abcdef" for c in prefix.lower()):
+            return name[11:]
+    return name
+
+
+def _load_notes(file_key: Optional[str]) -> Optional[str]:
+    if not file_key:
+        return None
+    safe_name = Path(file_key).name
+    notes_name = f"{safe_name}.notes.txt"
+    raw = load_uploaded_file(f"submissions/{notes_name}", SUBMISSION_UPLOAD_DIR / notes_name)
+    if raw:
+        return raw.decode("utf-8", errors="replace")
+    if safe_name.endswith("_notes.txt"):
+        raw_self = load_uploaded_file(f"submissions/{safe_name}", SUBMISSION_UPLOAD_DIR / safe_name)
+        if raw_self:
+            return raw_self.decode("utf-8", errors="replace")
+    return None
+
+
+def _load_grade(submission_id: int) -> dict:
+    grade_name = f"{submission_id}_grade.json"
+    raw = load_uploaded_file(f"submissions/{grade_name}", SUBMISSION_UPLOAD_DIR / grade_name)
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except Exception:
+        return {}
 
 
 class SubmissionCreate(BaseModel):
@@ -34,6 +80,7 @@ class SubmissionCreate(BaseModel):
         None, description="Student ID (inferred from token if omitted)"
     )
     file_key: Optional[str] = Field(None, description="S3/Storage key of uploaded file")
+    file_hash: Optional[str] = Field(None, description="SHA-256 hash of uploaded file")
     file_content: Optional[str] = Field(None, description="Text or content payload")
 
 
@@ -41,10 +88,20 @@ class SubmissionOut(BaseModel):
     id: int
     assignment_id: int
     student_id: int
+    student_name: Optional[str] = None
+    roll_no: Optional[str] = None
     version: int
     status: str
     submitted_at: Optional[datetime]
     file_key: Optional[str]
+    file_name: Optional[str] = None
+    file_url: Optional[str] = None
+    has_file: bool = False
+    notes: Optional[str] = None
+    grade: Optional[str] = None
+    feedback: Optional[str] = None
+    graded_at: Optional[str] = None
+    graded_by_name: Optional[str] = None
     file_hash: Optional[str]
     dedupe_key: str
 
@@ -59,6 +116,69 @@ class SubmissionOut(BaseModel):
         else:
             value = value.astimezone(timezone.utc)
         return value.isoformat().replace("+00:00", "Z")
+
+
+def _serialize_submission(
+    sub: SubmissionModel,
+    user_map: Optional[dict[int, UserModel]] = None,
+    student_map: Optional[dict[int, StudentModel]] = None,
+) -> SubmissionOut:
+    out = SubmissionOut.model_validate(sub)
+    if user_map and sub.student_id in user_map:
+        out.student_name = user_map[sub.student_id].name
+    if student_map and sub.student_id in student_map:
+        out.roll_no = student_map[sub.student_id].roll_no
+    out.file_name = _display_filename(sub.file_key)
+    out.notes = _load_notes(sub.file_key)
+    safe_name = Path(sub.file_key).name if sub.file_key else None
+    is_real_file = bool(
+        safe_name
+        and not safe_name.endswith("_notes.txt")
+        and (SUBMISSION_UPLOAD_DIR / safe_name).is_file()
+    )
+    out.has_file = is_real_file or bool(sub.file_key and not (safe_name or "").endswith("_notes.txt"))
+    out.file_url = f"/api/v1/submissions/{sub.id}/file" if out.has_file else None
+    grade_info = _load_grade(sub.id)
+    if grade_info:
+        out.grade = grade_info.get("grade")
+        out.feedback = grade_info.get("feedback")
+        out.graded_at = grade_info.get("graded_at")
+        out.graded_by_name = grade_info.get("graded_by_name")
+    return out
+
+
+@router.post("/upload", summary="Upload assignment submission file (PDF/ZIP/DOCX/Image)")
+async def upload_submission_file(
+    file: UploadFile = File(...),
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+):
+    filename = file.filename or "submission.pdf"
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type '{ext}'. Allowed: PDF, ZIP, DOCX, PNG, JPG, TXT.",
+        )
+
+    raw = await file.read()
+    if len(raw) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File must be 10 MB or smaller.")
+
+    safe_base = "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in Path(filename).name)[:100]
+    stored_name = f"{uuid.uuid4().hex[:10]}_{safe_base}"
+    content_type = file.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    save_uploaded_file(
+        f"submissions/{stored_name}",
+        raw,
+        SUBMISSION_UPLOAD_DIR / stored_name,
+        content_type=content_type,
+    )
+    file_hash = hashlib.sha256(raw).hexdigest()
+    return {
+        "file_key": stored_name,
+        "filename": Path(filename).name,
+        "file_hash": file_hash,
+    }
 
 
 @router.get("", response_model=List[SubmissionOut], summary="List submissions")
@@ -80,7 +200,13 @@ def list_submissions(
 
     query = query.order_by(SubmissionModel.submitted_at.desc(), SubmissionModel.id.desc())
     records = db.scalars(query).all()
-    return [SubmissionOut.model_validate(r) for r in records]
+    if not records:
+        return []
+
+    sids = list({r.student_id for r in records})
+    user_map = {u.id: u for u in db.scalars(select(UserModel).where(UserModel.id.in_(sids))).all()}
+    student_map = {s.user_id: s for s in db.scalars(select(StudentModel).where(StudentModel.user_id.in_(sids))).all()}
+    return [_serialize_submission(r, user_map=user_map, student_map=student_map) for r in records]
 
 
 @router.post(
@@ -136,9 +262,25 @@ def create_submission(
 
     sub_status = "on_time" if now <= due else "late"
 
-    file_hash = None
-    if payload.file_content:
+    file_hash = payload.file_hash
+    if not file_hash and payload.file_content:
         file_hash = hashlib.sha256(payload.file_content.encode()).hexdigest()
+
+    stored_file_key = payload.file_key
+    if payload.file_content and payload.file_content.strip():
+        notes_bytes = payload.file_content.strip().encode("utf-8")
+        if stored_file_key:
+            safe_name = Path(stored_file_key).name
+            notes_name = f"{safe_name}.notes.txt"
+        else:
+            notes_name = f"{uuid.uuid4().hex[:10]}_notes.txt"
+            stored_file_key = notes_name
+        save_uploaded_file(
+            f"submissions/{notes_name}",
+            notes_bytes,
+            SUBMISSION_UPLOAD_DIR / notes_name,
+            content_type="text/plain; charset=utf-8",
+        )
 
     # Guard against accidental duplicate resubmissions (double-click / retry within 3 seconds)
     latest_sub = db.scalar(
@@ -180,7 +322,7 @@ def create_submission(
         version=next_version,
         status=sub_status,
         submitted_at=now,
-        file_key=payload.file_key,
+        file_key=stored_file_key,
         file_hash=file_hash,
         dedupe_key=dedupe_key,
     )
@@ -198,7 +340,57 @@ def create_submission(
     except Exception:
         pass
 
-    return SubmissionOut.model_validate(sub)
+    user_obj = db.get(UserModel, student_id)
+    stu_obj = db.get(StudentModel, student_id)
+    return _serialize_submission(
+        sub,
+        user_map={student_id: user_obj} if user_obj else None,
+        student_map={student_id: stu_obj} if stu_obj else None,
+    )
+
+
+@router.get(
+    "/{submission_id}/file",
+    summary="View or download a student's submitted file",
+)
+def get_submission_file(
+    submission_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+):
+    sub = db.get(SubmissionModel, submission_id)
+    if not sub:
+        raise NotFoundError(f"Submission {submission_id} not found")
+
+    if current_user:
+        role = current_user.get("role", "student")
+        uid = int(current_user.get("sub", 0)) if "sub" in current_user else None
+        if role == "student" and uid != sub.student_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+        can_access(
+            user=current_user,
+            action="view_student_record",
+            resource={"student_id": sub.student_id},
+        )
+
+    if not sub.file_key:
+        raise HTTPException(status_code=404, detail="No file attached to this submission.")
+
+    safe_name = Path(sub.file_key).name
+    raw = load_uploaded_file(f"submissions/{safe_name}", SUBMISSION_UPLOAD_DIR / safe_name)
+    if raw is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Submitted file not found on storage (this submission may only contain filename metadata).",
+        )
+
+    display_name = _display_filename(safe_name) or safe_name
+    media_type = mimetypes.guess_type(display_name)[0] or "application/octet-stream"
+    return Response(
+        content=raw,
+        media_type=media_type,
+        headers={"Content-Disposition": f'inline; filename="{display_name}"'},
+    )
 
 
 @router.get(
@@ -220,7 +412,13 @@ def get_submission(
         action="view_student_record",
         resource={"student_id": sub.student_id},
     )
-    return SubmissionOut.model_validate(sub)
+    user_obj = db.get(UserModel, sub.student_id)
+    stu_obj = db.get(StudentModel, sub.student_id)
+    return _serialize_submission(
+        sub,
+        user_map={sub.student_id: user_obj} if user_obj else None,
+        student_map={sub.student_id: stu_obj} if stu_obj else None,
+    )
 
 
 class ExcuseSubmissionRequest(BaseModel):
@@ -361,4 +559,86 @@ def excuse_assignment_for_student(
         pass
 
     return SubmissionOut.model_validate(sub)
+
+
+class GradeSubmissionRequest(BaseModel):
+    grade: str = Field(..., min_length=1, max_length=50, description="Grade or marks (e.g. '92/100' or 'A')")
+    feedback: Optional[str] = Field(None, max_length=1000, description="Optional feedback for student")
+
+
+@router.post(
+    "/{submission_id}/grade",
+    response_model=SubmissionOut,
+    summary="Grade a student submission and notify the student",
+)
+def grade_submission(
+    submission_id: int,
+    payload: GradeSubmissionRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+):
+    if current_user and current_user.get("role") == "student":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Students cannot grade submissions.",
+        )
+
+    sub = db.get(SubmissionModel, submission_id)
+    if not sub:
+        raise NotFoundError(f"Submission {submission_id} not found")
+
+    grade_val = payload.grade.strip()
+    if not grade_val:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Grade cannot be empty.",
+        )
+    feedback_val = payload.feedback.strip() if payload.feedback and payload.feedback.strip() else None
+
+    actor_id = int(current_user["sub"]) if current_user and "sub" in current_user else 1
+    actor = db.get(UserModel, actor_id)
+    actor_name = actor.name if actor else "Faculty"
+
+    grade_payload = {
+        "grade": grade_val,
+        "feedback": feedback_val,
+        "graded_by": actor_id,
+        "graded_by_name": actor_name,
+        "graded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+    grade_name = f"{sub.id}_grade.json"
+    save_uploaded_file(
+        f"submissions/{grade_name}",
+        json.dumps(grade_payload).encode("utf-8"),
+        SUBMISSION_UPLOAD_DIR / grade_name,
+        content_type="application/json",
+    )
+
+    # Notify the student
+    assignment = db.get(AssignmentModel, sub.assignment_id)
+    if assignment:
+        from app.services.notification_service import _upsert_notification
+
+        msg = f"Your submission for '{assignment.title}' was graded: {grade_val}."
+        if feedback_val:
+            msg += f" Feedback: {feedback_val}"
+        _upsert_notification(
+            db,
+            recipient_id=sub.student_id,
+            title=f"Grade Posted — {assignment.title}",
+            message=msg,
+            kind="reminder",
+            dedup_key=f"sub_grade_{sub.id}_{grade_val}",
+            course_id=assignment.course_id,
+            assignment_id=assignment.id,
+        )
+        db.commit()
+
+    user_obj = db.get(UserModel, sub.student_id)
+    stu_obj = db.get(StudentModel, sub.student_id)
+    return _serialize_submission(
+        sub,
+        user_map={sub.student_id: user_obj} if user_obj else None,
+        student_map={sub.student_id: stu_obj} if stu_obj else None,
+    )
 
