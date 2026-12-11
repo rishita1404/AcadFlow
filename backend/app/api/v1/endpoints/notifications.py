@@ -11,10 +11,11 @@ Endpoints:
   DELETE /notifications/{id}        — delete a notification
 """
 
+import uuid
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -22,7 +23,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.deps import get_db
 from app.core.errors import NotFoundError
-from app.models import NotificationModel
+from app.models import NotificationModel, UserModel
+from app.services.notification_service import _upsert_notification
 
 router = APIRouter()
 
@@ -48,6 +50,17 @@ class NotificationOut(BaseModel):
 
 class UnreadCountOut(BaseModel):
     unread_count: int
+
+
+class NotificationCreate(BaseModel):
+    user_id: Optional[int] = None
+    recipient_id: Optional[int] = None
+    title: str
+    message: str
+    type: Optional[str] = "warning"
+    kind: Optional[str] = None
+    course_id: Optional[int] = None
+    assignment_id: Optional[int] = None
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -171,3 +184,50 @@ def delete_notification(
     db.delete(notif)
     db.commit()
     return None
+
+
+@router.post(
+    "",
+    response_model=NotificationOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Send an in-app notification / alert to a user",
+)
+def create_notification(
+    payload: NotificationCreate,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.get("role") == "student":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Students cannot send notifications to other users.",
+        )
+
+    target_id = payload.recipient_id if payload.recipient_id is not None else payload.user_id
+    if target_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="user_id or recipient_id is required.",
+        )
+
+    recipient = db.get(UserModel, target_id)
+    if not recipient:
+        raise NotFoundError(f"User {target_id} not found.")
+
+    raw_kind = (payload.kind or payload.type or "warning").lower()
+    allowed_kinds = {"warning", "reminder", "alert", "info", "critical"}
+    notif_kind = raw_kind if raw_kind in allowed_kinds else "warning"
+
+    notif = _upsert_notification(
+        db,
+        recipient_id=target_id,
+        title=payload.title.strip()[:200],
+        message=payload.message.strip(),
+        kind=notif_kind,
+        dedup_key=f"nudge_{target_id}_{uuid.uuid4().hex[:10]}",
+        course_id=payload.course_id,
+        assignment_id=payload.assignment_id,
+    )
+    db.commit()
+    db.refresh(notif)
+    return NotificationOut.model_validate(notif)
