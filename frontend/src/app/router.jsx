@@ -500,7 +500,7 @@ export default function AppRouter() {
           <Route
             path="notices/new"
             element={
-              <RoleGuard allowedRoles={['faculty', 'trainer', 'coordinator', 'admin']}>
+              <RoleGuard allowedRoles={['faculty', 'trainer', 'mentor', 'coordinator', 'admin']}>
                 <ComposeNotice />
               </RoleGuard>
             }
