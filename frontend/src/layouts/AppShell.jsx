@@ -4,6 +4,7 @@ import { useAuth } from '../app/AuthContext.jsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { notificationApi, profileApi } from '../api/endpoints.js';
 import PageBackButton, { getHomeRoute } from '../components/PageBackButton.jsx';
+import NotificationToast from '../components/NotificationToast.jsx';
 import { useCapacitorAppLifecycle, useNetworkStatus } from '../utils/nativeRuntime.js';
 import {
   Home, CalendarDays, CalendarCheck2, ClipboardList, LayoutGrid, AlertTriangle,
@@ -227,7 +228,8 @@ export default function AppShell() {
   const { data: unread = 0 } = useQuery({
     queryKey: ['unread-count', user?.id],
     queryFn: () => notificationApi.unreadCount().then(r => r.data.unread_count).catch(() => 0),
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
   });
 
   const { data: myProfile } = useQuery({
@@ -326,6 +328,7 @@ export default function AppShell() {
           <PageBackButton />
           <Outlet />
         </main>
+        <NotificationToast activeRole={activeRole} userId={user?.id} />
 
         <nav className="mob-bottom-nav" aria-label="Mobile bottom navigation">
           {mobilePrimaryTabs.map((item) => {
@@ -1113,6 +1116,7 @@ export default function AppShell() {
           <Outlet />
         </main>
       </div>
+      <NotificationToast activeRole={activeRole} userId={user?.id} />
     </div>
   );
 }
