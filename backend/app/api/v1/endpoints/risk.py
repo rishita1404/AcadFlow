@@ -181,15 +181,30 @@ def get_at_risk_list(
         select(EnrolmentModel.student_id).where(EnrolmentModel.course_id == course_id)
     ).all()
 
+    from app.models import StudentModel, UserModel
+
+    user_map = {
+        u.id: u
+        for u in db.scalars(select(UserModel).where(UserModel.id.in_(enrolled_ids))).all()
+    } if enrolled_ids else {}
+    student_map = {
+        s.user_id: s
+        for s in db.scalars(select(StudentModel).where(StudentModel.user_id.in_(enrolled_ids))).all()
+    } if enrolled_ids else {}
+
     results: list[RiskScoreOut] = []
     for sid in enrolled_ids:
         data = calculate_student_course_risk(db, sid, course_id)
         if band and data["band"] != band:
             continue
+        u_obj = user_map.get(sid)
+        s_obj = student_map.get(sid)
         results.append(
             RiskScoreOut(
                 student_id=data["student_id"],
                 course_id=data["course_id"],
+                name=u_obj.name if u_obj else None,
+                roll_no=s_obj.roll_no if s_obj else None,
                 score=data["score"] if not data["insufficient_data"] else None,
                 band=data["band"],
                 margin_points=data["margin_points"],

@@ -74,6 +74,8 @@ class AttendanceBufferOut(BaseModel):
 
     student_id: int
     course_id: int
+    name: Optional[str] = None
+    roll_no: Optional[str] = None
     total_classes: int
     held: int
     attended: int
@@ -104,6 +106,8 @@ class RiskScoreOut(BaseModel):
 
     student_id: int
     course_id: int
+    name: Optional[str] = None
+    roll_no: Optional[str] = None
     score: Optional[float] = Field(
         None,
         description="0–100 risk score. None when data is insufficient.",
