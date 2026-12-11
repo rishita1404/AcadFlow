@@ -96,7 +96,7 @@ describe('LandingPage & Root Routing', () => {
     expect(container.querySelectorAll('.landing-reduced-row').length).toBe(6);
   });
 
-  it('redirects a signed-in user visiting / to their dashboard', () => {
+  it('opens LandingPage on / even if a session is stored', () => {
     window.history.pushState({}, '', '/');
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       isLoggedIn: true,
@@ -114,6 +114,6 @@ describe('LandingPage & Root Routing', () => {
         <AppRouter />
       </QueryClientProvider>
     );
-    expect(window.location.pathname).toBe('/student/home');
+    expect(window.location.pathname).toBe('/');
   });
 });
