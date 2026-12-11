@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { courseApi, facultyApi, assignmentApi, noticeApi } from '../../api/endpoints.js';
+import { courseApi, facultyApi, assignmentApi, noticeApi, submissionApi } from '../../api/endpoints.js';
 import apiClient from '../../api/client.js';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -21,6 +21,10 @@ export default function FacultyAssignments() {
   const [excuseModalOpen, setExcuseModalOpen] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [excuseReason, setExcuseReason] = useState('');
+  const [gradeModalOpen, setGradeModalOpen] = useState(false);
+  const [gradeValue, setGradeValue] = useState('');
+  const [gradeFeedback, setGradeFeedback] = useState('');
+  const [gradeError, setGradeError] = useState('');
 
   // Form state
   const [title, setTitle] = useState('');
@@ -116,6 +120,45 @@ export default function FacultyAssignments() {
     },
   });
 
+  // Grade Submission Mutation
+  const gradeMutation = useMutation({
+    mutationFn: ({ subId, grade, feedback }) =>
+      submissionApi.grade(subId, { grade, feedback }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['assignment-submissions', activeAssignment?.id] });
+      setGradeModalOpen(false);
+      setGradeValue('');
+      setGradeFeedback('');
+      setGradeError('');
+      setSelectedSubmission(null);
+    },
+    onError: (err) => {
+      const detail = err?.response?.data?.detail;
+      setGradeError(typeof detail === 'string' ? detail : 'Failed to send grade.');
+    },
+  });
+
+  function handleOpenGrade(sub) {
+    setSelectedSubmission(sub);
+    setGradeValue(sub.grade || '');
+    setGradeFeedback(sub.feedback || '');
+    setGradeError('');
+    setGradeModalOpen(true);
+  }
+
+  function handleGradeSubmit(e) {
+    e.preventDefault();
+    if (!selectedSubmission || !gradeValue.trim()) {
+      setGradeError('Please enter a grade or marks.');
+      return;
+    }
+    gradeMutation.mutate({
+      subId: selectedSubmission.id,
+      grade: gradeValue.trim(),
+      feedback: gradeFeedback.trim() || null,
+    });
+  }
+
   async function checkCollision(dueVal, assignmentId = null) {
     if (!dueVal || !courseId) {
       setCollisionWarning(null);
@@ -177,6 +220,15 @@ export default function FacultyAssignments() {
     } catch {
       // Fallback: open directly if blob fetch fails
       window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  async function handleOpenSubmissionFile(sub) {
+    try {
+      const res = await submissionApi.getFileBlob(sub.id);
+      await openOrDownloadBlob(res.data, sub.file_name || 'submission.pdf', { inline: true });
+    } catch (err) {
+      window.alert(err?.response?.data?.detail || 'Submitted file is not available for download.');
     }
   }
 
@@ -317,17 +369,48 @@ export default function FacultyAssignments() {
                       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
                         {s.roll_no || ''} · {s.status} {s.submitted_at ? `· ${formatSubmittedAt(s.submitted_at)}` : ''}
                       </div>
+                      {s.notes && (
+                        <div style={{ fontSize: 12, color: 'var(--ink-900)', marginTop: 4 }}>{s.notes}</div>
+                      )}
+                      {s.has_file && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSubmissionFile(s)}
+                          style={{
+                            marginTop: 6, padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                            border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--accent)',
+                            fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
+                          }}
+                        >
+                          <FileText size={13} /> {s.file_name || 'View File'}
+                        </button>
+                      )}
                     </div>
-                    {(s.status === 'missed' || s.status === 'late') && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0, alignItems: 'flex-end' }}>
+                      {s.grade && (
+                        <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: 'var(--ok-bg)', color: 'var(--on-dark)' }}>
+                          Grade: {s.grade}
+                        </span>
+                      )}
                       <button
                         type="button"
                         className="mob-btn-secondary"
-                        style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }}
-                        onClick={() => { setSelectedSubmission(s); setExcuseModalOpen(true); }}
+                        style={{ minHeight: 36, padding: '0 12px' }}
+                        onClick={() => handleOpenGrade(s)}
                       >
-                        Excuse
+                        {s.grade ? 'Edit Grade' : 'Grade'}
                       </button>
-                    )}
+                      {(s.status === 'missed' || s.status === 'late') && (
+                        <button
+                          type="button"
+                          className="mob-btn-secondary"
+                          style={{ minHeight: 36, padding: '0 12px' }}
+                          onClick={() => { setSelectedSubmission(s); setExcuseModalOpen(true); }}
+                        >
+                          Excuse
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -551,16 +634,16 @@ export default function FacultyAssignments() {
                 </div>
 
                 {/* Submissions Table */}
-                <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-input)', overflow: 'hidden' }}>
+                <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-input)', overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
                     <thead style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
                       <tr>
-                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>Student ID</th>
-                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>Version</th>
-                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>Status</th>
-                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>Submitted At</th>
-                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>Hash</th>
-                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>Actions</th>
+                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>Student</th>
+                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>Version</th>
+                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>Status</th>
+                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>Submitted At</th>
+                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>Submitted Work</th>
+                        <th style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -578,37 +661,104 @@ export default function FacultyAssignments() {
 
                           return (
                             <tr key={sub.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                              <td style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--ink-900)' }}>
-                                Student #{sub.student_id}
+                              <td style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--ink-900)', whiteSpace: 'nowrap' }}>
+                                <div>{sub.student_name || `Student #${sub.student_id}`}</div>
+                                {sub.roll_no && (
+                                  <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>{sub.roll_no}</div>
+                                )}
                               </td>
-                              <td style={{ padding: '10px 14px', color: 'var(--text-muted)' }}>
+                              <td style={{ padding: '10px 14px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                                 v{sub.version || 1}
                               </td>
-                              <td style={{ padding: '10px 14px' }}>
-                                <span style={{ background: statusBg, color: statusColor, padding: '3px 8px', borderRadius: 'var(--radius-pill)', fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>
+                              <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                                <span style={{ background: statusBg, color: statusColor, padding: '3px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 700, fontSize: 11, textTransform: 'uppercase', whiteSpace: 'nowrap', display: 'inline-block' }}>
                                   {sub.status.replace('_', ' ')}
                                 </span>
                               </td>
-                              <td style={{ padding: '10px 14px', color: 'var(--text)' }}>
+                              <td style={{ padding: '10px 14px', color: 'var(--text)', whiteSpace: 'nowrap' }}>
                                 {formatSubmittedAt(sub.submitted_at)}
                               </td>
-                              <td style={{ padding: '10px 14px', color: 'var(--text-muted)', fontSize: 11 }}>
-                                <code>{sub.file_hash?.slice(0, 8) || 'none'}</code>
+                              <td style={{ padding: '10px 14px', color: 'var(--text)', fontSize: 12 }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                                  {sub.has_file && (
+                                    <button
+                                      type="button"
+                                      title={sub.file_name || 'View PDF'}
+                                      onClick={() => handleOpenSubmissionFile(sub)}
+                                      style={{
+                                        padding: '5px 10px', borderRadius: 8,
+                                        border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--accent)',
+                                        fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer',
+                                        maxWidth: 230, textAlign: 'left',
+                                      }}
+                                    >
+                                      <FileText size={13} style={{ flexShrink: 0 }} />
+                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {sub.file_name || 'View PDF'}
+                                      </span>
+                                    </button>
+                                  )}
+                                  {sub.notes && (
+                                    <div style={{ fontSize: 12, color: 'var(--ink-900)', maxWidth: 240, whiteSpace: 'pre-wrap' }}>
+                                      {sub.notes}
+                                    </div>
+                                  )}
+                                  {!sub.has_file && !sub.notes && (
+                                    <span style={{ color: 'var(--text-muted)' }}>—</span>
+                                  )}
+                                </div>
                               </td>
-                              <td style={{ padding: '10px 14px' }}>
-                                {!isExcused ? (
+                              <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+                                  {sub.grade && (
+                                    <span
+                                      title={sub.feedback || undefined}
+                                      style={{
+                                        background: 'var(--ok-bg)',
+                                        color: 'var(--on-dark)',
+                                        padding: '3px 10px',
+                                        borderRadius: 'var(--radius-pill)',
+                                        fontSize: 11,
+                                        fontWeight: 700,
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      {sub.grade}
+                                    </span>
+                                  )}
                                   <button
-                                    onClick={() => { setSelectedSubmission(sub); setExcuseModalOpen(true); }}
+                                    type="button"
+                                    onClick={() => handleOpenGrade(sub)}
                                     style={{
-                                      background: 'var(--bg)', color: 'var(--accent)', border: '1px solid var(--border)',
-                                      padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                                      background: 'var(--accent)',
+                                      color: 'var(--on-dark)',
+                                      border: 'none',
+                                      padding: '5px 12px',
+                                      borderRadius: 'var(--radius-pill)',
+                                      fontSize: 12,
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    Excuse
+                                    {sub.grade ? 'Edit Grade' : 'Send Grade'}
                                   </button>
-                                ) : (
-                                  <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>Audited Excuse</span>
-                                )}
+                                  {!isExcused ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => { setSelectedSubmission(sub); setExcuseModalOpen(true); }}
+                                      style={{
+                                        background: 'var(--bg)', color: 'var(--accent)', border: '1px solid var(--border)',
+                                        padding: '4px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      Excuse
+                                    </button>
+                                  ) : (
+                                    <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>Audited Excuse</span>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           );
@@ -839,6 +989,77 @@ export default function FacultyAssignments() {
                   {editingAssignmentId
                     ? (updateMutation.isPending ? 'Updating...' : 'Update Assignment')
                     : (createMutation.isPending ? 'Publishing...' : 'Publish Assignment')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Grade Submission Modal */}
+      {gradeModalOpen && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(13,27,42,0.4)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100,
+        }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-dialog)', padding: 24, width: 440, maxWidth: '90%', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, color: 'var(--ink-900)', margin: '0 0 6px 0' }}>
+              Send Grade to {selectedSubmission?.student_name || `Student #${selectedSubmission?.student_id}`}
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 14 }}>
+              The grade and feedback will appear on the student&apos;s assignment page and send them an alert.
+            </p>
+            {gradeError && (
+              <div style={{ padding: '8px 12px', marginBottom: 12, borderRadius: 'var(--radius-input)', background: 'var(--crit-bg)', color: 'var(--crit-fg)', fontSize: 12, fontWeight: 600 }}>
+                {gradeError}
+              </div>
+            )}
+            <form onSubmit={handleGradeSubmit}>
+              <div style={{ marginBottom: 12 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
+                  Grade / Marks (Required)
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. 92/100 or A"
+                  value={gradeValue}
+                  onChange={e => setGradeValue(e.target.value)}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, boxSizing: 'border-box' }}
+                />
+              </div>
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
+                  Feedback (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Comments on the student's work..."
+                  value={gradeFeedback}
+                  onChange={e => setGradeFeedback(e.target.value)}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-input)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, boxSizing: 'border-box', fontFamily: 'var(--font-sans)' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setGradeModalOpen(false)}
+                  style={{
+                    background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)',
+                    padding: '8px 16px', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={gradeMutation.isPending}
+                  style={{
+                    background: 'var(--accent)', color: 'var(--on-dark)', border: 'none',
+                    padding: '8px 20px', borderRadius: 'var(--radius-pill)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  {gradeMutation.isPending ? 'Sending...' : 'Send Grade'}
                 </button>
               </div>
             </form>

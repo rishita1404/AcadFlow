@@ -45,10 +45,18 @@ export default function StudentAssignmentDetail() {
         throw new Error('Please select a file or enter submission notes before submitting.');
       }
       const trimmedNotes = notes.trim();
+      let uploadedKey = null;
+      let uploadedHash = null;
+      if (selectedFile) {
+        const upRes = await submissionApi.uploadFile(selectedFile);
+        uploadedKey = upRes.data.file_key;
+        uploadedHash = upRes.data.file_hash;
+      }
       const payload = {
         assignment_id: assignmentId,
-        file_key: selectedFile ? selectedFile.name : null,
-        file_content: trimmedNotes || `Uploaded file: ${selectedFile.name}`,
+        file_key: uploadedKey,
+        file_hash: uploadedHash,
+        file_content: trimmedNotes || null,
       };
       const res = await submissionApi.submit(payload);
       return res.data;
@@ -58,7 +66,7 @@ export default function StudentAssignmentDetail() {
         id: data.id,
         timestamp: data.submitted_at,
         fileHash: data.file_hash || '—',
-        fileName: data.file_key || 'Notes submission',
+        fileName: data.file_name || data.file_key || 'Notes submission',
       });
       setSelectedFile(null);
       setNotes('');
@@ -69,6 +77,15 @@ export default function StudentAssignmentDetail() {
       setErrorMsg(err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || 'Submission failed');
     },
   });
+
+  const handleOpenSubmittedFile = async (sub) => {
+    try {
+      const res = await submissionApi.getFileBlob(sub.id);
+      await openOrDownloadBlob(res.data, sub.file_name || 'submission.pdf', { inline: true });
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.detail || 'Could not open submitted file.');
+    }
+  };
 
   if (loadingAssn) {
     return (
@@ -150,7 +167,7 @@ export default function StudentAssignmentDetail() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700, color: 'var(--ok-fg)' }}>
               <CheckCircle2 size={18} /> Submission Receipt (REC-{receipt.id})
             </div>
-            <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 6 }}>
+            <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 6, overflowWrap: 'anywhere' }}>
               {receipt.fileName} · {formatSubmittedAt(receipt.timestamp)}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, wordBreak: 'break-all' }}>
@@ -258,14 +275,43 @@ export default function StudentAssignmentDetail() {
                   <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>
                     v{s.version || 1} (#{s.id})
                   </span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--ok-fg)', textTransform: 'capitalize' }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--ok-fg)', textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
                     {(s.status || 'received').replace('_', ' ')}
                   </span>
                 </div>
-                <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 2 }}>
-                  {s.file_key || (s.file_hash ? `Hash: ${s.file_hash.slice(0, 12)}` : 'Uploaded assignment file')}
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                {s.has_file ? (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSubmittedFile(s)}
+                    style={{
+                      marginTop: 6, padding: '5px 10px', borderRadius: 8,
+                      border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--accent)',
+                      fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6,
+                      maxWidth: '100%', textAlign: 'left', cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={13} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {s.file_name || 'View File'}
+                    </span>
+                  </button>
+                ) : (
+                  <div style={{ fontSize: 14, color: 'var(--ink-900)', marginTop: 2, overflowWrap: 'anywhere' }}>
+                    {s.file_name || s.file_key || (s.file_hash ? `Hash: ${s.file_hash.slice(0, 12)}` : 'Uploaded assignment file')}
+                  </div>
+                )}
+                {s.notes && (
+                  <div style={{ fontSize: 13, color: 'var(--ink-900)', marginTop: 4 }}>{s.notes}</div>
+                )}
+                {s.grade && (
+                  <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: 'var(--ok-bg)', color: 'var(--on-dark)' }}>
+                      Grade: {s.grade}
+                    </span>
+                    {s.feedback && <span style={{ fontSize: 12, color: 'var(--text)' }}>{s.feedback}</span>}
+                  </div>
+                )}
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
                   {formatSubmittedAt(s.submitted_at)}
                 </div>
               </div>
@@ -396,13 +442,18 @@ export default function StudentAssignmentDetail() {
             <span>✅</span>
             <span>Submission Successful — Cryptographic Receipt</span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
-            <div>Receipt ID: <strong>REC-{receipt.id}</strong></div>
-            <div>Timestamp: <strong>{formatSubmittedAt(receipt.timestamp)}</strong></div>
-            <div>File: <strong>{receipt.fileName}</strong></div>
+          <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 10, display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: '8px 24px', alignItems: 'baseline' }}>
+            <div style={{ whiteSpace: 'nowrap' }}>Receipt ID: <strong>REC-{receipt.id}</strong></div>
+            <div style={{ whiteSpace: 'nowrap' }}>Timestamp: <strong>{formatSubmittedAt(receipt.timestamp)}</strong></div>
+            <div style={{ minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
+              <span style={{ whiteSpace: 'nowrap' }}>File:</span>
+              <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-block', maxWidth: '100%' }} title={receipt.fileName}>
+                {receipt.fileName}
+              </strong>
+            </div>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, wordBreak: 'break-all' }}>
-            Verification Hash: <code>{receipt.fileHash}</code>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, overflowWrap: 'anywhere' }}>
+            Verification Hash: <code style={{ fontFamily: 'var(--font-mono)' }}>{receipt.fileHash}</code>
           </div>
         </div>
       )}
@@ -529,13 +580,15 @@ export default function StudentAssignmentDetail() {
             No submissions recorded yet.
           </div>
         ) : (
+          <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--radius-input)' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
-                <th style={{ padding: '8px 12px', color: 'var(--text)' }}>Version / ID</th>
-                <th style={{ padding: '8px 12px', color: 'var(--text)' }}>Date</th>
-                <th style={{ padding: '8px 12px', color: 'var(--text)' }}>Status</th>
-                <th style={{ padding: '8px 12px', color: 'var(--text)' }}>Content / Notes</th>
+                <th style={{ padding: '10px 12px', color: 'var(--text)', whiteSpace: 'nowrap' }}>Version / ID</th>
+                <th style={{ padding: '10px 12px', color: 'var(--text)', whiteSpace: 'nowrap' }}>Date</th>
+                <th style={{ padding: '10px 12px', color: 'var(--text)', whiteSpace: 'nowrap' }}>Status</th>
+                <th style={{ padding: '10px 12px', color: 'var(--text)', whiteSpace: 'nowrap' }}>Content / Notes</th>
+                <th style={{ padding: '10px 12px', color: 'var(--text)', whiteSpace: 'nowrap' }}>Grade &amp; Feedback</th>
               </tr>
             </thead>
             <tbody>
@@ -551,10 +604,10 @@ export default function StudentAssignmentDetail() {
                   const relHint = formatRelativeTime(s.submitted_at, nowMs);
                   return (
                     <tr key={s.id || idx} style={{ borderBottom: '1px solid var(--border)' }}>
-                      <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--ink-900)' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--ink-900)', whiteSpace: 'nowrap' }}>
                         v{s.version || 1} (#{s.id})
                       </td>
-                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }} title={relHint || undefined}>
+                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }} title={relHint || undefined}>
                         <span>{formattedTime}</span>
                         {relHint && (
                           <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', opacity: 0.8 }}>
@@ -562,19 +615,68 @@ export default function StudentAssignmentDetail() {
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: s.status === 'missed' ? 'var(--crit-bg)' : 'var(--ok-bg)', color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--on-dark)', textTransform: 'capitalize' }}>
+                      <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: s.status === 'missed' ? 'var(--crit-bg)' : 'var(--ok-bg)', color: s.status === 'missed' ? 'var(--crit-fg)' : 'var(--on-dark)', textTransform: 'capitalize', whiteSpace: 'nowrap', display: 'inline-block' }}>
                           {(s.status || 'received').replace('_', ' ')}
                         </span>
                       </td>
                       <td style={{ padding: '10px 12px', color: 'var(--text)' }}>
-                        {s.file_key || (s.file_hash ? `Hash: ${s.file_hash.slice(0, 12)}` : 'Uploaded assignment file')}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                          {s.has_file && (
+                            <button
+                              type="button"
+                              title={s.file_name || 'View File'}
+                              onClick={() => handleOpenSubmittedFile(s)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                padding: '5px 10px',
+                                borderRadius: 8,
+                                border: '1px solid var(--border)',
+                                background: 'var(--bg)',
+                                color: 'var(--accent)',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                maxWidth: 260,
+                                textAlign: 'left',
+                              }}
+                            >
+                              <FileText size={13} style={{ flexShrink: 0 }} />
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {s.file_name || 'View File'}
+                              </span>
+                            </button>
+                          )}
+                          {s.notes && (
+                            <div style={{ fontSize: 12, color: 'var(--text)', maxWidth: 280, whiteSpace: 'pre-wrap' }}>{s.notes}</div>
+                          )}
+                          {!s.has_file && !s.notes && (
+                            <span>{s.file_name || s.file_key || (s.file_hash ? `Hash: ${s.file_hash.slice(0, 12)}` : 'Uploaded assignment file')}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ padding: '10px 12px', color: 'var(--text)' }}>
+                        {s.grade ? (
+                          <div>
+                            <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--ok-bg)', color: 'var(--on-dark)', whiteSpace: 'nowrap', display: 'inline-block' }}>
+                              {s.grade}
+                            </span>
+                            {s.feedback && (
+                              <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 4, maxWidth: 240 }}>{s.feedback}</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Not graded yet</span>
+                        )}
                       </td>
                     </tr>
                   );
                 })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>
