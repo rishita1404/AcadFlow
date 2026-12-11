@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { notificationApi } from '../../api/endpoints.js';
+import { useAuth } from '../../app/AuthContext.jsx';
 import useIsMobile from '../../hooks/useIsMobile.js';
-import { getLocalDateStr, formatShortDate } from '../../utils/format.js';
+import { getLocalDateStr, formatShortDate, formatSubmittedAt } from '../../utils/format.js';
 import { Skeleton, EmptyState } from '../../components/ui/Skeleton.jsx';
-import { Check, AlertCircle, Bell, Calendar, FileWarning, Clock } from 'lucide-react';
+import { Check, AlertCircle, Bell, Calendar, FileWarning, Clock, X } from 'lucide-react';
 
 function stripEmojis(text = '') {
   return String(text).replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, '').trim();
@@ -65,7 +66,9 @@ export default function StudentNotifications() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { activeRole } = useAuth();
   const [filterType, setFilterType] = useState('all');
+  const [selectedNotification, setSelectedNotification] = useState(null);
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['student-notifications'],
@@ -102,32 +105,67 @@ export default function StudentNotifications() {
   // Filter
   const filtered = filterType === 'all'
     ? notifications
-    : notifications.filter(n => n.type === filterType);
+    : notifications.filter(n => (n.kind || n.type) === filterType);
 
   // Group into Today and Earlier
   const todayStr = getLocalDateStr();
   const todayList = filtered.filter(n => (n.created_at || '').slice(0, 10) === todayStr);
   const earlierList = filtered.filter(n => (n.created_at || '').slice(0, 10) !== todayStr);
 
+  const resolveNotificationRoute = (notification) => {
+    const isStudent = activeRole === 'student';
+    const text = `${notification.title || ''} ${notification.message || ''}`.toLowerCase();
+    const kind = (notification.kind || notification.type || '').toLowerCase();
+
+    if (notification.assignment_id) {
+      if (isStudent) return `/student/assignments/${notification.assignment_id}`;
+      if (notification.course_id) return `/faculty/courses/${notification.course_id}/assignments`;
+    }
+    if (text.includes('missed') || text.includes('overdue') || text.includes('deadline') || text.includes('assignment') || text.includes('grade')) {
+      if (isStudent) return '/student/tasks';
+      if (notification.course_id) return `/faculty/courses/${notification.course_id}/assignments`;
+    }
+    if (text.includes('circular')) {
+      return '/circulars';
+    }
+    if (text.includes('notice')) {
+      return isStudent ? '/student/notices' : '/notices';
+    }
+    if (text.includes('leave') || text.includes('condonation')) {
+      if (isStudent) return '/student/leave';
+      if (activeRole === 'coordinator') return '/dean/condonation';
+      return '/faculty/leave';
+    }
+    if (text.includes('timetable')) {
+      if (isStudent) return '/student/timetable';
+      if (activeRole === 'coordinator') return '/coordinator/timetable';
+      return '/faculty/timetable';
+    }
+    if (
+      text.includes('attendance') ||
+      text.includes('buffer') ||
+      text.includes('risk') ||
+      kind === 'warning' ||
+      kind === 'critical' ||
+      kind === 'alert'
+    ) {
+      if (isStudent) {
+        return notification.course_id ? `/student/courses/${notification.course_id}` : '/student/attendance';
+      }
+      if (notification.course_id) return `/faculty/courses/${notification.course_id}/at-risk`;
+    }
+    return null;
+  };
+
   const handleDeepLink = (notification) => {
     if (!notification.is_read) {
       markReadMutation.mutate(notification.id);
     }
-    const t = notification.type || '';
-    if (t.includes('assignment') || t.includes('deadline') || t.includes('reminder')) {
-      if (notification.entity_id) navigate(`/student/assignments/${notification.entity_id}`);
-      else navigate('/student/tasks');
-    } else if (t.includes('announcement') || t.includes('course')) {
-      if (notification.entity_id) navigate(`/student/courses/${notification.entity_id}`);
-      else navigate('/student/courses');
-    } else if (t.includes('status') || t.includes('buffer') || t.includes('risk')) {
-      navigate('/student/risk');
-    } else if (t.includes('timetable')) {
-      navigate('/student/timetable');
-    } else if (t.includes('notice')) {
-      navigate('/student/notices');
+    const target = resolveNotificationRoute(notification);
+    if (target) {
+      navigate(target);
     } else {
-      navigate('/student/home');
+      setSelectedNotification(notification);
     }
   };
 
@@ -307,6 +345,47 @@ export default function StudentNotifications() {
           )}
         </div>
       </div>
+
+      {/* Notification Detail Modal (when no specific deep-link target exists) */}
+      {selectedNotification && (
+        <div
+          onClick={() => setSelectedNotification(null)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(13,27,42,0.4)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200,
+          }}
+        >
+          <div
+            role="dialog"
+            aria-label={selectedNotification.title}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'var(--surface)', borderRadius: 'var(--radius-dialog)', padding: 24,
+              width: 460, maxWidth: '92%', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 10 }}>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
+                {selectedNotification.title}
+              </h3>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setSelectedNotification(null)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.5, margin: '0 0 12px', whiteSpace: 'pre-wrap' }}>
+              {selectedNotification.message}
+            </p>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {formatSubmittedAt(selectedNotification.created_at)}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
