@@ -128,8 +128,17 @@ export default function StudentNotifications() {
     if (text.includes('circular')) {
       return '/circulars';
     }
-    if (text.includes('notice')) {
-      return isStudent ? '/student/notices' : '/notices';
+    const rawTitle = (notification.title || '').trim();
+    const isNoticeNotif =
+      text.includes('notice') ||
+      (notification.message || '').toLowerCase().includes('sent to:') ||
+      rawTitle.startsWith('📢') ||
+      rawTitle.startsWith('🚨') ||
+      rawTitle.startsWith('⭐');
+    if (isNoticeNotif) {
+      if (!isStudent) return '/notices';
+      const cleanTitle = rawTitle.replace(/^(🚨\s*\[Urgent\]\s*|⭐\s*\[Important\]\s*|📢\s*)/i, '').trim();
+      return cleanTitle ? `/student/notices?title=${encodeURIComponent(cleanTitle)}` : '/student/notices';
     }
     if (text.includes('leave') || text.includes('condonation')) {
       if (isStudent) return '/student/leave';
