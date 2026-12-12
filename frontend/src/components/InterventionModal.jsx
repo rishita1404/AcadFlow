@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { interventionApi } from '../api/endpoints.js';
 import { getLocalDateStr } from '../utils/format.js';
+import { toast } from './ui/Toast.jsx';
 
 const ACTION_KINDS = [
-  { value: 'talk', label: 'In-person Discussion', icon: '🗣️' },
-  { value: 'call', label: 'Phone Call', icon: '📞' },
-  { value: 'email', label: 'Email Outreach', icon: '✉️' },
-  { value: 'referral', label: 'Advisory Referral', icon: '🤝' },
-  { value: 'other', label: 'Other Support Action', icon: '📝' },
+  { value: 'talk', label: 'In-person Discussion' },
+  { value: 'call', label: 'Phone Call' },
+  { value: 'email', label: 'Email Outreach' },
+  { value: 'referral', label: 'Advisory Referral' },
+  { value: 'other', label: 'Other Support Action' },
 ];
 
 export default function InterventionModal({
@@ -34,6 +35,7 @@ export default function InterventionModal({
       queryClient.invalidateQueries(['course-at-risk']);
       queryClient.invalidateQueries(['faculty-mentees-list']);
       if (onSuccess) onSuccess();
+      toast.success(`Support action logged and ${studentName} notified.`);
       onClose();
       // Reset form
       setKind('talk');
@@ -136,7 +138,7 @@ export default function InterventionModal({
               border: '1px solid var(--crit-fg)',
             }}
           >
-            ⚠️ {errorMsg}
+            {errorMsg}
           </div>
         )}
 
@@ -169,7 +171,6 @@ export default function InterventionModal({
                       textAlign: 'left',
                     }}
                   >
-                    <span>{k.icon}</span>
                     <span>{k.label}</span>
                   </button>
                 );
