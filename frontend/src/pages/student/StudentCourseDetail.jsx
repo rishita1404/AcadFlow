@@ -53,20 +53,37 @@ export default function StudentCourseDetail() {
     queryFn: () => timetableApi.getMyTimetable().then(r => r.data || []).catch(() => []),
   });
 
-  const scheduleSummary = useMemo(() => {
+  const { scheduleSummary, officeHoursSummary } = useMemo(() => {
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const matching = (Array.isArray(myTimetable) ? myTimetable : []).filter(
       (s) => s.course_id === courseId || (course?.code && s.course_code === course.code)
     );
-    if (matching.length === 0) return 'See Weekly Timetable';
-    return matching
-      .map((s) => {
-        const d = s.day_name ? s.day_name.slice(0, 3) : (dayNames[s.day] || '');
-        const time = s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : (s.period_label || '');
-        return `${d} ${time}`.trim();
-      })
-      .join(', ');
-  }, [myTimetable, courseId, course?.code]);
+    const sched = matching.length === 0
+      ? 'See Weekly Timetable'
+      : matching
+          .map((s) => {
+            const d = s.day_name ? s.day_name.slice(0, 3) : (dayNames[s.day] || '');
+            const time = s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : (s.period_label || '');
+            return `${d} ${time}`.trim();
+          })
+          .join(', ');
+
+    const apiInstructors = Array.isArray(course?.instructors) ? course.instructors : [];
+    const slotTeachers = [...new Set(matching.map((s) => s.teacher_name).filter(Boolean))];
+    const instructorText = apiInstructors.length > 0
+      ? apiInstructors.map((i) => (i.email ? `${i.name} (${i.email})` : i.name)).join(', ')
+      : (slotTeachers.length > 0 ? slotTeachers.join(', ') : 'Assigned Course Faculty');
+
+    const rooms = [...new Set(matching.map((s) => s.room_name || s.room).filter(Boolean))];
+    const locationText = rooms.length > 0
+      ? `${rooms.join(', ')} (after class / by appointment)`
+      : 'Department Faculty Room (by appointment)';
+
+    return {
+      scheduleSummary: sched,
+      officeHoursSummary: `${instructorText} — ${locationText}`,
+    };
+  }, [myTimetable, courseId, course?.code, course?.instructors]);
 
   if (loadingCourse) {
     return (
@@ -138,8 +155,8 @@ export default function StudentCourseDetail() {
               <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>{scheduleSummary}</div>
             </div>
             <div className="mob-reg-row">
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>OFFICE HOURS</div>
-              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>Tue & Thu 15:00 – 16:30 (Room 304)</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>INSTRUCTOR & OFFICE HOURS</div>
+              <div style={{ fontSize: 15, color: 'var(--ink-900)', marginTop: 4 }}>{officeHoursSummary}</div>
             </div>
             <div className="mob-reg-row">
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>GRADING</div>
@@ -339,8 +356,8 @@ export default function StudentCourseDetail() {
                 <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>{scheduleSummary}</div>
               </div>
               <div style={infoBoxStyle}>
-                <div style={{ fontWeight: 600, color: 'var(--ink-900)', fontSize: 13 }}>Office Hours</div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>Tuesday & Thursday 15:00 - 16:30 (Room 304)</div>
+                <div style={{ fontWeight: 600, color: 'var(--ink-900)', fontSize: 13 }}>Instructor & Office Hours</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>{officeHoursSummary}</div>
               </div>
               <div style={infoBoxStyle}>
                 <div style={{ fontWeight: 600, color: 'var(--ink-900)', fontSize: 13 }}>Grading Scheme</div>
