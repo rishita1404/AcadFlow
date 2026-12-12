@@ -3,18 +3,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { interventionApi } from '../api/endpoints.js';
 
 const KIND_META = {
-  talk: { label: 'In-person Discussion', icon: '🗣️' },
-  call: { label: 'Phone Call', icon: '📞' },
-  email: { label: 'Email Outreach', icon: '✉️' },
-  referral: { label: 'Advisory Referral', icon: '🤝' },
-  other: { label: 'Support Action', icon: '📝' },
+  talk: { label: 'In-person Discussion', icon: '' },
+  call: { label: 'Phone Call', icon: '' },
+  email: { label: 'Email Outreach', icon: '' },
+  referral: { label: 'Advisory Referral', icon: '' },
+  other: { label: 'Support Action', icon: '' },
 };
 
 const OUTCOME_OPTIONS = [
-  { value: 'open', label: 'Open / In Progress', icon: '⏳', bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
-  { value: 'recovered', label: 'Recovered (Eligible)', icon: '✅', bg: 'var(--ok-bg)', fg: 'var(--on-dark)' },
-  { value: 'not_recovered', label: 'Not Recovered', icon: '⚠️', bg: 'var(--risk-bg)', fg: 'var(--risk-fg)' },
-  { value: 'escalated', label: 'Escalated to Dean', icon: '📢', bg: 'var(--crit-bg)', fg: 'var(--crit-fg)' },
+  { value: 'open', label: 'Open / In Progress', icon: '', bg: 'var(--watch-bg)', fg: 'var(--watch-fg)' },
+  { value: 'recovered', label: 'Recovered (Eligible)', icon: '', bg: 'var(--ok-bg)', fg: 'var(--on-dark)' },
+  { value: 'not_recovered', label: 'Not Recovered', icon: '', bg: 'var(--risk-bg)', fg: 'var(--risk-fg)' },
+  { value: 'escalated', label: 'Escalated to Dean', icon: '', bg: 'var(--crit-bg)', fg: 'var(--crit-fg)' },
 ];
 
 export default function InterventionTimeline({ studentId, readOnly = false, onLogNew = null }) {
@@ -67,8 +67,8 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
         }}
       >
         {is403
-          ? '🛡️ Access restricted: You are not authorized to view intervention logs for this student.'
-          : '⚠️ Failed to load intervention history.'}
+          ? 'Access restricted: You are not authorized to view intervention logs for this student.'
+          : 'Failed to load intervention history.'}
       </div>
     );
   }
@@ -238,7 +238,7 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
                 {/* Course reference if applicable */}
                 {item.course_name && (
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
-                    📌 Course: <strong>{item.course_code ? `${item.course_code} - ` : ''}{item.course_name}</strong>
+                    Course: <strong>{item.course_code ? `${item.course_code} - ` : ''}{item.course_name}</strong>
                   </div>
                 )}
 
@@ -291,7 +291,7 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
                               fontWeight: 700,
                             }}
                           >
-                            📉 {scoreChange.toFixed(1)} pts (Improved)
+                            {scoreChange.toFixed(1)} pts (Improved)
                           </span>
                         ) : scoreChange > 0 ? (
                           <span
@@ -303,7 +303,7 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
                               fontWeight: 700,
                             }}
                           >
-                            📈 +{scoreChange.toFixed(1)} pts
+                            +{scoreChange.toFixed(1)} pts
                           </span>
                         ) : (
                           <span
@@ -315,7 +315,7 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
                               fontWeight: 600,
                             }}
                           >
-                            ➡️ 0.0 pts (Unchanged)
+                            0.0 pts (Unchanged)
                           </span>
                         )}
                       </div>
@@ -333,7 +333,7 @@ export default function InterventionTimeline({ studentId, readOnly = false, onLo
                         fontWeight: isFollowUpDue ? 700 : 500,
                       }}
                     >
-                      <span>{isFollowUpDue ? '⚠️ Follow-up Due:' : '📅 Follow-up:'}</span>
+                      <span>{isFollowUpDue ? 'Follow-up Due:' : 'Follow-up:'}</span>
                       <span>{item.follow_up_on}</span>
                     </div>
                   )}
