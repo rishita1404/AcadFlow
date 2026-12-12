@@ -426,7 +426,7 @@ export default function FacultyAtRisk() {
               cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, boxShadow: 'var(--shadow-card)',
             }}
           >
-            📥 Export CSV
+            Export CSV
           </button>
         </div>
       </div>
@@ -720,7 +720,7 @@ export default function FacultyAtRisk() {
                             padding: '4px 10px', borderRadius: 'var(--radius-pill)', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                           }}
                         >
-                          🔔 Nudge
+                          Nudge
                         </button>
                       </div>
                     </td>
@@ -820,7 +820,7 @@ export default function FacultyAtRisk() {
                   </span>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8 }}>
-                  🔒 Compliance Notice: Faculty views only show receipt statuses, hashes, and timestamps. Submission content is strictly student-private.
+                  Compliance Notice: Faculty views only show receipt statuses, hashes, and timestamps. Submission content is strictly student-private.
                 </div>
               </div>
             </div>
