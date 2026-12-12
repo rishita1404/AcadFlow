@@ -78,7 +78,23 @@ export default function NotificationToast({ activeRole, userId }) {
 
   if (toasts.length === 0) return null;
 
-  const targetRoute = activeRole === 'student' ? '/student/notifications' : '/notifications';
+  const defaultRoute = activeRole === 'student' ? '/student/notifications' : '/notifications';
+  const resolveToastRoute = (toast) => {
+    const rawTitle = (toast.title || '').trim();
+    const text = `${rawTitle} ${toast.message || ''}`.toLowerCase();
+    const isNotice =
+      text.includes('notice') ||
+      text.includes('sent to:') ||
+      rawTitle.startsWith('📢') ||
+      rawTitle.startsWith('🚨') ||
+      rawTitle.startsWith('⭐');
+    if (isNotice) {
+      if (activeRole !== 'student') return '/notices';
+      const cleanTitle = rawTitle.replace(/^(🚨\s*\[Urgent\]\s*|⭐\s*\[Important\]\s*|📢\s*)/i, '').trim();
+      return cleanTitle ? `/student/notices?title=${encodeURIComponent(cleanTitle)}` : '/student/notices';
+    }
+    return defaultRoute;
+  };
 
   return (
     <div
@@ -110,7 +126,7 @@ export default function NotificationToast({ activeRole, userId }) {
               } catch {
                 // Ignore mark-read error on navigation
               }
-              navigate(targetRoute);
+              navigate(resolveToastRoute(toast));
             }}
             style={{
               background: 'var(--surface)',
