@@ -40,6 +40,7 @@ from app.schemas.intervention import (
     InterventionOut,
     InterventionUpdate,
 )
+from app.services.notification_service import _upsert_notification
 from app.services.risk_data import calculate_student_course_risk, load_risk_config
 
 router = APIRouter()
@@ -160,6 +161,28 @@ async def create_intervention(
         created_at=datetime.now(timezone.utc),
     )
     db.add(intervention)
+    db.flush()
+
+    actor = db.get(UserModel, user_id)
+    actor_name = actor.name if actor else "Your mentor/faculty"
+    kind_labels = {
+        "talk": "In-person Discussion",
+        "call": "Phone Call",
+        "email": "Email Outreach",
+        "referral": "Advisory Referral",
+        "other": "Support Action",
+    }
+    kind_label = kind_labels.get(payload.kind, "Support Action")
+    _upsert_notification(
+        db,
+        recipient_id=payload.student_id,
+        title=f"Support Action Logged: {kind_label}",
+        message=f"{actor_name} logged a {kind_label.lower()}: {payload.note.strip()}",
+        kind="info",
+        dedup_key=f"intervention_{intervention.id}",
+        course_id=payload.course_id,
+    )
+
     db.commit()
     db.refresh(intervention)
 
