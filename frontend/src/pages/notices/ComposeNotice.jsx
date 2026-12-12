@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Send, Users, Clock, AlertTriangle, Link as LinkIcon, ArrowRight,
   ArrowLeft, Trash2, Plus, Bookmark, CheckCircle2, X, AlertCircle, FileText
@@ -27,6 +27,7 @@ const CATEGORIES = [
 export default function ComposeNotice() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -487,7 +488,15 @@ export default function ComposeNotice() {
   // Notice Submission Mutation
   const sendMutation = useMutation({
     mutationFn: (payload) => noticeApi.create(payload),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['staff-notices'] }),
+        qc.invalidateQueries({ queryKey: ['student-notices'] }),
+        qc.invalidateQueries({ queryKey: ['student-notices-home'] }),
+        qc.invalidateQueries({ queryKey: ['notifications'] }),
+        qc.invalidateQueries({ queryKey: ['unread-count'] }),
+        qc.invalidateQueries({ queryKey: ['notice-recent-audiences'] }),
+      ]);
       navigate('/notices');
     },
     onError: (err) => {
@@ -1225,7 +1234,7 @@ export default function ComposeNotice() {
                       background: 'var(--surface)', color: 'var(--ink-900)', fontSize: 11, fontWeight: 600, cursor: 'pointer',
                     }}
                   >
-                    🔖 {cp.name}
+                    {cp.name}
                   </button>
                 ))}
               </div>
@@ -1591,7 +1600,7 @@ export default function ComposeNotice() {
             {linkUrl && (
               <div style={{ marginBottom: 12 }}>
                 <a href={linkUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'underline' }}>
-                  🔗 {linkUrl}
+                  {linkUrl}
                 </a>
               </div>
             )}
