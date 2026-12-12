@@ -36,5 +36,6 @@ class CourseOut(CourseBase):
     enrolled_count: Optional[int] = None
     avg_attendance: Optional[float] = None
     students: Optional[List[Dict[str, Any]]] = None
+    instructors: Optional[List[Dict[str, Any]]] = None
 
     model_config = ConfigDict(from_attributes=True)

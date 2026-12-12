@@ -9,7 +9,7 @@ from app.api.deps import get_current_user_optional
 from app.core.authorization import Action, verify_access
 from app.core.deps import can_access, get_db
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.models import CourseModel, EnrolmentModel, StudentModel, UserModel
+from app.models import CourseModel, CourseStaffModel, EnrolmentModel, StudentModel, UserModel
 from app.schemas.common import PaginatedResponse
 from app.schemas.course import CourseCreate, CourseOut, CourseUpdate
 from app.schemas.enrollment import EnrolmentBatchCreate, EnrolmentOut
@@ -141,6 +141,18 @@ def get_course(
     c_out.students = [
         {"student_id": sid, "id": sid, "roll_no": rno, "name": name, "email": email}
         for sid, rno, name, email in students_query
+    ]
+    staff_query = (
+        db.execute(
+            select(UserModel.id, UserModel.name, UserModel.email, CourseStaffModel.role)
+            .join(CourseStaffModel, CourseStaffModel.user_id == UserModel.id)
+            .where(CourseStaffModel.course_id == course_id)
+            .order_by(UserModel.name)
+        ).all()
+    )
+    c_out.instructors = [
+        {"id": uid, "name": name, "email": email, "role": role}
+        for uid, name, email, role in staff_query
     ]
     return c_out
 
