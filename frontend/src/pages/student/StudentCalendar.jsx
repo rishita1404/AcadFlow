@@ -1203,7 +1203,7 @@ export default function StudentCalendar() {
                       transition: 'all 0.12s',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
                       <span
                         style={{
                           fontSize: 13,
@@ -1212,23 +1212,28 @@ export default function StudentCalendar() {
                           background: isToday ? 'var(--accent)' : 'transparent',
                           padding: isToday ? '2px 6px' : 0,
                           borderRadius: 'var(--radius-pill)',
+                          lineHeight: 1.2,
+                          flexShrink: 0,
                         }}
                       >
                         {d}
                       </span>
-                      {dayData?.must_attend && (
+                      {dayData?.must_attend && !isInstHoliday && (
                         <span
                           style={{
-                            fontSize: 9,
+                            fontSize: 8.5,
                             background: 'var(--must-attend)',
                             color: 'var(--surface)',
-                            padding: '2px 5px',
+                            padding: '2px 6px',
                             borderRadius: 'var(--radius-pill)',
                             fontWeight: 700,
-                            letterSpacing: '0.04em',
+                            letterSpacing: '0.02em',
+                            lineHeight: 1.2,
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
                           }}
                         >
-                          MUST ATTEND
+                          Must attend
                         </span>
                       )}
                     </div>
@@ -1751,21 +1756,26 @@ export default function StudentCalendar() {
                     boxShadow: 'var(--shadow-card)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
                     <div>
                       <h4 style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-900)', margin: 0 }}>
-                        Academic Pressure Breakdown
+                        Day Workload
                       </h4>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                        Why is the pressure score {(selectedDay?.pressure_score || 0).toFixed(0)}/100?
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {selectedDay?.must_attend
+                          ? 'Must attend — attendance buffer is low'
+                          : (selectedDay?.assignments_due?.length || 0) > 0
+                          ? `${selectedDay.assignments_due.length} deadline${selectedDay.assignments_due.length > 1 ? 's' : ''} due today`
+                          : 'No urgent deadlines or buffer warnings'}
                       </div>
                     </div>
                     <span
                       style={{
                         fontSize: 11,
                         fontWeight: 700,
-                        padding: '3px 8px',
+                        padding: '3px 10px',
                         borderRadius: 'var(--radius-pill)',
+                        whiteSpace: 'nowrap',
                         background:
                           (selectedDay?.pressure_score || 0) >= 60
                             ? 'var(--crit-bg)'
@@ -1782,134 +1792,38 @@ export default function StudentCalendar() {
                       }}
                     >
                       {(selectedDay?.pressure_score || 0) >= 60
-                        ? '🔥 High Pressure'
+                        ? 'High'
                         : (selectedDay?.pressure_score || 0) >= 30
-                        ? '⚠️ Moderate Load'
-                        : '✅ Low Load'}{' '}
-                      ({(selectedDay?.pressure_score || 0).toFixed(0)}/100)
+                        ? 'Moderate'
+                        : 'Low'}
                     </span>
                   </div>
 
-                  {/* Component Breakdown Gauges */}
+                  {/* Clean Workload Signals */}
                   <div
                     style={{
                       display: 'grid',
-                      gap: 8,
+                      gap: 6,
                       background: 'var(--bg)',
                       padding: 10,
                       borderRadius: 8,
                       border: '1px solid var(--border)',
+                      fontSize: 12,
                     }}
                   >
-                    {/* 1. Deadline Pressure */}
-                    <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: 'var(--text)',
-                        }}
-                      >
-                        <span>⏰ Deadline Pressure</span>
-                        <span>{(selectedDay?.deadline_pressure || 0).toFixed(1)} / 45 pts</span>
-                      </div>
-                      <div
-                        style={{
-                          height: 6,
-                          width: '100%',
-                          background: 'var(--border)',
-                          borderRadius: 3,
-                          marginTop: 4,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: '100%',
-                            width: `${Math.min(
-                              100,
-                              ((selectedDay?.deadline_pressure || 0) / 45) * 100
-                            )}%`,
-                            background: 'var(--crit-fg)',
-                          }}
-                        />
-                      </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text)' }}>
+                      <span>Deadlines due</span>
+                      <strong>{selectedDay?.assignments_due?.length || 0}</strong>
                     </div>
-
-                    {/* 2. Attendance Buffer Risk */}
-                    <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: 'var(--text)',
-                        }}
-                      >
-                        <span>⚠️ Attendance Buffer Risk</span>
-                        <span>{(selectedDay?.attendance_pressure || 0).toFixed(1)} / 30 pts</span>
-                      </div>
-                      <div
-                        style={{
-                          height: 6,
-                          width: '100%',
-                          background: 'var(--border)',
-                          borderRadius: 3,
-                          marginTop: 4,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: '100%',
-                            width: `${Math.min(
-                              100,
-                              ((selectedDay?.attendance_pressure || 0) / 30) * 100
-                            )}%`,
-                            background: 'var(--watch-fg)',
-                          }}
-                        />
-                      </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text)' }}>
+                      <span>Attendance requirement</span>
+                      <strong style={{ color: selectedDay?.must_attend ? 'var(--crit-fg)' : 'var(--ok-fg)' }}>
+                        {selectedDay?.must_attend ? 'Must attend' : 'Optional'}
+                      </strong>
                     </div>
-
-                    {/* 3. Exam Proximity */}
-                    <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: 'var(--text)',
-                        }}
-                      >
-                        <span>📝 Exam Proximity</span>
-                        <span>{(selectedDay?.exam_pressure || 0).toFixed(1)} / 25 pts</span>
-                      </div>
-                      <div
-                        style={{
-                          height: 6,
-                          width: '100%',
-                          background: 'var(--border)',
-                          borderRadius: 3,
-                          marginTop: 4,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: '100%',
-                            width: `${Math.min(
-                              100,
-                              ((selectedDay?.exam_pressure || 0) / 25) * 100
-                            )}%`,
-                            background: 'var(--accent)',
-                          }}
-                        />
-                      </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text)' }}>
+                      <span>Scheduled classes</span>
+                      <strong>{selectedDay?.courses?.length || 0}</strong>
                     </div>
                   </div>
 
