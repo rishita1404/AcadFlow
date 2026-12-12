@@ -439,7 +439,6 @@ export default function StudentAssignmentDetail() {
           background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '4px solid var(--sage)', borderRadius: 'var(--radius-card)', padding: 18, marginBottom: 20, boxShadow: 'var(--shadow-card)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-900)', fontWeight: 700, fontSize: 14 }}>
-            <span>✅</span>
             <span>Submission Successful — Cryptographic Receipt</span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 10, display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: '8px 24px', alignItems: 'baseline' }}>
@@ -474,7 +473,6 @@ export default function StudentAssignmentDetail() {
             }}
             onClick={() => document.getElementById('assignment-file-input')?.click()}
           >
-            <div style={{ fontSize: 32, marginBottom: 8 }}>📤</div>
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-900)' }}>
               {selectedFile ? `Selected: ${selectedFile.name}` : 'Click to select or drag and drop your file here'}
             </div>
@@ -539,7 +537,7 @@ export default function StudentAssignmentDetail() {
 
           {errorMsg && (
             <div style={{ color: 'var(--crit-fg)', background: 'var(--crit-bg)', padding: '8px 12px', borderRadius: 'var(--radius-input)', fontSize: 13, marginBottom: 12 }}>
-              ⚠️ {errorMsg}
+              {errorMsg}
             </div>
           )}
 
