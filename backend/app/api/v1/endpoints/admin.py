@@ -165,8 +165,19 @@ def list_users(
     # Map faculty assigned courses
     faculty_courses_map = {}
     staff_recs = db.scalars(select(CourseStaffModel)).all()
+    staff_course_ids = {sr.course_id for sr in staff_recs}
+    courses_map = (
+        {
+            c.id: c
+            for c in db.scalars(
+                select(CourseModel).where(CourseModel.id.in_(staff_course_ids))
+            ).all()
+        }
+        if staff_course_ids
+        else {}
+    )
     for sr in staff_recs:
-        c_obj = db.get(CourseModel, sr.course_id)
+        c_obj = courses_map.get(sr.course_id)
         if not c_obj:
             continue
         if sr.user_id not in faculty_courses_map:
@@ -181,8 +192,19 @@ def list_users(
     # Map assigned mentees (mentor_assignments only — not all enrolled students)
     faculty_students_map = {}
     mentor_recs = db.scalars(select(MentorAssignmentModel)).all()
+    mentee_ids = {mr.student_id for mr in mentor_recs}
+    mentee_users_map = (
+        {
+            su.id: su
+            for su in db.scalars(
+                select(UserModel).where(UserModel.id.in_(mentee_ids))
+            ).all()
+        }
+        if mentee_ids
+        else {}
+    )
     for mr in mentor_recs:
-        su = db.get(UserModel, mr.student_id)
+        su = mentee_users_map.get(mr.student_id)
         sp = students_map.get(mr.student_id)
         if su:
             if mr.mentor_id not in faculty_students_map:
@@ -392,18 +414,60 @@ def get_admin_courses(
         verify_access(current_user, Action.ADMIN_MANAGE)
 
     courses = db.scalars(select(CourseModel).order_by(CourseModel.code)).all()
+    if not courses:
+        return []
+
+    course_ids = [c.id for c in courses]
+    dept_ids = {c.department_id for c in courses if c.department_id is not None}
+    sem_ids = {c.semester_id for c in courses if c.semester_id is not None}
+
+    depts_map = (
+        {d.id: d for d in db.scalars(select(DepartmentModel).where(DepartmentModel.id.in_(dept_ids))).all()}
+        if dept_ids
+        else {}
+    )
+    sems_map = (
+        {s.id: s for s in db.scalars(select(SemesterModel).where(SemesterModel.id.in_(sem_ids))).all()}
+        if sem_ids
+        else {}
+    )
+
+    staff_by_course: dict[int, CourseStaffModel] = {}
+    for stf in db.scalars(select(CourseStaffModel).where(CourseStaffModel.course_id.in_(course_ids))).all():
+        if stf.course_id not in staff_by_course:
+            staff_by_course[stf.course_id] = stf
+
+    enrolments_by_course: dict[int, list[EnrolmentModel]] = {}
+    all_student_ids: set[int] = set()
+    for enr in db.scalars(select(EnrolmentModel).where(EnrolmentModel.course_id.in_(course_ids))).all():
+        enrolments_by_course.setdefault(enr.course_id, []).append(enr)
+        all_student_ids.add(enr.student_id)
+
+    faculty_ids = {stf.user_id for stf in staff_by_course.values()}
+    all_user_ids = faculty_ids | all_student_ids
+    users_map = (
+        {u.id: u for u in db.scalars(select(UserModel).where(UserModel.id.in_(all_user_ids))).all()}
+        if all_user_ids
+        else {}
+    )
+    students_map = (
+        {s.user_id: s for s in db.scalars(select(StudentModel).where(StudentModel.user_id.in_(all_student_ids))).all()}
+        if all_student_ids
+        else {}
+    )
+
     result = []
     for c in courses:
-        dept = db.get(DepartmentModel, c.department_id) if c.department_id else None
-        sem = db.get(SemesterModel, c.semester_id) if c.semester_id else None
-        staff = db.scalars(select(CourseStaffModel).where(CourseStaffModel.course_id == c.id)).first()
-        faculty = db.get(UserModel, staff.user_id) if staff else None
+        dept = depts_map.get(c.department_id) if c.department_id else None
+        sem = sems_map.get(c.semester_id) if c.semester_id else None
+        staff = staff_by_course.get(c.id)
+        faculty = users_map.get(staff.user_id) if staff else None
 
-        enrolments = db.scalars(select(EnrolmentModel).where(EnrolmentModel.course_id == c.id)).all()
+        enrolments = enrolments_by_course.get(c.id, [])
         enrolled_students = []
         for e in enrolments:
-            stu_u = db.get(UserModel, e.student_id)
-            stu_m = db.get(StudentModel, e.student_id)
+            stu_u = users_map.get(e.student_id)
+            stu_m = students_map.get(e.student_id)
             if stu_u:
                 enrolled_students.append({
                     "id": stu_u.id,

@@ -39,6 +39,7 @@ from app.services.attendance_stats import (
     get_student_course_attendance,
     get_student_overall_attendance,
 )
+from app.services.risk_data import calculate_students_courses_risk_batch
 
 router = APIRouter()
 
@@ -216,17 +217,33 @@ def list_department_students(
     for sid, cid in enrol_records:
         student_courses_map.setdefault(sid, []).append(cid)
 
+    all_pairs = [
+        (st.user_id, cid)
+        for st, _ in students
+        for cid in student_courses_map.get(st.user_id, [])
+    ]
+    risk_batch = calculate_students_courses_risk_batch(db, all_pairs)
+
     results = []
     for st, u in students:
-        overall = get_student_overall_attendance(db, st.user_id)
-        att_pct = overall.get("overall_attendance_pct")
-
         enrolled_cids = student_courses_map.get(st.user_id, [])
         buffers = []
+        total_att = 0
+        total_held = 0
+        any_course_has_data = False
         for cid in enrolled_cids:
-            c_att = get_student_course_attendance(db, st.user_id, cid)
+            c_att = risk_batch[(st.user_id, cid)]
+            total_att += int(c_att.get("attended") or 0)
+            total_held += int(c_att.get("held") or 0)
+            if c_att.get("attendance_pct") is not None:
+                any_course_has_data = True
             if c_att.get("buffer") is not None:
                 buffers.append(int(c_att["buffer"]))
+        att_pct = (
+            round((total_att / total_held) * 100, 1)
+            if total_held > 0 and any_course_has_data
+            else None
+        )
         min_buffer = min(buffers) if buffers else None
 
         snap = snap_map.get(st.user_id)
@@ -387,13 +404,19 @@ def list_department_teachers(
         dept_name = "CSE AI" if ("Artificial Intelligence" in dept.name or dept.code in ("CSE-AI", "AIML")) else dept.name
         dept_code = dept.code
 
+    teacher_ids = [t.id for t in teachers]
+    courses_by_teacher: Dict[int, List[str]] = {}
+    if teacher_ids:
+        for uid, c_code in db.execute(
+            select(CourseStaffModel.user_id, CourseModel.code)
+            .join(CourseModel, CourseModel.id == CourseStaffModel.course_id)
+            .where(CourseStaffModel.user_id.in_(teacher_ids))
+        ).all():
+            courses_by_teacher.setdefault(uid, []).append(c_code)
+
     results = []
     for t in teachers:
-        staff_courses = db.scalars(
-            select(CourseModel.code)
-            .join(CourseStaffModel, CourseModel.id == CourseStaffModel.course_id)
-            .where(CourseStaffModel.user_id == t.id)
-        ).all()
+        staff_courses = courses_by_teacher.get(t.id, [])
 
         results.append({
             "teacher_id": t.id,
