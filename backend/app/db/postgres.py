@@ -36,10 +36,13 @@ if use_postgres_env:
         if "sslmode" not in sync_database_url and "supabase.co" in sync_database_url or "pooler.supabase.com" in sync_database_url:
             connect_args["sslmode"] = "require"
         engine = create_engine(
-            sync_database_url, 
-            echo=False, 
-            pool_pre_ping=True,
-            connect_args=connect_args
+            sync_database_url,
+            echo=False,
+            pool_pre_ping=False,
+            pool_size=10,
+            max_overflow=10,
+            pool_recycle=180,
+            connect_args=connect_args,
         )
         with engine.connect():
             is_connected = True

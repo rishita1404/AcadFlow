@@ -1401,11 +1401,27 @@ def get_my_timetable(
         for sid in c.get("slot_ids", []):
             clash_reasons[sid] = c.get("description")
 
+    course_ids = {s.course_id for s in slots if s.course_id is not None}
+    teacher_ids = {s.teacher_id for s in slots if s.teacher_id is not None}
+    room_ids = {s.room_id for s in slots if s.room_id is not None}
+    courses_map = (
+        {c.id: c for c in db.scalars(select(CourseModel).where(CourseModel.id.in_(course_ids))).all()}
+        if course_ids else {}
+    )
+    teachers_map = (
+        {u.id: u for u in db.scalars(select(UserModel).where(UserModel.id.in_(teacher_ids))).all()}
+        if teacher_ids else {}
+    )
+    rooms_map = (
+        {r.id: r for r in db.scalars(select(RoomModel).where(RoomModel.id.in_(room_ids))).all()}
+        if room_ids else {}
+    )
+
     results = []
     for s in slots:
-        course = db.get(CourseModel, s.course_id)
-        teacher = db.get(UserModel, s.teacher_id)
-        room = db.get(RoomModel, s.room_id) if s.room_id else None
+        course = courses_map.get(s.course_id)
+        teacher = teachers_map.get(s.teacher_id)
+        room = rooms_map.get(s.room_id) if s.room_id else None
         is_clash = s.id in clash_slot_ids
 
         results.append(

@@ -345,12 +345,17 @@ def get_dashboard(
         critical_count = 0
         active_warnings = 0
 
-        # Preload risk config once for all enrolled courses to avoid N redundant queries
+        # Preload risk config and courses once for all enrolled courses to avoid N redundant queries
+        from app.services.attendance_stats import get_student_course_attendance
         from app.services.risk_data import load_risk_config
         config, config_id = load_risk_config(db)
+        courses_map = (
+            {c.id: c for c in db.scalars(select(CourseModel).where(CourseModel.id.in_(enrolled))).all()}
+            if enrolled else {}
+        )
 
         for cid in enrolled:
-            course = db.get(CourseModel, cid)
+            course = courses_map.get(cid)
             if not course:
                 continue
 
@@ -358,7 +363,6 @@ def get_dashboard(
                 risk_data = calculate_student_course_risk(
                     db, user_id, cid, config=config, config_id=config_id
                 )
-                from app.services.attendance_stats import get_student_course_attendance
                 att_breakdown = get_student_course_attendance(db, user_id, cid)
             except Exception:
                 continue
@@ -625,19 +629,27 @@ def get_my_warnings(
     now = datetime.now(timezone.utc)
 
     if student:
+        from app.services.risk_data import load_risk_config
+        config, config_id = load_risk_config(db)
         enrolled = list(
             db.scalars(
                 select(EnrolmentModel.course_id).where(EnrolmentModel.student_id == user_id)
             ).all()
         )
+        courses_map = (
+            {c.id: c for c in db.scalars(select(CourseModel).where(CourseModel.id.in_(enrolled))).all()}
+            if enrolled else {}
+        )
 
         for cid in enrolled:
-            course = db.get(CourseModel, cid)
+            course = courses_map.get(cid)
             if not course:
                 continue
 
             try:
-                risk_data = calculate_student_course_risk(db, user_id, cid)
+                risk_data = calculate_student_course_risk(
+                    db, user_id, cid, config=config, config_id=config_id
+                )
             except Exception:
                 continue
 
