@@ -43,7 +43,7 @@ from app.models import (
     UserModel,
 )
 from app.schemas.forecast import MonthlyForecastOut
-from app.services.attendance_stats import get_course_attendance_summary
+from app.services.attendance_stats import get_courses_attendance_summary_batch
 from app.services.buffer import compute_attendance_buffer
 from app.services.calendar_service import build_attendance_calendar
 from app.services.pressure_forecast import compute_forecast, compute_monthly_pressure
@@ -458,31 +458,108 @@ def get_dashboard(
         critical_count = 0
         active_warnings = 0
 
+        if taught_course_ids:
+            courses_map = {
+                c.id: c
+                for c in db.scalars(
+                    select(CourseModel).where(CourseModel.id.in_(taught_course_ids))
+                ).all()
+            }
+            held_session_rows = db.execute(
+                select(ClassSessionModel.id, ClassSessionModel.course_id).where(
+                    ClassSessionModel.course_id.in_(taught_course_ids),
+                    ClassSessionModel.is_cancelled.is_(False),
+                    ClassSessionModel.held_on <= date.today(),
+                )
+            ).all()
+            held_sessions_by_course: dict[int, list[int]] = {}
+            all_held_session_ids: list[int] = []
+            for sess_id, c_id in held_session_rows:
+                held_sessions_by_course.setdefault(c_id, []).append(sess_id)
+                all_held_session_ids.append(sess_id)
+
+            enrolment_rows = db.scalars(
+                select(EnrolmentModel).where(EnrolmentModel.course_id.in_(taught_course_ids))
+            ).all()
+            enrolments_by_course: dict[int, list[EnrolmentModel]] = {}
+            all_enrolled_student_ids: set[int] = set()
+            for enr in enrolment_rows:
+                enrolments_by_course.setdefault(enr.course_id, []).append(enr)
+                all_enrolled_student_ids.add(enr.student_id)
+
+            course_summaries = get_courses_attendance_summary_batch(db, taught_course_ids)
+
+            snaps_by_student: dict[int, list[RiskSnapshotModel]] = {}
+            users_map: dict[int, UserModel] = {}
+            students_map: dict[int, StudentModel] = {}
+            present_by_course_student: dict[tuple[int, int], int] = {}
+
+            if all_enrolled_student_ids:
+                for snap in db.scalars(
+                    select(RiskSnapshotModel).where(
+                        RiskSnapshotModel.student_id.in_(all_enrolled_student_ids)
+                    )
+                ).all():
+                    snaps_by_student.setdefault(snap.student_id, []).append(snap)
+
+                users_map = {
+                    u.id: u
+                    for u in db.scalars(
+                        select(UserModel).where(UserModel.id.in_(all_enrolled_student_ids))
+                    ).all()
+                }
+                students_map = {
+                    s.user_id: s
+                    for s in db.scalars(
+                        select(StudentModel).where(StudentModel.user_id.in_(all_enrolled_student_ids))
+                    ).all()
+                }
+
+                if all_held_session_ids:
+                    present_rows = db.execute(
+                        select(
+                            ClassSessionModel.course_id,
+                            AttendanceRecordModel.student_id,
+                            func.count(AttendanceRecordModel.id),
+                        )
+                        .join(
+                            ClassSessionModel,
+                            ClassSessionModel.id == AttendanceRecordModel.session_id,
+                        )
+                        .where(
+                            AttendanceRecordModel.session_id.in_(all_held_session_ids),
+                            AttendanceRecordModel.student_id.in_(all_enrolled_student_ids),
+                            AttendanceRecordModel.status == "present",
+                        )
+                        .group_by(ClassSessionModel.course_id, AttendanceRecordModel.student_id)
+                    ).all()
+                    for c_id, s_id, cnt in present_rows:
+                        present_by_course_student[(c_id, s_id)] = int(cnt or 0)
+        else:
+            courses_map = {}
+            held_sessions_by_course = {}
+            enrolments_by_course = {}
+            course_summaries = {}
+            snaps_by_student = {}
+            users_map = {}
+            students_map = {}
+            present_by_course_student = {}
+
         for cid in taught_course_ids:
-            course = db.get(CourseModel, cid)
+            course = courses_map.get(cid)
             if not course:
                 continue
 
             total_classes = course.total_classes or 45
-            held_sessions = list(
-                db.scalars(
-                    select(ClassSessionModel.id).where(
-                        ClassSessionModel.course_id == cid,
-                        ClassSessionModel.is_cancelled.is_(False),
-                        ClassSessionModel.held_on <= date.today(),
-                    )
-                ).all()
-            )
+            held_sessions = held_sessions_by_course.get(cid, [])
             held = len(held_sessions)
 
-            enrolled_students = list(
-                db.scalars(
-                    select(EnrolmentModel.student_id).where(EnrolmentModel.course_id == cid)
-                ).all()
-            )
-            enrolled_count = len(enrolled_students)
+            enrolment_recs = enrolments_by_course.get(cid, [])
+            enrolled_students = [enr.student_id for enr in enrolment_recs]
 
-            c_summary = get_course_attendance_summary(db, cid)
+            c_summary = course_summaries.get(
+                cid, {"avg_attendance_pct": None, "enrolled": len(enrolled_students)}
+            )
             att_pct = c_summary["avg_attendance_pct"]
             enrolled_count = c_summary["enrolled"]
             avg_attended = round(held * (att_pct / 100.0)) if (held > 0 and att_pct is not None) else 0
@@ -491,22 +568,11 @@ def get_dashboard(
                 total_attended += avg_attended
 
             # Find at-risk students enrolled in this course
-            snaps = (
-                list(
-                    db.scalars(
-                        select(RiskSnapshotModel).where(
-                            RiskSnapshotModel.student_id.in_(enrolled_students)
-                        )
-                    ).all()
-                )
-                if enrolled_students
-                else []
-            )
-
             latest_band_by_student: dict[int, str] = {}
-            for s in snaps:
-                if s.student_id not in latest_band_by_student:
-                    latest_band_by_student[s.student_id] = s.band
+            for sid in enrolled_students:
+                for s in snaps_by_student.get(sid, ()):
+                    if s.student_id not in latest_band_by_student:
+                        latest_band_by_student[s.student_id] = s.band
 
             crit_students = sum(1 for b in latest_band_by_student.values() if b == "Critical")
             risk_students = sum(1 for b in latest_band_by_student.values() if b in ("At risk", "Critical"))
@@ -531,22 +597,12 @@ def get_dashboard(
 
             status_msg = f"{enrolled_count} students enrolled • {held} sessions held • {risk_students} at risk"
 
-            enrolment_recs = db.scalars(select(EnrolmentModel).where(EnrolmentModel.course_id == cid)).all()
             enrolled_student_objs = []
             for enr in enrolment_recs:
-                su = db.get(UserModel, enr.student_id)
-                sp = db.get(StudentModel, enr.student_id)
+                su = users_map.get(enr.student_id)
+                sp = students_map.get(enr.student_id)
                 if su:
-                    st_att = (
-                        db.scalar(
-                            select(func.count(AttendanceRecordModel.id)).where(
-                                AttendanceRecordModel.student_id == su.id,
-                                AttendanceRecordModel.session_id.in_(held_sessions),
-                                AttendanceRecordModel.status == "present",
-                            )
-                        )
-                        or 0
-                    ) if held > 0 else 0
+                    st_att = present_by_course_student.get((cid, su.id), 0) if held > 0 else 0
                     st_pct = round((st_att / held) * 100.0, 1) if held > 0 else 100.0
                     st_band = "Safe" if st_pct >= 75.0 else ("Watch" if st_pct >= 65.0 else "At risk")
                     enrolled_student_objs.append({
@@ -774,51 +830,79 @@ def get_my_warnings(
         if not taught_course_ids:
             taught_course_ids = list(db.scalars(select(CourseModel.id)).all())
 
-        for cid in taught_course_ids:
-            course = db.get(CourseModel, cid)
-            if not course:
-                continue
-
-            enrolled_student_ids = list(
-                db.scalars(
-                    select(EnrolmentModel.student_id).where(EnrolmentModel.course_id == cid)
-                ).all()
-            )
-            if not enrolled_student_ids:
-                continue
-
-            snaps = list(
-                db.scalars(
-                    select(RiskSnapshotModel)
-                    .where(RiskSnapshotModel.student_id.in_(enrolled_student_ids))
-                    .order_by(RiskSnapshotModel.computed_at.desc())
-                ).all()
-            )
-
-            seen_students = set()
-            for s in snaps:
-                if s.student_id in seen_students:
-                    continue
-                seen_students.add(s.student_id)
-
-                if s.band in ("Critical", "At risk"):
-                    st_user = db.get(UserModel, s.student_id)
-                    st_model = db.get(StudentModel, s.student_id)
-                    s_name = st_user.name if st_user else f"Student #{s.student_id}"
-                    roll = f" ({st_model.roll_no})" if st_model and st_model.roll_no else ""
-                    warnings.append(
-                        WarningSignal(
-                            kind="risk_band",
-                            severity="critical" if s.band == "Critical" else "high",
-                            title=f"{'🆘' if s.band == 'Critical' else '⚠️'} Student {s.band} — {course.code}",
-                            message=f"{s_name}{roll} is in {s.band} band (Risk score: {float(s.score):.1f}).",
-                            course_id=cid,
-                            course_code=course.code,
-                            value=float(s.score),
-                        )
-                    )
-
         if taught_course_ids:
+            courses_map = {
+                c.id: c
+                for c in db.scalars(
+                    select(CourseModel).where(CourseModel.id.in_(taught_course_ids))
+                ).all()
+            }
+            enrol_rows = db.execute(
+                select(EnrolmentModel.course_id, EnrolmentModel.student_id).where(
+                    EnrolmentModel.course_id.in_(taught_course_ids)
+                )
+            ).all()
+            enrolled_by_course: dict[int, list[int]] = {}
+            all_student_ids: set[int] = set()
+            for c_id, s_id in enrol_rows:
+                enrolled_by_course.setdefault(c_id, []).append(s_id)
+                all_student_ids.add(s_id)
+
+            snaps_by_student: dict[int, list[RiskSnapshotModel]] = {}
+            users_map: dict[int, UserModel] = {}
+            students_map: dict[int, StudentModel] = {}
+            if all_student_ids:
+                for s in db.scalars(
+                    select(RiskSnapshotModel)
+                    .where(RiskSnapshotModel.student_id.in_(all_student_ids))
+                    .order_by(RiskSnapshotModel.computed_at.desc())
+                ).all():
+                    snaps_by_student.setdefault(s.student_id, []).append(s)
+
+                users_map = {
+                    u.id: u
+                    for u in db.scalars(
+                        select(UserModel).where(UserModel.id.in_(all_student_ids))
+                    ).all()
+                }
+                students_map = {
+                    st.user_id: st
+                    for st in db.scalars(
+                        select(StudentModel).where(StudentModel.user_id.in_(all_student_ids))
+                    ).all()
+                }
+
+            for cid in taught_course_ids:
+                course = courses_map.get(cid)
+                if not course:
+                    continue
+
+                enrolled_student_ids = enrolled_by_course.get(cid, [])
+                if not enrolled_student_ids:
+                    continue
+
+                for sid in enrolled_student_ids:
+                    st_snaps = snaps_by_student.get(sid)
+                    if not st_snaps:
+                        continue
+                    s = st_snaps[0]
+                    if s.band in ("Critical", "At risk"):
+                        st_user = users_map.get(sid)
+                        st_model = students_map.get(sid)
+                        s_name = st_user.name if st_user else f"Student #{sid}"
+                        roll = f" ({st_model.roll_no})" if st_model and st_model.roll_no else ""
+                        warnings.append(
+                            WarningSignal(
+                                kind="risk_band",
+                                severity="critical" if s.band == "Critical" else "high",
+                                title=f"{'🆘' if s.band == 'Critical' else '⚠️'} Student {s.band} — {course.code}",
+                                message=f"{s_name}{roll} is in {s.band} band (Risk score: {float(s.score):.1f}).",
+                                course_id=cid,
+                                course_code=course.code,
+                                value=float(s.score),
+                            )
+                        )
+
             urgent_assignments = list(
                 db.scalars(
                     select(AssignmentModel).where(
@@ -830,7 +914,7 @@ def get_my_warnings(
                 ).all()
             )
             for asgn in urgent_assignments:
-                course = db.get(CourseModel, asgn.course_id)
+                course = courses_map.get(asgn.course_id)
                 due = asgn.due_at
                 if due.tzinfo is None:
                     due = due.replace(tzinfo=timezone.utc)

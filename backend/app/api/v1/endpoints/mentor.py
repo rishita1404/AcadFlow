@@ -127,16 +127,40 @@ def list_mentees(
     if not assigned_ids and user_role == Role.ADMIN.value:
         assigned_ids = db.scalars(select(StudentModel.user_id).limit(10)).all()
 
+    if not assigned_ids:
+        return []
+
+    students_map = {
+        s.user_id: s
+        for s in db.scalars(
+            select(StudentModel).where(StudentModel.user_id.in_(assigned_ids))
+        ).all()
+    }
+    users_map = {
+        u.id: u
+        for u in db.scalars(
+            select(UserModel).where(UserModel.id.in_(assigned_ids))
+        ).all()
+    }
+    enrol_rows = db.execute(
+        select(EnrolmentModel.student_id, EnrolmentModel.course_id).where(
+            EnrolmentModel.student_id.in_(assigned_ids)
+        )
+    ).all()
+    courses_by_student: dict[int, list[int]] = {}
+    for s_id, c_id in enrol_rows:
+        courses_by_student.setdefault(s_id, []).append(c_id)
+
+    from app.services.attendance_stats import get_student_overall_attendance
+
     cards: List[MenteeCardOut] = []
     for sid in assigned_ids:
-        st = db.get(StudentModel, sid)
-        u = db.get(UserModel, sid)
+        st = students_map.get(sid)
+        u = users_map.get(sid)
         if not st or not u:
             continue
 
-        enrolled_courses = db.scalars(
-            select(EnrolmentModel.course_id).where(EnrolmentModel.student_id == sid)
-        ).all()
+        enrolled_courses = courses_by_student.get(sid, [])
 
         worst_buf = None
         worst_band = "Safe"
@@ -155,7 +179,6 @@ def list_mentees(
             elif band == "Watch" and worst_band == "Safe":
                 worst_band = "Watch"
 
-        from app.services.attendance_stats import get_student_overall_attendance
         overall_stats = get_student_overall_attendance(db, sid)
         overall_pct = overall_stats.get("overall_attendance_pct")
 

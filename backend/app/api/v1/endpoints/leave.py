@@ -132,33 +132,59 @@ def _build_demo_medical_pdf(leave_req: LeaveRequestModel, student_name: str, rol
 
 
 def _enrich_leave_out(db: Session, row: LeaveRequestModel) -> LeaveRequestOut:
-    student_user = db.get(UserModel, row.student_id)
-    student_rec = db.get(StudentModel, row.student_id)
-    decided_by_user = db.get(UserModel, row.decided_by) if row.decided_by else None
-    doc_path = _find_leave_document(row.id)
-    doc_name = doc_path.name.split("_", 2)[-1] if doc_path else _extract_doc_name_from_reason(row.reason)
-    has_doc = bool(doc_path or (row.type == "medical" and doc_name))
+    return _enrich_leave_out_batch(db, [row])[0]
 
-    return LeaveRequestOut(
-        id=row.id,
-        student_id=row.student_id,
-        student_name=student_user.name if student_user else None,
-        student_roll_no=student_rec.roll_no if student_rec else None,
-        type=row.type,
-        mode=getattr(row, "mode", None) or "full_day",
-        date_from=row.date_from,
-        date_to=row.date_to,
-        lecture_nos=_parse_lecture_nos_raw(getattr(row, "lecture_nos", None)),
-        reason=row.reason,
-        status=row.status,
-        decided_by=row.decided_by,
-        decided_by_name=decided_by_user.name if decided_by_user else None,
-        decided_at=row.decided_at,
-        decision_note=row.decision_note,
-        document_url=f"/api/v1/leave/{row.id}/document" if has_doc else None,
-        document_name=doc_name,
-        created_at=row.created_at,
-    )
+
+def _enrich_leave_out_batch(
+    db: Session, rows: List[LeaveRequestModel]
+) -> List[LeaveRequestOut]:
+    if not rows:
+        return []
+
+    student_ids = {r.student_id for r in rows}
+    user_ids = set(student_ids) | {r.decided_by for r in rows if r.decided_by}
+
+    users_map = {
+        u.id: u
+        for u in db.scalars(select(UserModel).where(UserModel.id.in_(user_ids))).all()
+    }
+    students_map = {
+        s.user_id: s
+        for s in db.scalars(select(StudentModel).where(StudentModel.user_id.in_(student_ids))).all()
+    }
+
+    out: List[LeaveRequestOut] = []
+    for row in rows:
+        student_user = users_map.get(row.student_id)
+        student_rec = students_map.get(row.student_id)
+        decided_by_user = users_map.get(row.decided_by) if row.decided_by else None
+        doc_path = _find_leave_document(row.id)
+        doc_name = doc_path.name.split("_", 2)[-1] if doc_path else _extract_doc_name_from_reason(row.reason)
+        has_doc = bool(doc_path or (row.type == "medical" and doc_name))
+
+        out.append(
+            LeaveRequestOut(
+                id=row.id,
+                student_id=row.student_id,
+                student_name=student_user.name if student_user else None,
+                student_roll_no=student_rec.roll_no if student_rec else None,
+                type=row.type,
+                mode=getattr(row, "mode", None) or "full_day",
+                date_from=row.date_from,
+                date_to=row.date_to,
+                lecture_nos=_parse_lecture_nos_raw(getattr(row, "lecture_nos", None)),
+                reason=row.reason,
+                status=row.status,
+                decided_by=row.decided_by,
+                decided_by_name=decided_by_user.name if decided_by_user else None,
+                decided_at=row.decided_at,
+                decision_note=row.decision_note,
+                document_url=f"/api/v1/leave/{row.id}/document" if has_doc else None,
+                document_name=doc_name,
+                created_at=row.created_at,
+            )
+        )
+    return out
 
 
 def _build_leave_reason(payload: LeaveRequestCreate, medical_filename: Optional[str] = None) -> str:
@@ -385,7 +411,7 @@ async def get_my_leave_requests(
         .order_by(LeaveRequestModel.created_at.desc())
     ).all()
 
-    return [_enrich_leave_out(db, r) for r in rows]
+    return _enrich_leave_out_batch(db, list(rows))
 
 
 @router.get("/inbox", response_model=List[LeaveRequestOut], summary="List leave requests for mentor/dean inbox")
@@ -406,7 +432,7 @@ async def get_leave_inbox(
 
     if user_role == Role.ADMIN.value:
         rows = db.scalars(query.order_by(LeaveRequestModel.created_at.desc())).all()
-        return [_enrich_leave_out(db, r) for r in rows]
+        return _enrich_leave_out_batch(db, list(rows))
 
     # For mentor: find students assigned to this mentor
     assigned_student_ids = db.scalars(
@@ -442,7 +468,7 @@ async def get_leave_inbox(
         .order_by(LeaveRequestModel.created_at.desc())
     ).all()
 
-    return [_enrich_leave_out(db, r) for r in rows]
+    return _enrich_leave_out_batch(db, list(rows))
 
 
 @router.get("/requests/{request_id}", response_model=LeaveRequestOut, summary="Get leave request detail")

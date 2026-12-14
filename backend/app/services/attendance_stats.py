@@ -368,6 +368,161 @@ def get_student_overall_attendance(
     }
 
 
+def get_courses_attendance_summary_batch(
+    db: Session, course_ids: List[int]
+) -> Dict[int, Dict[str, Optional[int | float]]]:
+    """
+    Batch-compute course attendance summaries for multiple courses in ~5 queries.
+    Matches get_course_attendance_summary() identically without per-student N+1 queries.
+    """
+    if not course_ids:
+        return {}
+
+    from app.models.leave import LeaveRequestModel
+
+    unique_cids = list(dict.fromkeys(course_ids))
+    min_required_sessions = _get_min_classes(db, None)
+    dl_enabled, ml_enabled = _get_leave_count_flags(db)
+
+    enrol_rows = db.execute(
+        select(
+            EnrolmentModel.course_id,
+            EnrolmentModel.student_id,
+            EnrolmentModel.enrolled_on,
+        ).where(EnrolmentModel.course_id.in_(unique_cids))
+    ).all()
+
+    enrols_by_course: Dict[int, List[tuple[int, Optional[date]]]] = {cid: [] for cid in unique_cids}
+    all_student_ids: set[int] = set()
+    for cid, sid, enrolled_on in enrol_rows:
+        enrols_by_course[cid].append((sid, enrolled_on))
+        all_student_ids.add(sid)
+
+    sess_rows = db.execute(
+        select(
+            ClassSessionModel.id,
+            ClassSessionModel.course_id,
+            ClassSessionModel.held_on,
+        ).where(
+            ClassSessionModel.course_id.in_(unique_cids),
+            ClassSessionModel.is_cancelled.is_(False),
+        )
+    ).all()
+    sessions_by_course: Dict[int, List[date]] = {cid: [] for cid in unique_cids}
+    for _sess_id, cid, held_on in sess_rows:
+        sessions_by_course[cid].append(held_on)
+
+    present_by_key: Dict[tuple[int, int], int] = {}
+    absent_by_key: Dict[tuple[int, int], List[tuple[date, int]]] = {}
+
+    if all_student_ids:
+        att_rows = db.execute(
+            select(
+                ClassSessionModel.course_id,
+                AttendanceRecordModel.student_id,
+                ClassSessionModel.held_on,
+                ClassSessionModel.lecture_no,
+                AttendanceRecordModel.status,
+            )
+            .join(
+                ClassSessionModel,
+                AttendanceRecordModel.session_id == ClassSessionModel.id,
+            )
+            .where(
+                ClassSessionModel.course_id.in_(unique_cids),
+                ClassSessionModel.is_cancelled.is_(False),
+                AttendanceRecordModel.student_id.in_(all_student_ids),
+                AttendanceRecordModel.status.in_(["present", "late", "absent"]),
+            )
+        ).all()
+
+        enrolled_on_lookup = {
+            (cid, sid): enrolled_on
+            for cid, pairs in enrols_by_course.items()
+            for sid, enrolled_on in pairs
+        }
+
+        for cid, sid, held_on, lecture_no, status_val in att_rows:
+            e_on = enrolled_on_lookup.get((cid, sid))
+            if e_on and held_on < e_on:
+                continue
+            key = (cid, sid)
+            if status_val in ("present", "late"):
+                present_by_key[key] = present_by_key.get(key, 0) + 1
+            elif status_val == "absent" and (dl_enabled or ml_enabled):
+                absent_by_key.setdefault(key, []).append((held_on, int(lecture_no or 1)))
+
+    leaves_by_student: Dict[int, List[LeaveRequestModel]] = {}
+    if all_student_ids and (dl_enabled or ml_enabled) and absent_by_key:
+        leave_rows = db.scalars(
+            select(LeaveRequestModel).where(
+                LeaveRequestModel.student_id.in_(all_student_ids),
+                LeaveRequestModel.status == "approved",
+            )
+        ).all()
+        for lv in leave_rows:
+            leaves_by_student.setdefault(lv.student_id, []).append(lv)
+
+    results: Dict[int, Dict[str, Optional[int | float]]] = {}
+    for cid in unique_cids:
+        pairs = enrols_by_course.get(cid, [])
+        enrolled = len(pairs)
+        if enrolled == 0:
+            results[cid] = {
+                "course_id": cid,
+                "enrolled": 0,
+                "students_with_data": 0,
+                "avg_attendance_pct": None,
+            }
+            continue
+
+        course_held_dates = sessions_by_course.get(cid, [])
+        total_course_held = len(course_held_dates)
+        student_pcts: List[float] = []
+
+        for sid, enrolled_on in pairs:
+            if enrolled_on is None:
+                held = total_course_held
+            else:
+                held = sum(1 for d in course_held_dates if d >= enrolled_on)
+
+            if held < min_required_sessions or held == 0:
+                continue
+
+            present_and_late = present_by_key.get((cid, sid), 0)
+            leave_counted = 0
+            if dl_enabled or ml_enabled:
+                st_leaves = leaves_by_student.get(sid)
+                if st_leaves:
+                    for held_on, lec in absent_by_key.get((cid, sid), ()):
+                        for lv in st_leaves:
+                            if lv.type == "duty" and not dl_enabled:
+                                continue
+                            if lv.type == "medical" and not ml_enabled:
+                                continue
+                            if _leave_covers_session(lv, held_on, lec):
+                                leave_counted += 1
+                                break
+
+            attended = present_and_late + leave_counted
+            student_pcts.append(round((attended / held) * 100, 1))
+
+        students_with_data = len(student_pcts)
+        avg_attendance_pct = (
+            round(sum(student_pcts) / students_with_data, 1)
+            if students_with_data > 0
+            else None
+        )
+        results[cid] = {
+            "course_id": cid,
+            "enrolled": enrolled,
+            "students_with_data": students_with_data,
+            "avg_attendance_pct": avg_attendance_pct,
+        }
+
+    return results
+
+
 def get_course_attendance_summary(db: Session, course_id: int) -> Dict[str, Optional[int | float]]:
     """
     Course average = mean of per-student attendance_pct over enrolled students that have data.
@@ -375,39 +530,7 @@ def get_course_attendance_summary(db: Session, course_id: int) -> Dict[str, Opti
     Returns:
         {enrolled, students_with_data, avg_attendance_pct}
     """
-    enrolled_student_ids = db.scalars(
-        select(EnrolmentModel.student_id).where(EnrolmentModel.course_id == course_id)
-    ).all()
-
-    enrolled = len(enrolled_student_ids)
-    if enrolled == 0:
-        return {
-            "course_id": course_id,
-            "enrolled": 0,
-            "students_with_data": 0,
-            "avg_attendance_pct": None,
-        }
-
-    student_pcts: List[float] = []
-    for sid in enrolled_student_ids:
-        stats = get_student_course_attendance(db, sid, course_id)
-        pct = stats.get("attendance_pct")
-        if pct is not None:
-            student_pcts.append(float(pct))
-
-    students_with_data = len(student_pcts)
-    avg_attendance_pct = (
-        round(sum(student_pcts) / students_with_data, 1)
-        if students_with_data > 0
-        else None
-    )
-
-    return {
-        "course_id": course_id,
-        "enrolled": enrolled,
-        "students_with_data": students_with_data,
-        "avg_attendance_pct": avg_attendance_pct,
-    }
+    return get_courses_attendance_summary_batch(db, [course_id])[course_id]
 
 
 def get_department_attendance_summary(db: Session, department_id: int) -> Dict:
