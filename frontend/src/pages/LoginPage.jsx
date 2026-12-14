@@ -52,10 +52,10 @@ export default function LoginPage() {
     return fallback;
   }, [getRoleRedirect]);
 
-  // Redirect if already logged in
+  // Redirect if already logged in (wait until user.role is populated so we never flash '/')
   useEffect(() => {
-    if (isLoggedIn) {
-      const target = getPermissibleTarget(user?.role, nextUrl);
+    if (isLoggedIn && user?.role) {
+      const target = getPermissibleTarget(user.role, nextUrl);
       navigate(target, { replace: true });
     }
   }, [isLoggedIn, nextUrl, navigate, user?.role, getPermissibleTarget]);
@@ -63,8 +63,10 @@ export default function LoginPage() {
   const handleLogin = async (email, password) => {
     const res = await login(email, password);
     const targetRole = res?.role || res?.user?.role || user?.role;
-    const target = getPermissibleTarget(targetRole, nextUrl);
-    navigate(target, { replace: true });
+    if (targetRole) {
+      const target = getPermissibleTarget(targetRole, nextUrl);
+      navigate(target, { replace: true });
+    }
   };
 
   return (

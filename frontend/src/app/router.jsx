@@ -100,7 +100,9 @@ function RoleGuard({ allowedRoles, children }) {
 
 function LandingOrDashboard() {
   const { activeRole, isLoggedIn } = useAuth();
-  if (!isLoggedIn) {
+  const location = useLocation();
+  const isPreview = new URLSearchParams(location.search).get('preview') === '1';
+  if (!isLoggedIn || isPreview) {
     return <LandingPage />;
   }
   if (activeRole === 'student') return <Navigate to="/student/home" replace />;
@@ -115,7 +117,7 @@ export default function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<LandingOrDashboard />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
 
