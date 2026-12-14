@@ -1802,11 +1802,17 @@ def get_my_tasks(
                 )
             ).all()
             sub_map = {s.assignment_id: s for s in subs}
+            courses_map = {
+                c.id: c
+                for c in db.scalars(
+                    select(CourseModel).where(CourseModel.id.in_(enrolled_courses))
+                ).all()
+            }
 
             for a in assignments:
                 due_d = a.due_at.date() if hasattr(a.due_at, 'date') else None
                 days_rem = (due_d - today).days if due_d else None
-                c = db.get(CourseModel, a.course_id)
+                c = courses_map.get(a.course_id)
                 sub = sub_map.get(a.id)
 
                 tasks.append(
@@ -1842,9 +1848,15 @@ def get_my_tasks(
                     select(NoticeDeadlineModel).where(NoticeDeadlineModel.notice_id.in_(notice_ids))
                 ).all()
                 done_map = {r.notice_id: r.done_at is not None for r in recipient_records}
+                notices_map = {
+                    nt.id: nt
+                    for nt in db.scalars(
+                        select(NoticeModel).where(NoticeModel.id.in_(notice_ids))
+                    ).all()
+                }
 
                 for nd in deadlines:
-                    n = db.get(NoticeModel, nd.notice_id)
+                    n = notices_map.get(nd.notice_id)
                     if not n or n.status == "archived":
                         continue
                     due_str = nd.at[:10] if nd.at else str(today)
@@ -1882,12 +1894,19 @@ def get_my_tasks(
             assignments = db.scalars(
                 select(AssignmentModel).where(AssignmentModel.course_id.in_(staff_course_ids))
             ).all()
+            staff_courses_map = {
+                c.id: c
+                for c in db.scalars(
+                    select(CourseModel).where(CourseModel.id.in_(staff_course_ids))
+                ).all()
+            }
         else:
             assignments = []
+            staff_courses_map = {}
         for a in assignments:
             due_d = a.due_at.date() if hasattr(a.due_at, 'date') else None
             days_rem = (due_d - today).days if due_d else None
-            c = db.get(CourseModel, a.course_id)
+            c = staff_courses_map.get(a.course_id)
             tasks.append(
                 TaskItemOut(
                     id=a.id,

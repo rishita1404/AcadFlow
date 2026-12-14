@@ -26,7 +26,10 @@ from app.models import (
     UserModel,
 )
 from app.models.audit import AuditLogModel
-from app.services.risk_data import calculate_student_course_risk
+from app.services.risk_data import (
+    calculate_student_course_risk,
+    calculate_students_courses_risk_batch,
+)
 
 router = APIRouter()
 
@@ -151,7 +154,13 @@ def list_mentees(
     for s_id, c_id in enrol_rows:
         courses_by_student.setdefault(s_id, []).append(c_id)
 
-    from app.services.attendance_stats import get_student_overall_attendance
+    all_pairs = [
+        (sid, cid)
+        for sid in assigned_ids
+        if sid in students_map and sid in users_map
+        for cid in courses_by_student.get(sid, [])
+    ]
+    risk_batch = calculate_students_courses_risk_batch(db, all_pairs)
 
     cards: List[MenteeCardOut] = []
     for sid in assigned_ids:
@@ -166,12 +175,15 @@ def list_mentees(
         worst_band = "Safe"
         total_att = 0
         total_held = 0
+        any_course_has_data = False
         for cid in enrolled_courses:
-            risk = calculate_student_course_risk(db, sid, cid)
+            risk = risk_batch[(sid, cid)]
             buf = risk["buffer"]
             band = risk["band"]
-            total_att += risk.get("attended", 0)
-            total_held += risk.get("held", 0)
+            total_att += int(risk.get("attended") or 0)
+            total_held += int(risk.get("held") or 0)
+            if risk.get("attendance_pct") is not None:
+                any_course_has_data = True
             if worst_buf is None or (buf is not None and buf < worst_buf):
                 worst_buf = buf
             if band in ("Critical", "At risk"):
@@ -179,8 +191,11 @@ def list_mentees(
             elif band == "Watch" and worst_band == "Safe":
                 worst_band = "Watch"
 
-        overall_stats = get_student_overall_attendance(db, sid)
-        overall_pct = overall_stats.get("overall_attendance_pct")
+        overall_pct = (
+            round((total_att / total_held) * 100, 1)
+            if total_held > 0 and any_course_has_data
+            else None
+        )
 
         cards.append(
             MenteeCardOut(

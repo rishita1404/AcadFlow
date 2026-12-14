@@ -752,42 +752,50 @@ def list_notices(
     q = q.order_by(NoticeModel.created_at.desc())
 
     notices = db.scalars(q).all()
+    if not notices:
+        return []
+
+    notice_ids = [n.id for n in notices]
+    from sqlalchemy import case
+    rec_stats_rows = db.execute(
+        select(
+            NoticeRecipientModel.notice_id,
+            func.count(NoticeRecipientModel.user_id).label("total"),
+            func.sum(
+                case(
+                    (
+                        or_(
+                            NoticeRecipientModel.read_at.isnot(None),
+                            NoticeRecipientModel.seen_at.isnot(None),
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                )
+            ).label("read_cnt"),
+            func.sum(case((NoticeRecipientModel.seen_at.isnot(None), 1), else_=0)).label("seen_cnt"),
+            func.sum(case((NoticeRecipientModel.done_at.isnot(None), 1), else_=0)).label("done_cnt"),
+        )
+        .where(NoticeRecipientModel.notice_id.in_(notice_ids))
+        .group_by(NoticeRecipientModel.notice_id)
+    ).all()
+    rec_stats_map = {
+        nid: (int(tot or 0), int(rd or 0), int(sn or 0), int(dn or 0))
+        for nid, tot, rd, sn, dn in rec_stats_rows
+    }
+
+    deadlines_by_notice: dict[int, list] = {}
+    for d in db.scalars(
+        select(NoticeDeadlineModel).where(NoticeDeadlineModel.notice_id.in_(notice_ids))
+    ).all():
+        deadlines_by_notice.setdefault(d.notice_id, []).append(d)
+
     results = []
     for n in notices:
-        total_recipients = (
-            db.scalar(
-                select(func.count(NoticeRecipientModel.user_id)).where(NoticeRecipientModel.notice_id == n.id)
-            )
-            or 0
+        total_recipients, read_count, seen_count, done_count = rec_stats_map.get(
+            n.id, (0, 0, 0, 0)
         )
-        read_count = (
-            db.scalar(
-                select(func.count(NoticeRecipientModel.user_id)).where(
-                    NoticeRecipientModel.notice_id == n.id,
-                    or_(NoticeRecipientModel.read_at.isnot(None), NoticeRecipientModel.seen_at.isnot(None)),
-                )
-            )
-            or 0
-        )
-        seen_count = (
-            db.scalar(
-                select(func.count(NoticeRecipientModel.user_id)).where(
-                    NoticeRecipientModel.notice_id == n.id,
-                    NoticeRecipientModel.seen_at.isnot(None),
-                )
-            )
-            or 0
-        )
-        done_count = (
-            db.scalar(
-                select(func.count(NoticeRecipientModel.user_id)).where(
-                    NoticeRecipientModel.notice_id == n.id,
-                    NoticeRecipientModel.done_at.isnot(None),
-                )
-            )
-            or 0
-        )
-        deadlines = db.scalars(select(NoticeDeadlineModel).where(NoticeDeadlineModel.notice_id == n.id)).all()
+        deadlines = deadlines_by_notice.get(n.id, [])
 
         results.append({
             "id": n.id,
@@ -835,11 +843,30 @@ def get_my_notices(
         .order_by(NoticeModel.urgent.desc(), NoticeModel.created_at.desc())
     ).all()
 
+    if not notices:
+        return []
+
+    sender_ids = {n.sender_id for n in notices if n.sender_id is not None}
+    senders_map = (
+        {
+            u.id: u
+            for u in db.scalars(select(UserModel).where(UserModel.id.in_(sender_ids))).all()
+        }
+        if sender_ids
+        else {}
+    )
+    loaded_notice_ids = [n.id for n in notices]
+    deadlines_by_notice: dict[int, list] = {}
+    for d in db.scalars(
+        select(NoticeDeadlineModel).where(NoticeDeadlineModel.notice_id.in_(loaded_notice_ids))
+    ).all():
+        deadlines_by_notice.setdefault(d.notice_id, []).append(d)
+
     results = []
     for n in notices:
-        sender = db.get(UserModel, n.sender_id)
+        sender = senders_map.get(n.sender_id)
         rec = rec_map.get(n.id)
-        deadlines = db.scalars(select(NoticeDeadlineModel).where(NoticeDeadlineModel.notice_id == n.id)).all()
+        deadlines = deadlines_by_notice.get(n.id, [])
 
         results.append({
             "id": n.id,
