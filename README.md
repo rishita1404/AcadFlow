@@ -7,21 +7,31 @@ AcadFlow solves the core problem of academic visibility: students discovering at
 
 ---
 
+## 🌐 Live Deployment & Mobile App
+
+- **Web App (Vercel):** `https://acad-flow-nine.vercel.app`
+- **Backend API (Render):** `https://acadflow-cjp5.onrender.com` (`/docs` and `/api/v1/health/ready`)
+- **Database & File Storage (Supabase):** Cloud **PostgreSQL** + private **Supabase Storage** bucket (`acadflow-uploads`), with automatic fallback to local SQLite (`acadflow.db`) and local disk in development.
+- **Android Mobile App (Capacitor 9):** Built via [GitHub Actions](.github/workflows/android-apk.yml) (`Build Android APK` → download `acadflow-android-apk` from **Actions → Artifacts**). See [MOBILE_BUILD_GUIDE.md](MOBILE_BUILD_GUIDE.md) for local APK build steps.
+
+---
+
 ## 🏛️ Architecture Overview
 
-- **Frontend Client**:
-  - React 18 (Vite), React Router 6, TanStack Query (React Query v5).
-  - Editorial design system (Fraunces serif & Inter sans-serif typography, light theme tokens).
-  - Recharts for attendance analytics and risk telemetry, Lucide React icons.
-- **Backend API**:
-  - Python 3.11+, FastAPI, Pydantic v2.
-  - SQLAlchemy 2.0 (typed `Mapped[]` style).
-  - OpenPyXL for dynamic spreadsheet template generation and data validation.
-- **Data & Persistence**:
-  - **PostgreSQL 16** with automatic zero-configuration fallback to local persistent **SQLite (`acadflow.db`)**.
-  - 3NF relational schema (Users, Courses, Enrolments, Class Sessions, Attendance Records, Risk Snapshots, Notices, Timetable).
-- **ML / Risk Engine**:
-  - Gradient Boosted Risk Classifier with real-time margin buffer calculations and automated notification dispatch.
+- **Frontend Client (Web & Mobile):**
+  - React 18 (Vite), React Router 6, TanStack Query (React Query v5), Axios.
+  - Holst editorial design system (Fraunces serif & Inter sans-serif typography, light paper-grid tokens).
+  - Dual layout: full sidebar desktop UI (`>= 768px`) and native-feeling mobile app UI (`< 768px` in `frontend/src/styles/mobile.css`, `MobileStartScreen.jsx`) with 5-tab bottom navigation, bottom sheets, and compact register lists.
+  - **Capacitor 9 Android (`frontend/android/`):** Hardware back-button handling, persistent sessions (`@capacitor/preferences`), offline banner (`@capacitor/network`), and native PDF/CSV viewing (`@capacitor/filesystem` + `@capacitor/share`).
+- **Backend API:**
+  - Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (typed `Mapped[]` style), OpenPyXL.
+  - Background async workers (`reminder_worker`, `missed_submission_worker`, `risk_worker`).
+- **Data & Persistence:**
+  - **Supabase PostgreSQL** (production) with automatic fallback to local **SQLite (`acadflow.db`)** when `USE_POSTGRES=false`.
+  - **Supabase Storage** (`backend/app/core/storage.py`) for medical leave certificates, notice PDFs, and assignment files, with local disk fallback.
+  - Optional **Redis** & **MongoDB** support with automatic in-memory/SQL fallback.
+- **ML / Risk Engine:**
+  - Risk scoring & early-warning snapshots with real-time attendance cushion calculations and automated notification dispatch.
 
 ---
 
@@ -64,14 +74,19 @@ AcadFlow solves the core problem of academic visibility: students discovering at
   - Weights: `exam = 4`, `review = 3`, `assignment = 2`, `lab file = 2`, `notice deadline = 1`.
   - Levels: `0 None (0)`, `1 Low (< 3)`, `2 Medium (3 to 5)`, `3 High (6+)`, rendered in a single-hue sequential scale with receipt-style breakdown drawers.
 
-### 5. Targeted Notices, Timetable & Dean Analytics
-- **Targeted Notices (`/notices`)**: 3-step compose wizard with audience targeting, priority, deadline extraction, and read/done tracking.
-- **Timetable Manager (`/student/timetable`, `/faculty/timetable`, `/coordinator/timetable`)**: Weekly schedules with room allocations, non-blocking clash warnings, version publish/restore, and diff notifications.
-- **Dean Trends (`/dean/trends`)**: Department-wide attendance/risk trends, hotspot courses, intervention funnel, mentor load, and Excel export.
+### 5. Assignments, Submissions & Grading (`/student/tasks`, `/student/assignments/:id`, `/faculty/courses/:id/assignments`)
+- **Faculty Assignment Publishing & Grading**: Create/edit assignments with deadline collision warnings, optional PDF brief attachment, submission status filtering, file preview, numeric/feedback grading, and audited excuses.
+- **Student Tasks & Submissions**: Tabs for **All**, **Overdue**, **Upcoming**, **This Week**, and **Submitted**, PDF brief download, file upload with remove/replace control, timestamped receipts, and version history.
 
-### 6. ML Risk Engine, ONNX & Cloud-Native Deployment
+### 6. Targeted Notices, Circulars, Timetable & Notifications
+- **Targeted Notices & Live Notifications (`/notices`, `/student/notices`, `/student/notifications`)**: 3-step compose wizard with audience targeting, optional PDF attachment, real-time toast popups, and role-aware deep-linking.
+- **Department Circulars (`/circulars`, `/circulars/register`)**: Sequentially numbered official circulars with revision history and read tracking.
+- **Timetable Manager (`/student/timetable`, `/faculty/timetable`, `/coordinator/timetable`)**: Weekly schedules with room allocations, non-blocking clash warnings, version publish/restore, and diff notifications.
+- **Dean Trends & Admin Console (`/dean/trends`, `/admin`, `/admin/data`)**: Department-wide attendance/risk trends, Excel export, user provisioning, CSV import, risk config, and audit log.
+
+### 7. ML Risk Engine, ONNX & Cloud-Native Deployment
 - **ML Serving & Optimization (`ml/`)**: FastAPI inference service, experiment tracking (MLflow), data/concept drift checks, ONNX export, quantization, and latency/throughput benchmarking.
-- **Containers, K8s & CI/CD (`deploy/`, `.github/workflows/`)**: Multi-service Dockerfiles, Kubernetes manifests (Deployments, Services, ConfigMaps, HPA, Canary overlay), Prometheus/Grafana monitoring, and GitHub Actions CI/CD.
+- **Containers, K8s & CI/CD (`deploy/`, `.github/workflows/`)**: Multi-service Dockerfiles, Kubernetes manifests, GitHub Actions CI (`ci.yml`), CD (`cd.yml`), and cloud Android APK builds (`android-apk.yml`).
 
 ---
 
@@ -82,23 +97,27 @@ acadflow/
 ├── backend/
 │   ├── app/
 │   │   ├── api/v1/endpoints/   # Modular API routes (attendance, courses, me, notices, timetable, risk)
-│   │   ├── core/               # Security, tokens, permissions, database configuration
+│   │   ├── core/               # Security, tokens, permissions, database & Supabase Storage helper
 │   │   ├── models/             # SQLAlchemy 2.0 declarative database models
 │   │   ├── schemas/            # Pydantic v2 request/response schemas
 │   │   └── services/           # Business logic (calendar, risk data, csv/excel ingest, notifications)
-│   ├── tests/                  # Integration and unit test suites (259 pytest cases)
+│   ├── tests/                  # Integration and unit test suites (289 pytest cases)
 │   ├── seed_clean_demo.py      # Clean 20-student single-section demo data seeder
-│   └── acadflow.db             # Local persistent SQLite database
+│   └── acadflow.db             # Local persistent SQLite fallback database
 ├── frontend/
+│   ├── android/                # Capacitor 9 Android native project
 │   ├── src/
 │   │   ├── api/                # Axios API client and endpoint service bindings
 │   │   ├── app/                # Router configuration and role guards
-│   │   ├── components/         # Reusable UI primitives, stat cards, drawers, forms
+│   │   ├── components/         # Reusable UI primitives, stat cards, drawers, notification toasts
 │   │   ├── features/auth/      # Asymmetric split login UI, ProductScene, SignInCard
-│   │   ├── layouts/            # AppShell navigation layout and topbar
+│   │   ├── features/landing/   # Desktop landing page & native mobile start screen (splash + slides)
+│   │   ├── layouts/            # AppShell (desktop sidebar + mobile topbar/bottom nav)
 │   │   ├── pages/              # Role-based pages (student, faculty, dean, coordinator, admin)
-│   │   └── styles/             # Editorial CSS variables and design tokens
-│   └── package.json            # Frontend dependencies & Vitest suite (72 tests)
+│   │   ├── styles/             # Design tokens (tokens.css) and mobile-only rules (mobile.css)
+│   │   └── utils/              # Attendance advice helpers & native Capacitor file/runtime utilities
+│   ├── vercel.json             # Vercel SPA rewrite configuration
+│   └── package.json            # Frontend dependencies & Vitest suite
 ├── ml/                         # ML training, drift detection, ONNX export/quantization, FastAPI serve
 ├── deploy/                     # Docker Compose, Kubernetes manifests (base/HPA/canary), Prometheus & Grafana
 └── README.md
@@ -110,7 +129,7 @@ acadflow/
 
 ### 1. Prerequisites
 - **Python:** 3.11+
-- **Node.js:** 18+ (Node 20 recommended)
+- **Node.js:** 24+ (required by Capacitor 9 CLI for Android sync/builds; 20+ works for web-only dev)
 - **Git**
 
 ### 2. Backend Setup
@@ -171,7 +190,7 @@ python seed_clean_demo.py
 ```bash
 cd backend
 pytest tests/ -q
-# 259 unit and integration tests passing
+# 289 unit and integration tests passing
 ```
 
 ### Linter (ruff)
@@ -182,8 +201,7 @@ ruff check backend/
 ### Frontend Tests (vitest)
 ```bash
 cd frontend
-npm test -- --run
-# 72 tests passing across 11 test files
+npx vitest run
 ```
 
 ### Production Build
