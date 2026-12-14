@@ -317,6 +317,152 @@ def get_student_course_attendance(
     }
 
 
+def get_students_overall_attendance_batch(
+    db: Session,
+    student_ids: List[int],
+    min_classes: Optional[int] = None,
+) -> Dict[int, Dict[str, Optional[float | int | bool]]]:
+    """
+    Batch-compute overall attendance across all enrolled courses for multiple students
+    in ~5 SQL queries total instead of N * courses queries.
+    """
+    if not student_ids:
+        return {}
+
+    from app.models.leave import LeaveRequestModel
+
+    unique_sids = list(dict.fromkeys(student_ids))
+    min_required_sessions = _get_min_classes(db, min_classes)
+    dl_enabled, ml_enabled = _get_leave_count_flags(db)
+
+    enrol_rows = db.execute(
+        select(
+            EnrolmentModel.student_id,
+            EnrolmentModel.course_id,
+            EnrolmentModel.enrolled_on,
+        ).where(EnrolmentModel.student_id.in_(unique_sids))
+    ).all()
+
+    enrols_by_student: Dict[int, List[tuple[int, Optional[date]]]] = {sid: [] for sid in unique_sids}
+    all_course_ids: set[int] = set()
+    enrolled_on_lookup: Dict[tuple[int, int], Optional[date]] = {}
+    for sid, cid, enrolled_on in enrol_rows:
+        enrols_by_student.setdefault(sid, []).append((cid, enrolled_on))
+        all_course_ids.add(cid)
+        enrolled_on_lookup[(sid, cid)] = enrolled_on
+
+    sessions_by_course: Dict[int, List[date]] = {}
+    present_by_key: Dict[tuple[int, int], int] = {}
+    absent_by_key: Dict[tuple[int, int], List[tuple[date, int]]] = {}
+    leaves_by_student: Dict[int, List[LeaveRequestModel]] = {}
+
+    if all_course_ids:
+        for cid, held_on in db.execute(
+            select(ClassSessionModel.course_id, ClassSessionModel.held_on).where(
+                ClassSessionModel.course_id.in_(all_course_ids),
+                ClassSessionModel.is_cancelled.is_(False),
+            )
+        ).all():
+            sessions_by_course.setdefault(cid, []).append(held_on)
+
+        att_rows = db.execute(
+            select(
+                AttendanceRecordModel.student_id,
+                ClassSessionModel.course_id,
+                ClassSessionModel.held_on,
+                ClassSessionModel.lecture_no,
+                AttendanceRecordModel.status,
+            )
+            .join(
+                ClassSessionModel,
+                AttendanceRecordModel.session_id == ClassSessionModel.id,
+            )
+            .where(
+                ClassSessionModel.course_id.in_(all_course_ids),
+                ClassSessionModel.is_cancelled.is_(False),
+                AttendanceRecordModel.student_id.in_(unique_sids),
+                AttendanceRecordModel.status.in_(["present", "late", "absent"]),
+            )
+        ).all()
+
+        for sid, cid, held_on, lecture_no, status_val in att_rows:
+            if (sid, cid) not in enrolled_on_lookup:
+                continue
+            e_on = enrolled_on_lookup[(sid, cid)]
+            if e_on and held_on < e_on:
+                continue
+            key = (sid, cid)
+            if status_val in ("present", "late"):
+                present_by_key[key] = present_by_key.get(key, 0) + 1
+            elif status_val == "absent" and (dl_enabled or ml_enabled):
+                absent_by_key.setdefault(key, []).append((held_on, int(lecture_no or 1)))
+
+        if (dl_enabled or ml_enabled) and absent_by_key:
+            for lv in db.scalars(
+                select(LeaveRequestModel).where(
+                    LeaveRequestModel.student_id.in_(unique_sids),
+                    LeaveRequestModel.status == "approved",
+                )
+            ).all():
+                leaves_by_student.setdefault(lv.student_id, []).append(lv)
+
+    results: Dict[int, Dict[str, Optional[float | int | bool]]] = {}
+    for sid in unique_sids:
+        pairs = enrols_by_student.get(sid, [])
+        if not pairs:
+            results[sid] = {
+                "total_held": 0,
+                "total_attended": 0,
+                "overall_attendance_pct": None,
+                "insufficient_data": True,
+            }
+            continue
+
+        total_held = 0
+        total_attended = 0
+        any_course_has_data = False
+        st_leaves = leaves_by_student.get(sid) if (dl_enabled or ml_enabled) else None
+
+        for cid, enrolled_on in pairs:
+            c_dates = sessions_by_course.get(cid, [])
+            held = len(c_dates) if enrolled_on is None else sum(1 for d in c_dates if d >= enrolled_on)
+            present_and_late = present_by_key.get((sid, cid), 0)
+            leave_counted = 0
+            if st_leaves:
+                for held_on, lec in absent_by_key.get((sid, cid), ()):
+                    for lv in st_leaves:
+                        if lv.type == "duty" and not dl_enabled:
+                            continue
+                        if lv.type == "medical" and not ml_enabled:
+                            continue
+                        if _leave_covers_session(lv, held_on, lec):
+                            leave_counted += 1
+                            break
+
+            attended = present_and_late + leave_counted
+            total_held += held
+            total_attended += attended
+            if held >= min_required_sessions and held > 0:
+                any_course_has_data = True
+
+        if total_held == 0 or not any_course_has_data:
+            results[sid] = {
+                "total_held": total_held,
+                "total_attended": total_attended,
+                "overall_attendance_pct": None,
+                "insufficient_data": True,
+            }
+        else:
+            results[sid] = {
+                "total_held": total_held,
+                "total_attended": total_attended,
+                "overall_attendance_pct": round((total_attended / total_held) * 100, 1),
+                "insufficient_data": False,
+            }
+
+    return results
+
+
 def get_student_overall_attendance(
     db: Session,
     student_id: int,
@@ -561,10 +707,14 @@ def get_department_attendance_summary(db: Session, department_id: int) -> Dict:
     ).all()
     total_courses = len(courses)
 
-    # Calculate per-course standings
+    # Calculate per-course standings in one batch
+    course_ids = [c.id for c in courses]
+    course_summaries = get_courses_attendance_summary_batch(db, course_ids)
     course_standings = []
     for c in courses:
-        c_summary = get_course_attendance_summary(db, c.id)
+        c_summary = course_summaries.get(
+            c.id, {"enrolled": 0, "students_with_data": 0, "avg_attendance_pct": None}
+        )
         course_standings.append({
             "id": c.id,
             "code": c.code,
@@ -574,7 +724,18 @@ def get_department_attendance_summary(db: Session, department_id: int) -> Dict:
             "avg_attendance": c_summary["avg_attendance_pct"],
         })
 
-    # Calculate per-student overall attendance and bands
+    # Calculate per-student overall attendance and bands in batch
+    overall_by_student = get_students_overall_attendance_batch(db, list(student_rows))
+    snap_map: Dict[int, RiskSnapshotModel] = {}
+    if student_rows:
+        for s in db.scalars(
+            select(RiskSnapshotModel)
+            .where(RiskSnapshotModel.student_id.in_(student_rows))
+            .order_by(RiskSnapshotModel.student_id, RiskSnapshotModel.computed_at.desc())
+        ).all():
+            if s.student_id not in snap_map:
+                snap_map[s.student_id] = s
+
     student_pcts: List[float] = []
     safe_count = 0
     watch_count = 0
@@ -582,17 +743,13 @@ def get_department_attendance_summary(db: Session, department_id: int) -> Dict:
     critical_count = 0
 
     for sid in student_rows:
-        overall = get_student_overall_attendance(db, sid)
+        overall = overall_by_student.get(sid, {})
         pct = overall.get("overall_attendance_pct")
         if pct is not None:
             student_pcts.append(float(pct))
 
         # Check latest risk snapshot band
-        snap = db.scalar(
-            select(RiskSnapshotModel)
-            .where(RiskSnapshotModel.student_id == sid)
-            .order_by(RiskSnapshotModel.computed_at.desc())
-        )
+        snap = snap_map.get(sid)
         band = snap.band.lower() if snap else ""
         if "critical" in band:
             critical_count += 1

@@ -19,7 +19,10 @@ from app.models import (
 from app.schemas.common import PaginatedResponse
 from app.schemas.course import CourseCreate, CourseOut, CourseUpdate
 from app.schemas.enrollment import EnrolmentBatchCreate, EnrolmentOut
-from app.services.attendance_stats import get_course_attendance_summary
+from app.services.attendance_stats import (
+    get_course_attendance_summary,
+    get_courses_attendance_summary_batch,
+)
 
 router = APIRouter()
 
@@ -65,10 +68,11 @@ def list_courses(
     offset = (page - 1) * page_size
     items = db.scalars(query.offset(offset).limit(page_size)).all()
 
+    summaries = get_courses_attendance_summary_batch(db, [item.id for item in items])
     out_items = []
     for item in items:
         c_out = CourseOut.model_validate(item)
-        c_summary = get_course_attendance_summary(db, item.id)
+        c_summary = summaries.get(item.id, {"enrolled": 0, "avg_attendance_pct": None})
         c_out.enrolled_count = c_summary["enrolled"]
         c_out.avg_attendance = c_summary["avg_attendance_pct"]
         out_items.append(c_out)

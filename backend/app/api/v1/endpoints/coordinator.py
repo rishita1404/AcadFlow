@@ -155,9 +155,10 @@ def get_deadline_load(
             row["weeks"][w] = 0
         grid.append(row)
 
+    courses_by_id = {c.id: c for c in courses}
     course_map = {row["course_code"]: row for row in grid}
     for a in assignments:
-        course = db.get(CourseModel, a.course_id)
+        course = courses_by_id.get(a.course_id)
         if course and course.code in course_map:
             w_idx = f"Week {(a.id % 4) + 1}"
             course_map[course.code]["weeks"][w_idx] += 1
